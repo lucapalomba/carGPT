@@ -12,7 +12,9 @@ dotenv.config({ path: path.join(__dirname, '../../../.env') });
 export const langfuse = new Langfuse({
   publicKey: process.env.LANGFUSE_PUBLIC_KEY,
   secretKey: process.env.LANGFUSE_SECRET_KEY,
-  baseUrl: process.env.LANGFUSE_BASE_URL || "http://localhost:3000"
+  // Default to Langfuse Cloud (documented in README). Self-hosted setups set
+  // LANGFUSE_BASE_URL, e.g. http://localhost:3002 with docker-compose (issue #246).
+  baseUrl: process.env.LANGFUSE_BASE_URL || "https://cloud.langfuse.com"
 });
 
 export default langfuse;

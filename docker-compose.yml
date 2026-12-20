@@ -5,11 +5,12 @@ services:
   langfuse:
     image: langfuse/langfuse:2.95
     ports:
-      - "3000:3000"
+      # Host port 3002: 3000 is the app server's default port (issue #246).
+      - "3002:3000"
     environment:
       DATABASE_URL: postgres://langfuse:langfuse@db:5432/langfuse
       NEXTAUTH_SECRET: secret
-      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_URL: http://localhost:3002
       SALT: salt
     depends_on:
       db:
