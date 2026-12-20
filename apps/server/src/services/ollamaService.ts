@@ -93,6 +93,25 @@ export class OllamaService implements IOllamaService {
     return config.ollama.model;
   }
 
+  private isCloudModelName(modelName?: string): boolean {
+    return !!modelName && (modelName.endsWith(':cloud') || modelName.endsWith('-cloud'));
+  }
+
+  /**
+   * Ollama Cloud answers an `/api/chat` request that has no `user` turn with
+   * `done_reason: "load"` and an empty message (no generation at all). Some
+   * pipeline steps build all-`system` prompts (e.g. elaboration), so for cloud
+   * models we send the last system message as the user turn instead.
+   */
+  private withUserTurnForCloudModel(modelName: string, messages: Message[]): Message[] {
+    if (!this.isCloudModelName(modelName) || messages.some((m) => m.role === 'user')) {
+      return messages;
+    }
+    return messages.map((message, index) =>
+      index === messages.length - 1 ? { ...message, role: 'user' } : message
+    );
+  }
+
   private isCloudModel(modelName?: string): boolean {
     // Logic to determine if a model is cloud-specific
     // This can be extended with pattern matching or explicit lists
@@ -184,7 +203,7 @@ export class OllamaService implements IOllamaService {
 
       const requestBody = {
         model: model,
-        messages: messages,
+        messages: this.withUserTurnForCloudModel(model, messages),
         options: options,
         stream: false,
         think: false,
