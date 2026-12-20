@@ -10,6 +10,8 @@ interface OllamaConfig {
   cloudUrl?: string;
   cloudApiKey?: string;
   options?: string; // JSON string of options object
+  /** Ollama `keep_alive` sent with every request, so models stay warm between searches. */
+  keepAlive: string;
   models: {
     translation: string;
     suggestion: string;
@@ -140,6 +142,7 @@ ollama: {
     cloudUrl: process.env.OLLAMA_CLOUD_URL,
     cloudApiKey: process.env.OLLAMA_CLOUD_API_KEY,
     options: process.env.OLLAMA_OPTIONS || '{"temperature": 0, "num_predict": 100000, "top_p": 1, "top_k": 5}',
+    keepAlive: process.env.OLLAMA_KEEP_ALIVE || '30m',
     models: {
       translation: process.env.OLLAMA_MODEL_TRANSLATION || 'ministral-3:3b',
       suggestion: process.env.OLLAMA_MODEL_SUGGESTION || 'ministral-3:3b', 

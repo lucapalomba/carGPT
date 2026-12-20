@@ -30,3 +30,12 @@ npm run ab:models -- --models ministral-3:3b,<candidate> \
 - `--judge-model` picks the decision model used to score each run (`nimble` by default, text-only); `tev1:0.8b` works as a quick smoke-test judge.
 - `--query` selects query ids from the JSON file; `--out` overrides the output directory.
 - The report separates mechanical metrics (latency, car count, budget flags, structural completeness, judge vote) from content quality (car choices, technical accuracy, language): read the `results.json` analyses/cars before judging a model on the score alone.
+
+## Local latency budget (under 2 minutes)
+
+Measured on the dev machine (RTX 3060 12 GB, `ministral-3:3b` + `tev1:0.8b` judge, images disabled):
+
+- **Warm pipeline: 54.7 s** — intent 2.8 s, suggestion 7.7 s, elaboration 18.9 s, translation 21.7 s, enrichment 0.0 s, judge 3.5 s.
+- **Cold first request: 128.8 s** — ~74 s of model loading when Ollama had unloaded the models.
+- **Model swaps break the budget**: `nimble` (9.7 GB q8) and `clef-flash` (10.6 GB) do not fit next to `ministral-3:3b` (3.4 GB) in 12 GB VRAM; each swap costs minutes.
+- **12 GB local recipe**: `ministral-3:3b` + a small judge (`tev1:0.8b`, 1.3 GB loaded; `tev1:4b` or `nimble:9b-q4_K_M` if VRAM allows), `OLLAMA_KEEP_ALIVE=30m`, and the startup warm-up (`warmUpModels`) so the first search is not cold. Keep `CAROUSEL_IMAGES_LENGTH` small when vision verification runs locally (each image is a model call); `clef-flash` locally needs a bigger GPU or `clef:cloud`.

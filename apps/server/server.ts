@@ -70,6 +70,10 @@ const startServer = async () => {
     logServerInfo(isOllamaReady);
   });
 
+  // Preload the configured models in the background so the first search is not
+  // cold (model load can add ~1 minute on local disks).
+  void ollamaService.warmUpModels();
+
   // Setup graceful shutdown
   setupGracefulShutdown(server);
 };
