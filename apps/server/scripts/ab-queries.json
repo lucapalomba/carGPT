@@ -1,0 +1,22 @@
+[
+  {
+    "id": "family-budget-it",
+    "language": "it",
+    "requirements": "Cerco un'auto familiare affidabile con bagagliaio spazioso, budget massimo 25000 euro."
+  },
+  {
+    "id": "sporty-weekend-en",
+    "language": "en",
+    "requirements": "I want a fun weekend sports car with at least 350 hp, budget around 60000 euros; the used market is fine."
+  },
+  {
+    "id": "ev-city-it",
+    "language": "it",
+    "requirements": "Cerco un'auto elettrica compatta per la città, autonomia almeno 350 km, budget 30000 euro."
+  },
+  {
+    "id": "first-car-it",
+    "language": "it",
+    "requirements": "Prima auto per neopatentato, economica e affidabile, budget massimo 12000 euro."
+  }
+]

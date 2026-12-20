@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node dist/server.js",
     "dev": "nodemon --exec tsx server.ts",
+    "ab:models": "tsx scripts/ab-models.ts",
     "build": "tsc",
     "lint": "eslint .",
     "test": "vitest run",
