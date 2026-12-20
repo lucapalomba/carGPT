@@ -33,10 +33,34 @@ const makeReq = (overrides: Partial<Request> = {}): Request => ({
   ...overrides,
 } as unknown as Request);
 
-const makeRes = (): Response => ({
-  status: vi.fn().mockReturnThis(),
-  json: vi.fn().mockReturnThis(),
-} as unknown as Response);
+type EmittingRes = Response & { emit: (event: string) => void };
+
+const makeRes = (): EmittingRes => {
+  const listeners = new Map<string, Set<() => void>>();
+  const res: any = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn().mockReturnThis(),
+    headersSent: false,
+    writableEnded: false,
+    destroyed: false,
+    once: vi.fn((event: string, cb: () => void) => {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(cb);
+      return res;
+    }),
+    off: vi.fn((event: string, cb: () => void) => {
+      listeners.get(event)?.delete(cb);
+      return res;
+    }),
+    emit: (event: string) => {
+      // Mirror Node's ServerResponse: finish implies writableEnded, close implies destroyed
+      if (event === 'finish') res.writableEnded = true;
+      if (event === 'close') res.destroyed = true;
+      for (const cb of [...(listeners.get(event) ?? [])]) cb();
+    },
+  };
+  return res as EmittingRes;
+};
 
 describe('requestQueue middleware', () => {
   beforeEach(() => {
@@ -47,19 +71,23 @@ describe('requestQueue middleware', () => {
   afterEach(() => {
     // Ensure prototype spies from the timeout/error tests never leak
     vi.restoreAllMocks();
+    queueConfig.concurrency = 1;
+    queueConfig.timeout = 50;
     queueConfig.maxQueueSize = 1;
   });
 
   it('runs the task, attaches queue info and calls next on success', async () => {
     const { queueOllamaRequest } = await import('../requestQueue.js');
     const req = makeReq();
+    const res = makeRes();
     const next = vi.fn();
 
-    queueOllamaRequest(req, makeRes(), next);
+    queueOllamaRequest(req, res, next);
 
     await vi.waitFor(() => expect(next).toHaveBeenCalled(), { timeout: 1000 });
     expect(req.queueInfo).toBeDefined();
     expect(req.queueInfo?.queuedAt).toBeTypeOf('number');
+    res.emit('finish');
   });
 
   it('rejects with 503 when the queue is over the configured size', async () => {
@@ -76,40 +104,127 @@ describe('requestQueue middleware', () => {
       expect.objectContaining({ success: false, retryAfter: '30 seconds' })
     );
     expect(next).not.toHaveBeenCalled();
-
-    (config.rateLimit.ollamaQueue as { maxQueueSize: number }).maxQueueSize = 1;
   });
 
-  it('returns 504 when the queued task times out', async () => {
+  it('holds the concurrency slot until the response finishes (issue #226)', async () => {
     const { queueOllamaRequest } = await import('../requestQueue.js');
-    const PQueue = (await import('p-queue')).default;
 
-    // Force the queued task to exceed the timeout by occupying the single slot
-    // with a long-running task while a second request waits behind it.
-    const originalAdd = PQueue.prototype.add;
-    const addSpy = vi.spyOn(PQueue.prototype, 'add').mockImplementation(function (this: InstanceType<typeof PQueue>, task: any) {
-      const guarded = async () => {
-        await new Promise(resolve => setTimeout(resolve, (queueConfig.timeout as number) + 100));
-        return task();
-      };
-      return originalAdd.call(this, guarded);
-    });
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
 
-    const res = makeRes();
-    const next = vi.fn();
+    // First request is still in flight: with concurrency 1 the second must wait.
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
 
-    // First request occupies the worker
-    queueOllamaRequest(makeReq(), makeRes(), vi.fn());
-    // Second request waits and should time out
-    queueOllamaRequest(makeReq(), res, next);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(next2).not.toHaveBeenCalled();
 
-    await vi.waitFor(() => expect(res.status).toHaveBeenCalledWith(504), { timeout: 2000 });
-    expect(res.json).toHaveBeenCalledWith(
+    // Finishing the first response releases the slot for the second request.
+    res1.emit('finish');
+    await vi.waitFor(() => expect(next2).toHaveBeenCalled(), { timeout: 1000 });
+    res2.emit('finish');
+  });
+
+  it('releases the slot when the client disconnects', async () => {
+    const { queueOllamaRequest } = await import('../requestQueue.js');
+
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
+
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(next2).not.toHaveBeenCalled();
+
+    res1.emit('close');
+    await vi.waitFor(() => expect(next2).toHaveBeenCalled(), { timeout: 1000 });
+    res2.emit('finish');
+  });
+
+  it('aborts a queued request when the client disconnects while waiting', async () => {
+    const { queueOllamaRequest } = await import('../requestQueue.js');
+
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
+
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    // Client goes away before the request starts
+    res2.emit('close');
+
+    // Free the first slot: the aborted request must not run nor answer
+    res1.emit('finish');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(next2).not.toHaveBeenCalled();
+    expect(res2.status).not.toHaveBeenCalled();
+
+    // The queue is not stuck: a new request starts normally
+    const res3 = makeRes();
+    const next3 = vi.fn();
+    queueOllamaRequest(makeReq(), res3, next3);
+    await vi.waitFor(() => expect(next3).toHaveBeenCalled(), { timeout: 1000 });
+    res3.emit('finish');
+  });
+
+  it('skips the handler when the response already ended before its slot opened', async () => {
+    const { queueOllamaRequest } = await import('../requestQueue.js');
+
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
+
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    // Response already ended elsewhere before the slot opened
+    (res2 as unknown as { writableEnded: boolean }).writableEnded = true;
+    res1.emit('finish');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(next2).not.toHaveBeenCalled();
+
+    // Slot was released immediately: the next request starts
+    const res3 = makeRes();
+    const next3 = vi.fn();
+    queueOllamaRequest(makeReq(), res3, next3);
+    await vi.waitFor(() => expect(next3).toHaveBeenCalled(), { timeout: 1000 });
+    res3.emit('finish');
+  });
+
+  it('returns 504 when a queued request waits longer than the timeout', async () => {
+    const { queueOllamaRequest } = await import('../requestQueue.js');
+
+    // Occupy the single slot with a request that never finishes during the test.
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
+
+    // Second request waits behind it and should time out (queue timeout is 50ms).
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
+
+    await vi.waitFor(() => expect(res2.status).toHaveBeenCalledWith(504), { timeout: 2000 });
+    expect(res2.json).toHaveBeenCalledWith(
       expect.objectContaining({ success: false, retryAfter: '60 seconds' })
     );
-    expect(next).not.toHaveBeenCalled();
+    expect(next2).not.toHaveBeenCalled();
 
-    addSpy.mockRestore();
+    res1.emit('finish');
   });
 
   it('forwards non-timeout errors to next', async () => {

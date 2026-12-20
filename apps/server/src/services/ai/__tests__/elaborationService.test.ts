@@ -151,6 +151,81 @@ describe('ElaborationService', () => {
       expect(ElaborationSchema.safeParse(flat).success).toBe(true);
       expect(ElaborationSchema.safeParse({ car: flat }).success).toBe(false);
     });
+
+    it('keeps the suggestion identity fields against the model output (issue #241)', async () => {
+      const mockCarChoices = [{
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        configuration: 'Sedan',
+        precise_model: 'Toyota Corolla 1.8 Hybrid',
+        pinned: false,
+      }];
+      mockOllamaService.callOllamaStructured.mockResolvedValue({
+        price: '18.000 €',
+        type: 'Compact',
+        strengths: ['Reliable'],
+        weaknesses: ['Small trunk'],
+        reason: 'Fits the budget',
+        pinned: true,
+        make: 'Honda',
+        model: 'Civic',
+        year: 2024,
+      });
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(result[0]).toEqual(expect.objectContaining({
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        configuration: 'Sedan',
+        precise_model: 'Toyota Corolla 1.8 Hybrid',
+        pinned: false,
+      }));
+      // Non-identity elaborated fields still come from the model
+      expect(result[0].price).toBe('18.000 €');
+      expect(result[0].strengths).toEqual(['Reliable']);
+    });
+
+    it('normalizes a string percentage from the model to a number (issue #231)', async () => {
+      const mockCarChoices = [{ make: 'Toyota', model: 'Corolla', year: 2020 }];
+      mockOllamaService.callOllamaStructured.mockResolvedValue({
+        price: '18.000 €',
+        type: 'Compact',
+        strengths: ['Reliable'],
+        weaknesses: ['Small trunk'],
+        reason: 'Fits the budget',
+        pinned: false,
+        percentage: '88',
+      });
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(result[0].percentage).toBe(88);
+      expect(typeof result[0].percentage).toBe('number');
+    });
+
+    it('keeps the suggestion percentage over the model value, including zero (#231)', async () => {
+      const mockCarChoices = [
+        { make: 'Toyota', model: 'Corolla', year: 2020, percentage: '90' },
+        { make: 'Honda', model: 'Civic', year: 2021, percentage: 0 },
+      ];
+      mockOllamaService.callOllamaStructured.mockResolvedValue({
+        price: '18.000 €',
+        type: 'Compact',
+        strengths: ['Reliable'],
+        weaknesses: ['Small trunk'],
+        reason: 'Fits the budget',
+        pinned: false,
+        percentage: 42,
+      });
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(result[0].percentage).toBe(90);
+      expect(result[1].percentage).toBe(0);
+    });
   });
 
   describe('elaborateCars - Sequential Execution', () => {
