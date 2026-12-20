@@ -207,6 +207,7 @@ export class OllamaService implements IOllamaService {
         options: options,
         stream: false,
         think: false,
+        keep_alive: config.ollama.keepAlive,
         format: jsonSchema // Use the JSON schema as the format parameter
       };
 
@@ -385,7 +386,12 @@ export class OllamaService implements IOllamaService {
         headers['Authorization'] = `Bearer ${config.ollama.cloudApiKey}`;
       }
 
-      const requestBody: Record<string, unknown> = { model, state, questions };
+      const requestBody: Record<string, unknown> = {
+        model,
+        state,
+        questions,
+        keep_alive: config.ollama.keepAlive
+      };
       if (options.images && options.images.length > 0) {
         requestBody.images = options.images;
       }
@@ -646,6 +652,74 @@ export class OllamaService implements IOllamaService {
       logger.warn('Vision verification failed, rejecting image', { error: String(error) });
       if (span.end) span.end({ level: "WARNING", statusMessage: String(error) });
       return false;
+    }
+  }
+
+  /**
+   * Preloads the chat model and the judge decision model so the first search
+   * does not pay the model-load time (tens of seconds on local disks). An
+   * empty-message chat call loads the model without generating; the judge is
+   * loaded with a minimal yes/no question. Failures are logged, never thrown.
+   */
+  async warmUpModels(): Promise<void> {
+    const isCloud = config.ollama.cloudEnabled;
+    const baseUrl = isCloud ? config.ollama.cloudUrl : config.ollama.url;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (isCloud && config.ollama.cloudApiKey) {
+      headers['Authorization'] = `Bearer ${config.ollama.cloudApiKey}`;
+    }
+
+    try {
+      const chatResponse = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: config.ollama.model,
+          messages: [],
+          stream: false,
+          keep_alive: config.ollama.keepAlive
+        })
+      });
+      if (!chatResponse.ok) {
+        logger.warn('Ollama chat model warm-up failed', {
+          status: chatResponse.status,
+          model: config.ollama.model
+        });
+      }
+    } catch (error) {
+      logger.warn('Ollama chat model warm-up failed', {
+        error: error instanceof Error ? error.message : String(error),
+        model: config.ollama.model
+      });
+    }
+
+    const judgeModel = config.ollama.decisionModels.judge;
+    if (!judgeModel || judgeModel === config.ollama.model) return;
+
+    try {
+      const judgeResponse = await fetch(`${baseUrl}/v1/systemone`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: judgeModel,
+          state: 'Warm-up request. Is the model loaded and ready?',
+          questions: {
+            ready: { type: 'noul', instructions: 'Is the model ready to answer questions?' }
+          },
+          keep_alive: config.ollama.keepAlive
+        })
+      });
+      if (!judgeResponse.ok) {
+        logger.warn('Ollama judge model warm-up failed', {
+          status: judgeResponse.status,
+          model: judgeModel
+        });
+      }
+    } catch (error) {
+      logger.warn('Ollama judge model warm-up failed', {
+        error: error instanceof Error ? error.message : String(error),
+        model: judgeModel
+      });
     }
   }
 

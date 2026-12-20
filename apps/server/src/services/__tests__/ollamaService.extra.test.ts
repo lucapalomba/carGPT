@@ -287,6 +287,7 @@ describe('OllamaService extra coverage', () => {
         { role: 'system', content: 'first' },
         { role: 'user', content: 'last' },
       ]);
+      expect(body.keep_alive).toBe(config.ollama.keepAlive);
     });
 
     it('keeps messages unchanged for local models or when a user turn exists', async () => {
@@ -431,7 +432,12 @@ describe('OllamaService extra coverage', () => {
       expect(url).toBe(`${config.ollama.url}/v1/systemone`);
       expect((options as any).headers).toEqual({ 'Content-Type': 'application/json' });
       const body = JSON.parse((options as any).body);
-      expect(body).toEqual({ model: 'nimble', state: { a: 1 }, questions });
+      expect(body).toEqual({
+        model: 'nimble',
+        state: { a: 1 },
+        questions,
+        keep_alive: config.ollama.keepAlive
+      });
       expect(mockGeneration).toHaveBeenCalledWith(expect.objectContaining({
         model: 'nimble',
         traceId: 'trace-1',
@@ -577,6 +583,82 @@ describe('OllamaService extra coverage', () => {
       await expect(
         service.callOllamaDecision('state', questions, { model: 'nimble' })
       ).rejects.toThrow('Ollama Problem. string failure');
+    });
+  });
+
+  describe('warmUpModels', () => {
+    it('preloads the chat model and the judge decision model', async () => {
+      const service = buildService();
+      config.ollama.model = 'ministral-3:3b';
+      config.ollama.decisionModels.judge = 'nimble';
+      vi.mocked(fetch).mockResolvedValue({ ok: true } as any);
+
+      await service.warmUpModels();
+
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2);
+      const [chatUrl, chatInit] = vi.mocked(fetch).mock.calls[0];
+      expect(chatUrl).toBe(`${config.ollama.url}/api/chat`);
+      expect(JSON.parse((chatInit as any).body)).toEqual({
+        model: 'ministral-3:3b',
+        messages: [],
+        stream: false,
+        keep_alive: config.ollama.keepAlive
+      });
+      const [judgeUrl, judgeInit] = vi.mocked(fetch).mock.calls[1];
+      expect(judgeUrl).toBe(`${config.ollama.url}/v1/systemone`);
+      const judgeBody = JSON.parse((judgeInit as any).body);
+      expect(judgeBody.model).toBe('nimble');
+      expect(judgeBody.questions.ready.type).toBe('noul');
+      expect(judgeBody.keep_alive).toBe(config.ollama.keepAlive);
+    });
+
+    it('skips the judge preload when it is the same model as the chat model', async () => {
+      const service = buildService();
+      config.ollama.model = 'same-model';
+      config.ollama.decisionModels.judge = 'same-model';
+      vi.mocked(fetch).mockResolvedValue({ ok: true } as any);
+
+      await service.warmUpModels();
+
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs warnings instead of throwing when warm-up returns an error status', async () => {
+      const service = buildService();
+      config.ollama.model = 'ministral-3:3b';
+      config.ollama.decisionModels.judge = 'nimble';
+      vi.mocked(fetch)
+        .mockResolvedValueOnce({ ok: false, status: 404 } as any)
+        .mockResolvedValueOnce({ ok: false, status: 404 } as any);
+
+      await expect(service.warmUpModels()).resolves.toBeUndefined();
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        'Ollama chat model warm-up failed',
+        expect.objectContaining({ status: 404 })
+      );
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        'Ollama judge model warm-up failed',
+        expect.objectContaining({ status: 404 })
+      );
+    });
+
+    it('logs a warning when a warm-up request rejects', async () => {
+      const service = buildService();
+      config.ollama.model = 'ministral-3:3b';
+      config.ollama.decisionModels.judge = 'nimble';
+      vi.mocked(fetch)
+        .mockRejectedValueOnce(new Error('network down'))
+        .mockRejectedValueOnce('boom');
+
+      await expect(service.warmUpModels()).resolves.toBeUndefined();
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        'Ollama chat model warm-up failed',
+        expect.objectContaining({ error: 'network down' })
+      );
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        'Ollama judge model warm-up failed',
+        expect.objectContaining({ error: 'boom' })
+      );
     });
   });
 });

@@ -42,6 +42,8 @@ export interface IOllamaService {
   verifyOllama(): Promise<boolean>;
   verifyImageContainsCar(carInfo: string, year: string | number, imageUrl: string, trace: any): Promise<boolean>;
   closeConnections(): void;
+  /** Preloads the configured chat and judge models so the first search is not cold. */
+  warmUpModels(): Promise<void>;
   callOllamaStructured<T>(messages: any[], schema: any, trace?: any, operationName?: string, modelOverride?: string): Promise<T>;
   callOllamaDecision(
     state: unknown,
