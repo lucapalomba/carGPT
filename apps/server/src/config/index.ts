@@ -17,6 +17,11 @@ interface OllamaConfig {
     elaboration: string;
     vision: string;
   };
+  // Local Ollama decision models (System One API, /v1/systemone)
+  decisionModels: {
+    vision: string;
+    judge: string;
+  };
 }
 
 
@@ -141,6 +146,10 @@ ollama: {
       intent: process.env.OLLAMA_MODEL_INTENT || 'ministral-3:3b',
       elaboration: process.env.OLLAMA_MODEL_ELABORATION || 'ministral-3:3b',
       vision: process.env.OLLAMA_MODEL_VISION || 'ministral-3:3b'
+    },
+    decisionModels: {
+      vision: process.env.OLLAMA_MODEL_DECISION_VISION || 'clef-flash',
+      judge: process.env.OLLAMA_MODEL_DECISION_JUDGE || 'nimble'
     }
   },
   aiProvider: process.env.AI_PROVIDER || 'ollama',

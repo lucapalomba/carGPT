@@ -57,6 +57,27 @@ describe('Schemas', () => {
       const result = CarSuggestionsSchema.safeParse(validData);
       expect(result.success).toBe(true);
     });
+
+    it('accepts a numeric percentage as well as a string (#227)', () => {
+      const choice = {
+        make: 'Toyota',
+        model: 'Camry',
+        year: 2023,
+        configuration: 'Sedan',
+        precise_model: 'Toyota Camry LE',
+        pinned: false,
+        constraints_satisfaction: { safety: 'High' },
+        percentage: 92
+      };
+
+      const result = CarSuggestionsSchema.safeParse({
+        analysis: 'ok',
+        choices: [choice],
+        pinned_cars: [choice]
+      });
+
+      expect(result.success).toBe(true);
+    });
   });
 
   describe('ElaborationSchema', () => {
@@ -116,6 +137,21 @@ describe('Schemas', () => {
       };
 
       const result = ElaborationSchema.safeParse(validData);
+      expect(result.success).toBe(true);
+    });
+
+    it('accepts a numeric percentage and omits fields the pipeline does not need (#227)', () => {
+      const minimal = {
+        price: '$25,000',
+        type: 'Sedan',
+        strengths: ['Safe'],
+        weaknesses: ['Small'],
+        reason: 'Good choice',
+        pinned: false,
+        percentage: 95
+      };
+
+      const result = ElaborationSchema.safeParse(minimal);
       expect(result.success).toBe(true);
     });
   });

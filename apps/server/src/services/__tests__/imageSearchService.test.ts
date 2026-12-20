@@ -129,7 +129,7 @@ describe('ImageSearchService', () => {
       const result = await imageSearchService.searchCarImages('Toyota', 'Corolla');
       expect(result).toEqual([{
         url: 'https://example.com/image1.jpg',
-        thumbnail: 'https://example.com/thumb1.jpg',
+        thumbnailUrl: 'https://example.com/thumb1.jpg',
         title: 'Car Title',
         source: 'source.com',
         width: 100,
@@ -162,13 +162,13 @@ describe('ImageSearchService', () => {
       expect(result).toEqual({
         'Toyota-Corolla': [{
           url: 'https://example.com/Toyota-Corolla.jpg',
-          thumbnail: 'https://example.com/Toyota-Corolla-thumb.jpg',
+          thumbnailUrl: 'https://example.com/Toyota-Corolla-thumb.jpg',
           title: 'Toyota Corolla',
           source: 'example.com'
         }],
         'Honda-Civic': [{
           url: 'https://example.com/Honda-Civic.jpg',
-          thumbnail: 'https://example.com/Honda-Civic-thumb.jpg',
+          thumbnailUrl: 'https://example.com/Honda-Civic-thumb.jpg',
           title: 'Honda Civic',
           source: 'example.com'
         }],
@@ -187,13 +187,13 @@ describe('ImageSearchService', () => {
       expect(result).toEqual({
         'Toyota-Corolla': [{
           url: 'https://example.com/Toyota-Corolla.jpg',
-          thumbnail: 'https://example.com/Toyota-Corolla-thumb.jpg',
+          thumbnailUrl: 'https://example.com/Toyota-Corolla-thumb.jpg',
           title: 'Toyota Corolla',
           source: 'example.com'
         }],
         'Honda-Civic': [{
           url: 'https://example.com/Honda-Civic.jpg',
-          thumbnail: 'https://example.com/Honda-Civic-thumb.jpg',
+          thumbnailUrl: 'https://example.com/Honda-Civic-thumb.jpg',
           title: 'Honda Civic',
           source: 'example.com'
         }],
@@ -210,7 +210,7 @@ describe('ImageSearchService', () => {
       expect(result).toEqual({
         'Toyota-Corolla': [{
           url: 'https://example.com/Toyota-Corolla.jpg',
-          thumbnail: 'https://example.com/Toyota-Corolla-thumb.jpg',
+          thumbnailUrl: 'https://example.com/Toyota-Corolla-thumb.jpg',
           title: 'Toyota Corolla',
           source: 'example.com'
         }],

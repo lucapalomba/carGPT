@@ -91,3 +91,34 @@ export function filterCarsWithinBudget<T extends { price?: string }>(
 
   return { kept, excluded };
 }
+
+export type BudgetCheck = 'within' | 'unknown';
+
+interface CarIdentity {
+  make?: string;
+  model?: string;
+  year?: unknown;
+  budgetCheck?: BudgetCheck;
+}
+
+/**
+ * Re-attaches the deterministic `budgetCheck` flag after the translation step
+ * (issue #233): translation asks the model for a fresh JSON object per car, so
+ * the flag set by filterCarsWithinBudget is not guaranteed to come back.
+ * Cars are matched by identity (make + model + year), falling back to position.
+ */
+export function attachBudgetCheck<T extends CarIdentity>(
+  translated: T[],
+  flagged: CarIdentity[]
+): Array<T & { budgetCheck?: BudgetCheck }> {
+  return translated.map((car, index) => {
+    const byIdentity = flagged.find(
+      (c) =>
+        c.make?.toLowerCase() === car.make?.toLowerCase() &&
+        c.model?.toLowerCase() === car.model?.toLowerCase() &&
+        String(c.year) === String(car.year)
+    );
+    const source = byIdentity ?? flagged[index];
+    return source?.budgetCheck ? { ...car, budgetCheck: source.budgetCheck } : { ...car };
+  });
+}

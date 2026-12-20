@@ -99,7 +99,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "images": [
         {
           "url": "https://example.com/car.jpg",
-          "thumbnail": "https://example.com/car-thumb.jpg",
+          "thumbnailUrl": "https://example.com/car-thumb.jpg",
           "title": "Skoda Octavia Wagon"
         }
       ]
@@ -109,7 +109,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 }
 ```
 
-> **Note**: every suggested car carries a `budgetCheck` field: `"within"` (parsed price respects the user's budget, with ~10% tolerance), `"unknown"` (price could not be parsed — kept for transparency, treat with caution), or absent when the user expressed no budget. Suggestions exceeding the budget are excluded server-side before being returned.
+> **Note**: every car that goes through budget filtering carries a `budgetCheck` field: `"within"` (parsed price respects the user's budget, with ~10% tolerance), or `"unknown"` (price could not be parsed, or no budget was given — kept for transparency, treat with caution). Suggestions exceeding the budget are excluded server-side before being returned. Pinned cars returned by `refine-search` bypass the budget filter and may omit the field.
 
 **Response** (Error - 400/500):
 ```json
@@ -209,7 +209,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "images": [
         {
           "url": "https://example.com/fabia.jpg",
-          "thumbnail": "https://example.com/fabia-thumb.jpg",
+          "thumbnailUrl": "https://example.com/fabia-thumb.jpg",
           "title": "Skoda Fabia"
         }
       ]
@@ -257,6 +257,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
   "status": "ok",
   "ollama": "connected",
   "model": "ministral-3:3b",
+  "googleSearchConfigured": true,
   "active_conversations": 3
 }
 ```
@@ -267,9 +268,12 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
   "status": "degraded",
   "ollama": "disconnected",
   "model": "ministral-3:3b",
+  "googleSearchConfigured": false,
   "active_conversations": 0
 }
 ```
+
+`status` is `"ok"` or `"degraded"`; the endpoint always answers HTTP 200.
 
 ---
 

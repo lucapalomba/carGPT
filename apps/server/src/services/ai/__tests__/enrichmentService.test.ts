@@ -41,11 +41,11 @@ describe('EnrichmentService', () => {
       
       const mockImages = {
         'Toyota-Corolla': [
-          { url: 'toyota1.jpg', thumbnail: 'toyota1_thumb.jpg', title: 'Toyota Corolla', source: 'example.com' },
-          { url: 'toyota2.jpg', thumbnail: 'toyota2_thumb.jpg', title: 'Toyota Corolla Side', source: 'cars.com' }
+          { url: 'toyota1.jpg', thumbnailUrl: 'toyota1_thumb.jpg', title: 'Toyota Corolla', source: 'example.com' },
+          { url: 'toyota2.jpg', thumbnailUrl: 'toyota2_thumb.jpg', title: 'Toyota Corolla Side', source: 'cars.com' }
         ],
         'Honda-Civic': [
-          { url: 'honda1.jpg', thumbnail: 'honda1_thumb.jpg', title: 'Honda Civic', source: 'motors.com' }
+          { url: 'honda1.jpg', thumbnailUrl: 'honda1_thumb.jpg', title: 'Honda Civic', source: 'motors.com' }
         ]
       };
       

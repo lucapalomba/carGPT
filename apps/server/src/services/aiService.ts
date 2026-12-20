@@ -15,7 +15,7 @@ import { injectable, inject } from 'inversify';
 import { langfuse } from '../utils/langfuse.js';
 import { config } from '../config/index.js';
 import logger from '../utils/logger.js';
-import { parseBudgetMax, filterCarsWithinBudget } from '../utils/priceBudget.js';
+import { parseBudgetMax, filterCarsWithinBudget, attachBudgetCheck } from '../utils/priceBudget.js';
 
 // Export Shared Types for consumers
 export type { Car, SearchResponse };
@@ -81,8 +81,11 @@ export class AIService implements IAIService {
           trace
         )
       );
+      // Translation rebuilds each car from the model output; re-attach the
+      // deterministic budgetCheck flag so the UI and Judge still receive it (#233).
+      const translatedCars = attachBudgetCheck(translatedResults.cars, budgetFilter.kept);
       const enrichedCars = await this.withRetry('enrichCarsWithImages', () =>
-        this.enrichmentService.enrichCarsWithImages(translatedResults.cars, trace)
+        this.enrichmentService.enrichCarsWithImages(translatedCars, trace)
       );
 
       const result: SearchResponse = {
@@ -200,8 +203,10 @@ ${feedback}
           trace
         )
       );
+      // Re-attach the deterministic budgetCheck flag after translation (issue #233).
+      const translatedCars = attachBudgetCheck(translatedResults.cars, budgetCheckedCars);
       const enrichedCars = await this.withRetry('enrichCarsWithImages', () =>
-        this.enrichmentService.enrichCarsWithImages(translatedResults.cars, trace)
+        this.enrichmentService.enrichCarsWithImages(translatedCars, trace)
       );
 
       const result: SearchResponse = {

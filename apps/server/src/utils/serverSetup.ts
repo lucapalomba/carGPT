@@ -2,6 +2,12 @@ import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { config, loadSwaggerDocument } from '../config/index.js';
 import logger from '../utils/logger.js';
+import apiRoutes from '../routes/api.js';
+import { notFoundHandler, errorHandler } from '../middleware/errorHandler.js';
+import { container } from '../container/index.js';
+import { flushLangfuse } from '../utils/langfuseUtils.js';
+import { SERVICE_IDENTIFIERS } from '../container/interfaces.js';
+import type { IOllamaService, IConversationService } from '../container/interfaces.js';
 
 /**
  * Setup development-specific middleware and routes
@@ -29,18 +35,12 @@ export const setupDevelopmentEnvironment = (app: express.Application) => {
  * Setup application routes
  */
 export const setupRoutes = (app: express.Application) => {
-  import('../routes/api.js').then(apiRoutes => {
-    app.use('/api', apiRoutes.default);
-    
-    // Error handling (must be after routes)
-    import('../middleware/errorHandler.js').then(({ 
-      notFoundHandler, 
-      errorHandler 
-    }) => {
-      app.use(notFoundHandler);
-      app.use(errorHandler);
-    });
-  });
+  app.use('/api', apiRoutes);
+
+  // Error handling (must be after routes). Registered synchronously so a request
+  // that arrives right after startup can never bypass the handlers (issue #229).
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 };
 
 /**
@@ -70,19 +70,21 @@ export const logServerInfo = (isOllamaReady: boolean) => {
 export const setupGracefulShutdown = (server: any) => {
   const gracefulShutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down gracefully`);
-    
+
     // Close Ollama connections
-    import('../container/index.js').then(({ container }) => {
-      import('../container/interfaces.js').then(({ SERVICE_IDENTIFIERS }) => {
-        const ollamaService = container.get<any>(SERVICE_IDENTIFIERS.OLLAMA_SERVICE);
-        if (ollamaService && typeof ollamaService.closeConnections === 'function') {
-          ollamaService.closeConnections();
-        }
-      });
-    });
-    
-    server.close(() => {
+    const ollamaService = container.get<IOllamaService>(SERVICE_IDENTIFIERS.OLLAMA_SERVICE);
+    if (ollamaService && typeof ollamaService.closeConnections === 'function') {
+      ollamaService.closeConnections();
+    }
+
+    // Stop the conversation cleanup timer (issue #230)
+    const conversationService = container.get<IConversationService>(SERVICE_IDENTIFIERS.CONVERSATION_SERVICE);
+    conversationService?.stopCleanup?.();
+
+    server.close(async () => {
       logger.info('Server closed');
+      // Deliver buffered Langfuse traces before exiting (issue #253: no per-call flush)
+      await flushLangfuse();
       process.exit(0);
     });
 
