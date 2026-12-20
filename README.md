@@ -71,6 +71,7 @@ As the project and the global AI landscape have evolved, so has the developer's 
 - Uses the local Ollama **decision model** configured in `OLLAMA_MODEL_DECISION_VISION` (default `clef-flash`, multimodal) through the System One API (`/v1/systemone`): two yes/no questions (does the image show this car? is there overlaid text?) return probabilities compared with the vision thresholds, with no JSON to parse
 - **Automatic Filtering**: Removes incorrect car models or low-quality results
 - Ensures you only see the cars you are actually looking for
+- Needs enough VRAM to keep the vision model loaded beside the chat model (see [Local performance](#️-local-performance-under-2-minutes)); on a 12 GB GPU use `clef:cloud` or a larger card
 
 ### ⚛️ Modern Tech Stack
 -   **Frontend**: React 19 + TypeScript + Vite
@@ -123,8 +124,10 @@ The AI analyzes your needs and suggests 3 ideal cars:
 
 # 2. Download the chat model and the local decision models
 ollama pull ministral-3:3b
-ollama pull clef-flash   # vision verification (multimodal decision model)
-ollama pull nimble       # judge rubric (text decision model)
+ollama pull clef-flash   # vision verification (multimodal decision model, ~10 GB)
+ollama pull nimble       # judge rubric (text decision model, ~9.5 GB)
+# On a 12 GB GPU use a small judge that fits beside the chat model instead:
+# ollama pull tev1:0.8b  # ~0.8 GB, see "Local performance" below
 
 # 3. Start Ollama (keep this running!)
 ollama serve
@@ -166,6 +169,28 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 | `LANGFUSE_SECRET_KEY` | Secret key for Langfuse tracing | `sk-lf-...` |
 | `LANGFUSE_BASE_URL` | Langfuse Host (Cloud or Local) | `https://cloud.langfuse.com` |
 | `AI_RETRY_COUNT` | Number of retries for AI processing steps | `2` |
+| `OLLAMA_KEEP_ALIVE` | How long Ollama keeps a model loaded between requests (`30m`, `-1` = forever) | `30m` |
+| `OLLAMA_MODEL_DECISION_JUDGE` | Local decision model for the judge rubric | `nimble` |
+| `OLLAMA_MODEL_DECISION_VISION` | Local multimodal decision model for image verification | `clef-flash` |
+
+### ⏱️ Local performance (under 2 minutes)
+
+The server keeps models warm (`OLLAMA_KEEP_ALIVE`, sent on every chat and System One request) and preloads the chat and judge models at startup (`warmUpModels`), so after the first load a search does not pay the model-load time.
+
+Measured on a 12 GB GPU (RTX 3060, `ministral-3:3b` + `tev1:0.8b`, images disabled):
+
+- **Warm search: ~55 s** — intent 2.8 s, suggestion 7.7 s, elaboration 18.9 s, translation 21.7 s, judge 3.5 s (and ~87 s right after startup while Ollama settles the context size).
+- **Cold request: ~129 s** — about 74 s of model loading from disk when Ollama had unloaded the models.
+
+On 12 GB of VRAM the chat model, the judge and the vision decision model cannot all stay loaded: `nimble` (9.7 GB) or `clef-flash` (10.6 GB) beside `ministral-3:3b` (3.4 GB) forces minute-long model swaps. For a 12 GB card use:
+
+```bash
+OLLAMA_KEEP_ALIVE=30m
+OLLAMA_MODEL_DECISION_JUDGE=tev1:0.8b   # 1.3 GB loaded; tev1:4b or nimble:9b-q4_K_M if VRAM allows
+OLLAMA_OPTIONS={"temperature": 0, "num_predict": 100000, "top_p": 1, "top_k": 5, "num_ctx": 8192}
+```
+
+If image verification runs locally, keep `CAROUSEL_IMAGES_LENGTH` small (each image is a model call) and remember `clef-flash` needs more VRAM than 12 GB alongside the chat model.
 
 That's it! 🎉
 
@@ -271,7 +296,7 @@ flowchart TD
         end
 
         subgraph "Quality Assurance"
-            TransAnalysis & KeepImg --> Judge["Self-Reflection / Judge<br/>(decision: nimble)"]
+            TransAnalysis & KeepImg --> Judge["Self-Reflection / Judge<br/>(decision model)"]
         end
         
         %% Retry Logic Styling
@@ -293,7 +318,7 @@ flowchart TD
 
 - **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
 - **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
-- **Decision models**: the vision filter (`clef-flash`) and the judge (`nimble`) call local Ollama decision models through the System One API (`POST /v1/systemone`), returning typed probabilities instead of generated JSON.
+- **Decision models**: the vision filter (`clef-flash`) and the judge (`nimble`) call local Ollama decision models through the System One API (`POST /v1/systemone`), returning typed probabilities instead of generated JSON. Both are configurable (`OLLAMA_MODEL_DECISION_VISION`, `OLLAMA_MODEL_DECISION_JUDGE`); on a 12 GB GPU pick a small judge that fits beside the chat model (see [Local performance](#️-local-performance-under-2-minutes)).
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
 - **Monorepo**: Centralized management via root `package.json`
@@ -389,9 +414,9 @@ ollama pull ministral-3:3b
 ```
 
 ### Responses are slow
-- Ministral typically takes 10-30 seconds per response
-- If you have an NVIDIA GPU, it will be used automatically
-- For faster responses, try `phi3` (less accurate but faster)
+- A warm search takes ~55 s on a 12 GB GPU; a cold model load adds ~1 minute. Keep the models loaded with `OLLAMA_KEEP_ALIVE=30m` — the server also preloads the chat and judge models at startup.
+- Do not keep a 9–10 GB judge/vision model loaded beside the 3B chat model on 12 GB VRAM: model swaps cost minutes. Use `OLLAMA_MODEL_DECISION_JUDGE=tev1:0.8b` (or `tev1:4b`) locally (see [Local performance](#️-local-performance-under-2-minutes)).
+- If you have an NVIDIA GPU, it will be used automatically; model load time on a slow disk can dominate the first request.
 
 ### More issues?
 Check our [Issues page](https://github.com/lucapalomba/CarGPT/issues) or open a new one!
