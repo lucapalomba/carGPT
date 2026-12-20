@@ -22,13 +22,6 @@ const initializeQueue = () => {
       logger.debug('Ollama queue is idle');
     });
 
-    ollamaQueue.addEventListener('error', (event: Event) => {
-      const error = (event as CustomEvent<unknown>).detail;
-      logger.error('Ollama queue error', {
-        error: error instanceof Error ? error.message : String(error)
-      });
-    });
-
     logger.info('Ollama request queue initialized', {
       concurrency: config.rateLimit.ollamaQueue.concurrency,
       timeout: config.rateLimit.ollamaQueue.timeout,
@@ -58,7 +51,8 @@ declare module 'express' {
  * `OLLAMA_QUEUE_CONCURRENCY` really bounds the number of concurrent
  * Ollama-backed requests, and `OLLAMA_QUEUE_MAX_SIZE` bounds the waiting queue.
  * `OLLAMA_QUEUE_TIMEOUT` limits the time spent *waiting* in the queue: a
- * request that does not start within the timeout answers 504.
+ * request that does not start within the timeout answers 504. A client that
+ * disconnects while still queued is aborted and never starts the handler.
  */
 export const queueOllamaRequest = (req: Request, res: Response, next: NextFunction) => {
   const queue = initializeQueue();
@@ -79,15 +73,35 @@ export const queueOllamaRequest = (req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  // Abort the queued task if it is still waiting when the timeout expires.
+  // Abort the queued task if it is still waiting when the timeout expires or
+  // the client disconnects before the request starts.
   const controller = new AbortController();
   const waitTimer = setTimeout(() => controller.abort(), timeout);
   waitTimer.unref?.();
 
+  let started = false;
+  const onClientClose = () => {
+    if (!started) controller.abort();
+  };
+  res.once('close', onClientClose);
+
   queue
     .add(
       async () => {
+        started = true;
         clearTimeout(waitTimer);
+        res.off('close', onClientClose);
+
+        // The client may have gone away while the request was queued: releasing
+        // the slot immediately avoids running AI work nobody is waiting for.
+        if (res.writableEnded || res.destroyed) {
+          logger.info('Skipping queued Ollama request, client disconnected', {
+            sessionId: req.sessionID,
+            url: req.originalUrl
+          });
+          return;
+        }
+
         req.queueInfo = {
           queuedAt: Date.now(),
           position: queue.pending
@@ -116,12 +130,14 @@ export const queueOllamaRequest = (req: Request, res: Response, next: NextFuncti
     )
     .catch((error: Error) => {
       clearTimeout(waitTimer);
+      res.off('close', onClientClose);
       if (error?.name === 'AbortError' || error?.name === 'TimeoutError') {
         logger.error('Ollama request timeout', {
           sessionId: req.sessionID,
           url: req.originalUrl
         });
-        if (!res.headersSent) {
+        // No 504 if the client disconnected or the response already started.
+        if (!res.headersSent && !res.writableEnded && !res.destroyed) {
           res.status(504).json({
             success: false,
             error: 'Request timed out. The AI is taking too long to respond.',

@@ -60,17 +60,19 @@ describe('Request Queue', () => {
     
     const mockRes = {
       status: vi.fn().mockReturnThis(),
-      json: vi.fn().mockReturnThis()
+      json: vi.fn().mockReturnThis(),
+      once: vi.fn((_event: string, _cb: () => void) => mockRes),
+      off: vi.fn().mockReturnThis()
     } as unknown as Response;
     
     const mockNext = vi.fn();
     
-    await queueOllamaRequest(mockReq, mockRes, mockNext);
+    queueOllamaRequest(mockReq, mockRes, mockNext);
     
     // Wait for the queue task to complete
     await new Promise(resolve => setTimeout(resolve, 50));
     
-    // Next should be called after the queue task completes
+    // Next should be called once the queue task starts
     expect(mockNext).toHaveBeenCalled();
   });
 });

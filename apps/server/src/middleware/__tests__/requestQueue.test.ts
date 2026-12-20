@@ -41,6 +41,8 @@ const makeRes = (): EmittingRes => {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
     headersSent: false,
+    writableEnded: false,
+    destroyed: false,
     once: vi.fn((event: string, cb: () => void) => {
       if (!listeners.has(event)) listeners.set(event, new Set());
       listeners.get(event)!.add(cb);
@@ -51,6 +53,9 @@ const makeRes = (): EmittingRes => {
       return res;
     }),
     emit: (event: string) => {
+      // Mirror Node's ServerResponse: finish implies writableEnded, close implies destroyed
+      if (event === 'finish') res.writableEnded = true;
+      if (event === 'close') res.destroyed = true;
       for (const cb of [...(listeners.get(event) ?? [])]) cb();
     },
   };
@@ -140,6 +145,63 @@ describe('requestQueue middleware', () => {
     res1.emit('close');
     await vi.waitFor(() => expect(next2).toHaveBeenCalled(), { timeout: 1000 });
     res2.emit('finish');
+  });
+
+  it('aborts a queued request when the client disconnects while waiting', async () => {
+    const { queueOllamaRequest } = await import('../requestQueue.js');
+
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
+
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    // Client goes away before the request starts
+    res2.emit('close');
+
+    // Free the first slot: the aborted request must not run nor answer
+    res1.emit('finish');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(next2).not.toHaveBeenCalled();
+    expect(res2.status).not.toHaveBeenCalled();
+
+    // The queue is not stuck: a new request starts normally
+    const res3 = makeRes();
+    const next3 = vi.fn();
+    queueOllamaRequest(makeReq(), res3, next3);
+    await vi.waitFor(() => expect(next3).toHaveBeenCalled(), { timeout: 1000 });
+    res3.emit('finish');
+  });
+
+  it('skips the handler when the response already ended before its slot opened', async () => {
+    const { queueOllamaRequest } = await import('../requestQueue.js');
+
+    const res1 = makeRes();
+    const next1 = vi.fn();
+    queueOllamaRequest(makeReq(), res1, next1);
+    await vi.waitFor(() => expect(next1).toHaveBeenCalled(), { timeout: 1000 });
+
+    const res2 = makeRes();
+    const next2 = vi.fn();
+    queueOllamaRequest(makeReq(), res2, next2);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    // Response already ended elsewhere before the slot opened
+    (res2 as unknown as { writableEnded: boolean }).writableEnded = true;
+    res1.emit('finish');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(next2).not.toHaveBeenCalled();
+
+    // Slot was released immediately: the next request starts
+    const res3 = makeRes();
+    const next3 = vi.fn();
+    queueOllamaRequest(makeReq(), res3, next3);
+    await vi.waitFor(() => expect(next3).toHaveBeenCalled(), { timeout: 1000 });
+    res3.emit('finish');
   });
 
   it('returns 504 when a queued request waits longer than the timeout', async () => {

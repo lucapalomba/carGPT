@@ -205,6 +205,27 @@ describe('ElaborationService', () => {
       expect(result[0].percentage).toBe(88);
       expect(typeof result[0].percentage).toBe('number');
     });
+
+    it('keeps the suggestion percentage over the model value, including zero (#231)', async () => {
+      const mockCarChoices = [
+        { make: 'Toyota', model: 'Corolla', year: 2020, percentage: '90' },
+        { make: 'Honda', model: 'Civic', year: 2021, percentage: 0 },
+      ];
+      mockOllamaService.callOllamaStructured.mockResolvedValue({
+        price: '18.000 €',
+        type: 'Compact',
+        strengths: ['Reliable'],
+        weaknesses: ['Small trunk'],
+        reason: 'Fits the budget',
+        pinned: false,
+        percentage: 42,
+      });
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(result[0].percentage).toBe(90);
+      expect(result[1].percentage).toBe(0);
+    });
   });
 
   describe('elaborateCars - Sequential Execution', () => {
