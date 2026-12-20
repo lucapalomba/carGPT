@@ -1,5 +1,5 @@
 #!/bin/sh
 . "$(dirname "$0")/_/husky.sh"
 
-echo "Skipping heavy checks in pre-commit (moved to commit-msg)..."
+echo "pre-commit: nothing to check here (message check in commit-msg, lint + unit tests in pre-push, full suite in CI)."
 
