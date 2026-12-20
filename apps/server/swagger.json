@@ -38,6 +38,34 @@
     }
   ],
   "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Health check",
+        "description": "Reports whether the server and Ollama are reachable. Always answers HTTP 200; status is 'ok' or 'degraded'.",
+        "operationId": "checkHealth",
+        "responses": {
+          "200": {
+            "description": "Current server and Ollama status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "enum": ["ok", "degraded"] },
+                    "ollama": { "type": "string", "enum": ["connected", "disconnected"] },
+                    "model": { "type": "string", "example": "ministral-3:3b" },
+                    "googleSearchConfigured": { "type": "boolean" },
+                    "active_conversations": { "type": "integer" }
+                  },
+                  "required": ["status", "ollama", "model", "googleSearchConfigured", "active_conversations"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/find-cars": {
       "post": {
         "tags": ["Cars"],

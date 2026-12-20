@@ -23,6 +23,8 @@ These rules are strictly enforced for the AI Assistant (me) and have been previo
     - **CI** (`.github/workflows/test.yml`) runs lint, unit, integration (`test:int` — the same server suite once more), e2e and the coverage check — nothing heavy runs on every commit any more.
     - `git commit --no-verify` skips the message check and is only for genuinely broken hook setups.
 
+6.  **Test Coverage Floor (user rule)**: automated test coverage MUST stay at **80% or above** in every metric for both workspaces (`statements`, `branches`, `functions`, `lines`), checked with `npm run test:coverage`. The Vitest configs enforce higher floors today — server 93% lines / 90% functions / 84% branches / 93% statements, web 93% / 93% / 84% / 93% — so a change must add or update tests rather than let any metric fall under 80% (or under the configured floor). Coverage is checked in CI (`.github/workflows/test.yml`); it is not part of the pre-push hook, so run `npm run test:coverage` yourself before opening a PR that touches executable code.
+
 ---
 
 ## 🏗️ Internal Agent Architecture
@@ -72,7 +74,7 @@ For detailed development standards, refer to the component-specific rules:
 
 ## 🤖 OpenCode Subagents (Automation)
 
-This project uses specialized subagents for automated workflows. See [.opencode/agents/](.opencode/agents/) for agent definitions.
+This project uses specialized subagents for automated workflows. See [.opencode/agents/](file:///d:/PROJECTS/carGPT/.opencode/agents/) for agent definitions.
 
 ### Available Subagents
 

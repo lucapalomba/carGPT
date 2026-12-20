@@ -130,13 +130,26 @@ describe('ElaborationService', () => {
       );
     });
     
-    it('should handle legacy "car" wrapper from ollamaService output', async () => {
+    it('merges the flat payload and the schema rejects the legacy "car" wrapper', async () => {
       const mockCarChoices = [{ make: "Toyota", model: "Corolla", year: 2020 }];
-      mockOllamaService.callOllamaStructured.mockResolvedValue({ car: mockElaborationResult(mockCarChoices[0]) });
+      const flat = {
+        price: '18.000 €',
+        type: 'Compact',
+        strengths: ['Reliable'],
+        weaknesses: ['Small trunk'],
+        reason: 'Fits the budget',
+        pinned: false,
+        percentage: 95,
+      };
+      mockOllamaService.callOllamaStructured.mockResolvedValue(flat);
 
       const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
-      
-      expect(result[0]).toEqual(expect.objectContaining({ ...mockCarChoices[0], ...mockElaborationResult(mockCarChoices[0]) }));
+
+      expect(result[0]).toEqual(expect.objectContaining({ ...mockCarChoices[0], ...flat }));
+      // callOllamaStructured only returns schema-validated payloads: the old
+      // { car: {...} } wrapper can no longer reach the service (issue #227).
+      expect(ElaborationSchema.safeParse(flat).success).toBe(true);
+      expect(ElaborationSchema.safeParse({ car: flat }).success).toBe(false);
     });
   });
 
@@ -207,14 +220,6 @@ describe('ElaborationService', () => {
       );
     });
     
-    it('should handle legacy "car" wrapper from ollamaService output in sequential mode', async () => {
-      const mockCarChoices = [{ make: "Toyota", model: "Corolla", year: 2020 }];
-      mockOllamaService.callOllamaStructured.mockResolvedValue({ car: mockElaborationResult(mockCarChoices[0]) });
-
-      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
-      
-      expect(result[0]).toEqual(expect.objectContaining({ ...mockCarChoices[0], ...mockElaborationResult(mockCarChoices[0]) }));
-    });
   });
 
   it('should handle top-level error in elaborateCars', async () => {

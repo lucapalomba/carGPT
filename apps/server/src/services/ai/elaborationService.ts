@@ -44,10 +44,9 @@ export class ElaborationService implements IElaborationService {
               `elaborate_${carChoice.make}_${carChoice.model}`
             );
 
-            let elaborationData = result;
-            if ((result as any).car && typeof (result as any).car === 'object') {
-              elaborationData = (result as any).car;
-            }
+            // callOllamaStructured returns the payload validated against the flat
+            // ElaborationSchema (the legacy "car" wrapper can no longer pass it).
+            const elaborationData = result;
 
             if (!elaborationData || (typeof elaborationData !== 'object')) {
               throw new Error('Invalid elaboration structure');
@@ -80,13 +79,9 @@ export class ElaborationService implements IElaborationService {
               `elaborate_${carChoice.make}_${carChoice.model}`
             );
 
-            // Simplified logic: Assume flat structure as per new prompt
-            let elaborationData = result;
-
-            // Legacy fallback: if model still wraps in "car", unwrap it
-            if ((result as any).car && typeof (result as any).car === 'object') {
-              elaborationData = (result as any).car;
-            }
+            // Flat structure as per the prompt; validated by ElaborationSchema inside
+            // callOllamaStructured (the legacy "car" wrapper is no longer accepted).
+            const elaborationData = result;
 
             // Basic validation
             if (!elaborationData || (typeof elaborationData !== 'object')) {

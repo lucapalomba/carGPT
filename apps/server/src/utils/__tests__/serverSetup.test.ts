@@ -49,28 +49,35 @@ vi.mock('../logger.js', () => ({
   },
 }));
 
-// Langfuse is flushed on shutdown (issue #253) - keep the client out of unit tests
-vi.mock('../langfuseUtils.js', () => ({
-  flushLangfuse: vi.fn().mockResolvedValue(undefined),
+// Mocks for the statically imported route/error modules (issue #229)
+const { apiRoutesMock, notFoundHandlerMock, errorHandlerMock, mockFlushLangfuse } = vi.hoisted(() => ({
+  apiRoutesMock: vi.fn(),
+  notFoundHandlerMock: vi.fn(),
+  errorHandlerMock: vi.fn(),
+  mockFlushLangfuse: vi.fn().mockResolvedValue(undefined),
 }));
 
-// Mock dynamic imports
 vi.mock('../../routes/api.js', () => ({
-  default: vi.fn(),
+  default: apiRoutesMock,
 }));
 
 vi.mock('../../middleware/errorHandler.js', () => ({
-  notFoundHandler: vi.fn(),
-  errorHandler: vi.fn(),
+  notFoundHandler: notFoundHandlerMock,
+  errorHandler: errorHandlerMock,
 }));
 
-// Mock the DI container used by setupGracefulShutdown's dynamic import. This
-// must be a top-level mock (not vi.doMock) so it is guaranteed to be in effect
-// regardless of test execution order.
+// Langfuse is flushed on shutdown (issue #253) - keep the client out of unit tests
+vi.mock('../langfuseUtils.js', () => ({
+  flushLangfuse: mockFlushLangfuse,
+}));
+
+// Mock the DI container: Ollama connections and the conversation cleanup timer
+// are both released during graceful shutdown (#230, #253).
 const mockCloseConnections = vi.fn();
+const mockStopCleanup = vi.fn();
 vi.mock('../../container/index.js', () => ({
   container: {
-    get: vi.fn(() => ({ closeConnections: mockCloseConnections })),
+    get: vi.fn(() => ({ closeConnections: mockCloseConnections, stopCleanup: mockStopCleanup })),
   },
 }));
 
@@ -120,17 +127,15 @@ describe('serverSetup', () => {
       expect(setupRoutes).toBeDefined();
     });
 
-    it('should eventually call app.use', async () => {
+    it('mounts api router, notFound and error handler synchronously, in that order (issue #229)', () => {
       setupRoutes(app);
-      
-      // Give it time for the multiple then() calls
-      await vi.waitFor(() => {
-        if ((app.use as any).mock.calls.length === 0) {
-          throw new Error('Not called yet');
-        }
-      }, { timeout: 1000 });
-      
-      expect(app.use).toHaveBeenCalled();
+
+      const calls = (app.use as any).mock.calls;
+      expect(calls).toHaveLength(3);
+      expect(calls[0][0]).toBe('/api');
+      expect(calls[0][1]).toBe(apiRoutesMock);
+      expect(calls[1][0]).toBe(notFoundHandlerMock);
+      expect(calls[2][0]).toBe(errorHandlerMock);
     });
   });
 
@@ -166,6 +171,8 @@ describe('serverSetup', () => {
 
     it('should log, close the server and exit when a signal is received', async () => {
       mockCloseConnections.mockClear();
+      mockStopCleanup.mockClear();
+      mockFlushLangfuse.mockClear();
       setupGracefulShutdown(mockServer);
 
       // Capture the SIGTERM handler registered by setupGracefulShutdown
@@ -175,14 +182,18 @@ describe('serverSetup', () => {
       const handler = sigtermCall[1] as (signal: string) => void;
       await handler('SIGTERM');
 
-      // Wait for the fire-and-forget dynamic import chain to settle so it does
-      // not resolve after the test environment is torn down.
-      await vi.waitFor(() => expect(mockCloseConnections).toHaveBeenCalled(), { timeout: 1000 });
+      // Resources are released synchronously before the server closes
+      expect(mockCloseConnections).toHaveBeenCalled();
+      expect(mockStopCleanup).toHaveBeenCalled();
       expect(logger.info).toHaveBeenCalledWith(
         expect.stringContaining('SIGTERM received')
       );
       expect(mockServer.close).toHaveBeenCalled();
-      expect(process.exit).toHaveBeenCalledWith(0);
+      // Buffered Langfuse traces are flushed before exiting (issue #253)
+      await vi.waitFor(() => {
+        expect(mockFlushLangfuse).toHaveBeenCalled();
+        expect(process.exit).toHaveBeenCalledWith(0);
+      }, { timeout: 1000 });
     });
 
     it('should force exit when the server does not close in time', async () => {

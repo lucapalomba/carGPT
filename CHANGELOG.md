@@ -158,6 +158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### 🚀 Features
+- **Local decision models for vision filter and judge (issue #302)**: `verifyImageContainsCar` and `JudgeService` now call local Ollama decision models through the System One API (`POST /v1/systemone`) instead of generating structured JSON with a chat model. `OLLAMA_MODEL_DECISION_VISION` (default `clef-flash`, multimodal) answers two yes/no questions (car match, overlaid text) whose probabilities are compared with the existing vision thresholds; `OLLAMA_MODEL_DECISION_JUDGE` (default `nimble`, text-only) replaces the free-form judge prompt with a ten-band quality score plus yes/no rubric questions (requirements, analysis consistency, structure, budget) and still returns `{ verdict, vote }` to the orchestrator and Langfuse. `callOllamaDecision` validates the System One response with Zod, records a Langfuse generation without base64 images, and keeps the per-operation model mapping; the now-unused `judge.md` and `verify-car.md` prompt templates were removed.
 - **Rate Limiting (Issue #13)**: Implemented comprehensive rate limiting using `express-rate-limit` and `express-slow-down` middleware
   - Per-endpoint rate limits (find-cars: 10/15min, compare-cars: 20/15min, ask-about-car: 30/15min, etc.)
   - Global rate limit protection (100 requests/15 min)
@@ -167,12 +168,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - HTTP 429, 503, and 504 error responses with retry information
 
 ### 🐛 Bug Fixes
-- **Structured LLM output is validated (issue #227)**: `callOllamaStructured` now runs `schema.safeParse` on the model payload; an invalid shape raises `OllamaError` (so `withRetry` can retry) and the Langfuse generation records `schemaValidation: 'failed'` with the issue list instead of always reporting "passed".
-- **Routes and error handlers mounted synchronously (issue #229)**: `setupRoutes` imports `routes/api`, the error middleware and the DI container statically, so no request can reach Express before the 404/error handlers are registered.
+- **Structured LLM output is validated (issue #227)**: `callOllamaStructured` now runs `schema.safeParse` on the model payload; an invalid shape raises `OllamaError` (so `withRetry` can retry) and the failure is recorded once in Langfuse — same shape as the success generation (input, output, timing, usage) plus `schemaValidation: 'failed'` and the issue list — instead of always reporting "passed". `percentage` accepts string or number and the elaboration fields the pipeline does not need are optional, so a tolerated variation cannot void a whole search; the legacy `{ car: {...} }` wrapper is no longer accepted.
+- **Routes and error handlers mounted synchronously (issue #229)**: `serverSetup` imports `routes/api`, `notFoundHandler`/`errorHandler` and the shutdown dependencies statically, and `setupRoutes` mounts them synchronously in order, so no request can reach Express before the 404/error handlers are registered.
 - **Conversation cleanup (issue #230)**: the hourly sweep expires conversations one hour after their last `updatedAt` (previously `createdAt`, which dropped active conversations); the timer is stored, `unref()`'d and cleared on shutdown via `stopCleanup()`.
 - **`budgetCheck` survives translation (issue #233)**: `attachBudgetCheck` re-applies the deterministic flag to translated cars (matched by make/model/year, position as fallback) in `findCarsWithImages` and `refineCarsWithImages`.
-- **Image field naming (issue #232)**: `ImageSearchService` returns `thumbnailUrl` (was `thumbnail`), consistent with the `Car` type, `CarSchema`, `ImageCarousel` and the vision filter.
-- **Manual health script (issue #250)**: `apps/server/tests/test-image-search.js` calls `/api/health` on port 3001 (was `/health` on 3000) and checks `status === 'ok'` per the controller contract.
+- **Image field naming (issue #232)**: `ImageSearchService` returns `thumbnailUrl` (was `thumbnail`), consistent with the `Car` type, `CarSchema`, `ImageCarousel`, the vision filter and the `docs/API.md` response examples.
+- **Manual health script (issue #250)**: `apps/server/tests/test-image-search.js` calls `/api/health` on port 3001 (was `/health` on 3000) and checks `status === 'ok'` per the controller contract; `swagger.json` now documents `GET /api/health` and `docs/API.md` shows the `googleSearchConfigured` field.
 - **Langfuse flush (issue #253)**: removed the `flushAsync()` after every structured call (a network round-trip per AI step); the SDK batches traces on its own interval and `flushLangfuse()` runs during graceful shutdown.
 - **Idempotent DI registration**: `registerDependencies()` now skips already-bound identifiers via `container.isBound`, preventing duplicate/ambiguous bindings on repeated calls.
 
