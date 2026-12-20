@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePriceMax, parseBudgetMax, filterCarsWithinBudget, BUDGET_TOLERANCE } from '../priceBudget.js';
+import { parsePriceMax, parseBudgetMax, filterCarsWithinBudget, attachBudgetCheck, BUDGET_TOLERANCE } from '../priceBudget.js';
 
 describe('parsePriceMax', () => {
   it('parses common price formats', () => {
@@ -82,5 +82,43 @@ describe('filterCarsWithinBudget', () => {
     const result = filterCarsWithinBudget([car('999,999 EUR')], null);
     expect(result.kept).toHaveLength(1);
     expect(result.excluded).toHaveLength(0);
+  });
+});
+
+describe('attachBudgetCheck (issue #233)', () => {
+  it('re-attaches the flag to translated cars matched by identity', () => {
+    const translated = [
+      { make: 'Toyota', model: 'Corolla', year: 2020, price: '18.000 €' },
+      { make: 'Honda', model: 'Civic', year: '2021', price: 'prezzo su richiesta' },
+    ];
+    const flagged = [
+      { make: 'Honda', model: 'Civic', year: 2021, budgetCheck: 'unknown' as const },
+      { make: 'Toyota', model: 'Corolla', year: 2020, budgetCheck: 'within' as const },
+    ];
+
+    const result = attachBudgetCheck(translated, flagged);
+
+    expect(result[0]).toMatchObject({ make: 'Toyota', budgetCheck: 'within' });
+    expect(result[1]).toMatchObject({ make: 'Honda', budgetCheck: 'unknown' });
+  });
+
+  it('matches case-insensitively and falls back to position', () => {
+    const translated = [{ make: 'TOYOTA', model: 'corolla', year: '2020' }];
+    const flagged = [
+      { make: 'Toyota', model: 'Corolla', year: 2020, budgetCheck: 'within' as const },
+      { make: 'Other', model: 'Car', year: 1999, budgetCheck: 'unknown' as const },
+    ];
+    expect(attachBudgetCheck(translated, flagged)[0].budgetCheck).toBe('within');
+
+    const positional = attachBudgetCheck(
+      [{ make: 'X', model: 'Y', year: 2000 }],
+      [{ make: 'Z', model: 'W', year: 1999, budgetCheck: 'unknown' as const }]
+    );
+    expect(positional[0].budgetCheck).toBe('unknown');
+  });
+
+  it('leaves cars without a source flag untouched', () => {
+    const translated = [{ make: 'A', model: 'B', year: 2022 }];
+    expect(attachBudgetCheck(translated, [])[0]).toEqual({ make: 'A', model: 'B', year: 2022 });
   });
 });
