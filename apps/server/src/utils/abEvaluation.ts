@@ -91,6 +91,11 @@ function truncate(text: string, maxLength: number): string {
   return `${text.slice(0, maxLength).trimEnd()}…`;
 }
 
+/** Escapes a value for a Markdown table cell (backslashes first, then pipes). */
+function escapeTableCell(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Renders the Markdown comparison report: one summary table row per run, then
  * a detail block per run with cars, analysis excerpt and any missing fields.
@@ -111,8 +116,8 @@ export function renderAbReport(runs: AbRunResult[], options: { generatedAt?: str
     const budget = s.error ? 'n/a' : s.budgetOk ? 'within' : `degraded (${s.budgetUnknown} unknown)`;
     const structure = s.structureComplete ? 'ok' : `missing: ${s.missingFields.join(', ') || 'analysis/cars'}`;
     const judge = s.judgeVote == null ? 'n/a' : `${s.judgeVote}/100`;
-    const verdict = s.error ? `ERROR: ${s.error}` : (s.judgeVerdict ?? 'n/a');
-    lines.push(`| ${s.model} | ${s.queryId} | ${latency} | ${s.carCount} | ${budget} | ${structure} | ${judge} | ${verdict.replace(/\|/g, '\\|')} |`);
+    const verdictCell = escapeTableCell(s.error ? `ERROR: ${s.error}` : (s.judgeVerdict ?? 'n/a'));
+    lines.push(`| ${escapeTableCell(s.model)} | ${escapeTableCell(s.queryId)} | ${latency} | ${s.carCount} | ${budget} | ${escapeTableCell(structure)} | ${judge} | ${verdictCell} |`);
   }
   lines.push('');
 

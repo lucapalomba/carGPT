@@ -122,18 +122,18 @@ describe('abEvaluation', () => {
       expect(report).toContain('- Error: boom');
     });
 
-    it('truncates long analyses and escapes pipes in verdicts', () => {
+    it('truncates long analyses and escapes pipes and backslashes in verdicts', () => {
       const longAnalysis = 'x'.repeat(500);
       const run = baseRun({
         result: { analysis: longAnalysis, cars: [baseCar] } as any,
-        judge: { verdict: 'FAIL: budget | price', vote: 10 }
+        judge: { verdict: 'FAIL: budget | price \\ 50', vote: 10 }
       });
 
       const report = renderAbReport([run], { generatedAt: 'x' });
 
       expect(report).toContain('x'.repeat(400) + '…');
       expect(report).not.toContain('x'.repeat(401));
-      expect(report).toContain('FAIL: budget \\| price');
+      expect(report).toContain('FAIL: budget \\| price \\\\ 50');
     });
   });
 });
