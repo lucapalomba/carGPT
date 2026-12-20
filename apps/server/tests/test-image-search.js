@@ -7,19 +7,21 @@
  *   2. Run this script: node tests/test-image-search.js
  */
 
-const API_URL = 'http://localhost:3000';
+const API_URL = process.env.API_URL || 'http://localhost:3001';
+// Contract of GET /api/health (healthController.ts): 'ok' | 'degraded'
+const HEALTHY_STATUS = 'ok';
 
 async function testHealthCheck() {
   console.log('\n🔍 Testing health check endpoint...\n');
   
   try {
-    const response = await fetch(`${API_URL}/health`);
+    const response = await fetch(`${API_URL}/api/health`);
     const data = await response.json();
     
     console.log('✅ Health check response:');
     console.log(JSON.stringify(data, null, 2));
     
-    if (data.status === 'healthy') {
+    if (data.status === HEALTHY_STATUS) {
       console.log('\n✅ Server is healthy');
     } else {
       console.log('\n⚠️  Server is degraded');
@@ -30,7 +32,7 @@ async function testHealthCheck() {
       console.log('   Images will not be fetched.');
     }
     
-    return data.status === 'healthy';
+    return data.status === HEALTHY_STATUS;
     
   } catch (error) {
     console.error('❌ Health check failed:', error.message);
