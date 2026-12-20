@@ -216,7 +216,41 @@ export class OllamaService implements IOllamaService {
       const rawResult = data.message?.content || '';
 
       // Parse the JSON response since we're relying on Ollama's format property
-      const result = this.parseJsonResponse(rawResult);
+      const parsedResult = this.parseJsonResponse(rawResult);
+
+      // The `format` hint is a request to the model, not a guarantee: validate the
+      // payload against the caller's Zod schema before it flows downstream (#227).
+      const validation = schema.safeParse(parsedResult);
+      if (!validation.success) {
+        const issues = validation.error.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join('.') || '<root>'}: ${issue.message}`);
+        logger.error('Ollama structured output failed schema validation', {
+          operationName: opName,
+          model,
+          issues
+        });
+        langfuse.generation({
+          input: messages,
+          output: parsedResult,
+          traceId: trace?.id,
+          name: operationName || 'ollama_structured_call',
+          model: model,
+          level: 'ERROR',
+          statusMessage: 'Structured output failed schema validation',
+          metadata: {
+            operationType: this.getOperationType(operationName),
+            durationMs: Math.round(durationMs),
+            structuredOutput: true,
+            schemaValidation: 'failed',
+            validationIssues: issues
+          }
+        });
+        throw new OllamaError(
+          `Structured output for ${opName} failed schema validation: ${issues.join('; ')}`
+        );
+      }
+      const result = validation.data;
 
       logger.debug('Ollama API Response (Structured)', {
         operationName: opName,

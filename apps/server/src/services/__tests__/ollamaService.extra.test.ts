@@ -325,5 +325,39 @@ describe('OllamaService extra coverage', () => {
       ).resolves.toEqual({ test: true });
       expect(langfuseUtils.forceFlushLangfuse).not.toHaveBeenCalled();
     });
+
+    it('rejects a payload that does not match the Zod schema (issue #227)', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: { content: '{"test": "not-a-boolean"}' } }),
+      } as any);
+
+      await expect(
+        service.callOllamaStructured([{ role: 'user', content: 'hi' }], TestSchema, undefined, 'intent_analysis')
+      ).rejects.toThrow(/failed schema validation/);
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        'Ollama structured output failed schema validation',
+        expect.objectContaining({ operationName: 'intent_analysis' })
+      );
+    });
+
+    it('reports schemaValidation as failed in the Langfuse generation (issue #227)', async () => {
+      const service = buildService();
+      mockGeneration.mockClear();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: { content: '{"wrong": 1}' } }),
+      } as any);
+
+      await expect(
+        service.callOllamaStructured([{ role: 'user', content: 'hi' }], TestSchema)
+      ).rejects.toThrow();
+
+      const failureCall = mockGeneration.mock.calls.find(
+        ([gen]) => gen?.metadata?.schemaValidation === 'failed'
+      );
+      expect(failureCall).toBeDefined();
+    });
   });
 });
