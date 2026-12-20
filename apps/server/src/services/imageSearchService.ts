@@ -5,7 +5,7 @@ import { IImageSearchService } from '../container/interfaces.js';
 
 export interface CarImage {
   url: string;
-  thumbnail: string;
+  thumbnailUrl: string;
   title: string;
   source: string;
   width?: number;
@@ -77,7 +77,7 @@ export class ImageSearchService implements IImageSearchService {
 
       const images: CarImage[] = data.items.map((item) => ({
         url: item.link || '',
-        thumbnail: item.image?.thumbnailLink || '',
+        thumbnailUrl: item.image?.thumbnailLink || '',
         title: item.title || `${make} ${model}`,
         source: item.displayLink || '',
         width: item.image?.width,

@@ -73,7 +73,7 @@ async enrichCarsWithImages(cars: Car[] = [], trace: any): Promise<Car[]> {
       const verifiedImages = [];
 
       for (const image of (images as any[])) {
-        const urlToVerify = image.thumbnail || image.url;
+        const urlToVerify = image.thumbnailUrl || image.url;
         const isValid = await this.ollamaService.verifyImageContainsCar(carInfo, year, urlToVerify, trace);
         if (isValid) verifiedImages.push(image);
       }
