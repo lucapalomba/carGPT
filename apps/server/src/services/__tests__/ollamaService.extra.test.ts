@@ -263,6 +263,52 @@ describe('OllamaService extra coverage', () => {
       const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
       expect(body.model).toBe('override-model');
     });
+
+    it('turns the last system message into a user turn for all-system cloud prompts', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: { content: '{"test": true}' } }),
+      } as any);
+
+      await service.callOllamaStructured(
+        [
+          { role: 'system', content: 'first' },
+          { role: 'system', content: 'last' },
+        ],
+        TestSchema,
+        undefined,
+        'elaborate_car',
+        'glm-5.3-flash:cloud'
+      );
+
+      const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+      expect(body.messages).toEqual([
+        { role: 'system', content: 'first' },
+        { role: 'user', content: 'last' },
+      ]);
+    });
+
+    it('keeps messages unchanged for local models or when a user turn exists', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: { content: '{"test": true}' } }),
+      } as any);
+
+      const systemOnly = [{ role: 'system', content: 'only' }];
+      await service.callOllamaStructured(systemOnly, TestSchema, undefined, 'op', 'local-model');
+      const localBody = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+      expect(localBody.messages).toEqual(systemOnly);
+
+      const withUser = [
+        { role: 'system', content: 'sys' },
+        { role: 'user', content: 'question' },
+      ];
+      await service.callOllamaStructured(withUser, TestSchema, undefined, 'op', 'glm-5.3-flash:cloud');
+      const cloudBody = JSON.parse((vi.mocked(fetch).mock.calls[1][1] as any).body);
+      expect(cloudBody.messages).toEqual(withUser);
+    });
   });
 
   describe('verifyOllama cloud branches', () => {

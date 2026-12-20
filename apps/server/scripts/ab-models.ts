@@ -15,8 +15,15 @@ import { AbRunResult, renderAbReport } from '../src/utils/abEvaluation.js';
  * at call time), scores every result with the decision-model judge and writes a
  * Markdown report plus the raw JSON responses.
  *
+ * Cloud models (`:cloud` suffix, routed by a signed-in local Ollama server) are
+ * accepted without a local download and are useful for a quick qualitative
+ * pre-check — Ollama Cloud does not officially support structured outputs, so
+ * use them to pick families, then download the local variants for A/B timings.
+ *
  * Usage (from apps/server):
  *   npm run ab:models -- --models ministral-3:3b,qwen3.5:4b \
+ *     --query family-budget-it --judge-model tev1:0.8b
+ *   npm run ab:models -- --models glm-5.3-flash:cloud,mistral-large-4:cloud \
  *     --query family-budget-it --judge-model tev1:0.8b
  */
 
@@ -55,8 +62,14 @@ async function getInstalledModels(): Promise<string[]> {
   return (data.models ?? []).map((m) => m.name ?? m.model ?? '').filter(Boolean);
 }
 
+/** Cloud models (e.g. `glm-5.3-flash:cloud`) run on ollama.com and are never in `/api/tags`. */
+function isCloudModelName(model: string): boolean {
+  return model.endsWith(':cloud') || model.endsWith('-cloud');
+}
+
 function findMissingModels(requested: string[], installed: string[]): string[] {
   return requested.filter((model) => {
+    if (isCloudModelName(model)) return false;
     if (installed.includes(model)) return false;
     if (!model.includes(':') && installed.includes(`${model}:latest`)) return false;
     return true;
