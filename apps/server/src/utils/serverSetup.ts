@@ -5,8 +5,9 @@ import logger from '../utils/logger.js';
 import apiRoutes from '../routes/api.js';
 import { notFoundHandler, errorHandler } from '../middleware/errorHandler.js';
 import { container } from '../container/index.js';
+import { flushLangfuse } from '../utils/langfuseUtils.js';
 import { SERVICE_IDENTIFIERS } from '../container/interfaces.js';
-import type { IOllamaService } from '../container/interfaces.js';
+import type { IOllamaService, IConversationService } from '../container/interfaces.js';
 
 /**
  * Setup development-specific middleware and routes
@@ -76,8 +77,14 @@ export const setupGracefulShutdown = (server: any) => {
       ollamaService.closeConnections();
     }
 
-    server.close(() => {
+    // Stop the conversation cleanup timer (issue #230)
+    const conversationService = container.get<IConversationService>(SERVICE_IDENTIFIERS.CONVERSATION_SERVICE);
+    conversationService?.stopCleanup?.();
+
+    server.close(async () => {
       logger.info('Server closed');
+      // Deliver buffered Langfuse traces before exiting (issue #253: no per-call flush)
+      await flushLangfuse();
       process.exit(0);
     });
 

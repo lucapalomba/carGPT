@@ -49,6 +49,11 @@ vi.mock('../logger.js', () => ({
   },
 }));
 
+// Langfuse is flushed on shutdown (issue #253) - keep the client out of unit tests
+vi.mock('../langfuseUtils.js', () => ({
+  flushLangfuse: vi.fn().mockResolvedValue(undefined),
+}));
+
 // Mock dynamic imports
 vi.mock('../../routes/api.js', () => ({
   default: vi.fn(),

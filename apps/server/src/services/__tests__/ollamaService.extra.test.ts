@@ -312,10 +312,9 @@ describe('OllamaService extra coverage', () => {
       ).rejects.toThrow('Unable to read error response body');
     });
 
-    it('still returns the result when the Langfuse flush fails', async () => {
+    it('does not flush Langfuse on every structured call (issue #253)', async () => {
       const service = buildService();
       const langfuseUtils = await import('../../utils/langfuseUtils.js');
-      vi.mocked(langfuseUtils.forceFlushLangfuse).mockRejectedValueOnce(new Error('flush failed'));
       vi.mocked(fetch).mockResolvedValue({
         ok: true,
         json: async () => ({ message: { content: '{"test": true}' } }),
@@ -324,7 +323,7 @@ describe('OllamaService extra coverage', () => {
       await expect(
         service.callOllamaStructured([{ role: 'user', content: 'hi' }], TestSchema)
       ).resolves.toEqual({ test: true });
-      expect(mockLogger.warn).toHaveBeenCalledWith('Failed to force flush Langfuse traces:', expect.any(Error));
+      expect(langfuseUtils.forceFlushLangfuse).not.toHaveBeenCalled();
     });
   });
 });

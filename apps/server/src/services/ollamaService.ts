@@ -3,7 +3,6 @@ import { injectable, inject } from 'inversify';
 import { IOllamaService, SERVICE_IDENTIFIERS } from '../container/interfaces.js';
 import { IPromptService } from '../container/interfaces.js';
 import langfuse from '../utils/langfuse.js';
-import { forceFlushLangfuse } from '../utils/langfuseUtils.js';
 import { config } from '../config/index.js';
 import logger from '../utils/logger.js';
 import { OllamaError } from '../utils/AppError.js';
@@ -255,12 +254,9 @@ export class OllamaService implements IOllamaService {
         }
       });
 
-      // Force flush for immediate visibility in Langfuse
-      try {
-        await forceFlushLangfuse();
-      } catch (flushError) {
-        logger.warn('Failed to force flush Langfuse traces:', flushError);
-      }
+      // Langfuse SDK batches traces and flushes on its own interval; flushing on
+      // every structured call added a network round-trip per AI step (issue #253).
+      // flushLangfuse() runs explicitly on graceful shutdown.
 
       return result as T;
 
