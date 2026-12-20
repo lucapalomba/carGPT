@@ -6,7 +6,14 @@ import { Car } from './types.js';
 import { getDateSystemMessage } from '../../utils/dateUtils.js';
 import { config } from '../../config/index.js';
 
-import { ElaborationSchema } from '../../utils/schemas.js';
+import { ElaborationSchema, toPercentageNumber } from '../../utils/schemas.js';
+
+/**
+ * Identity fields of a suggested car: the elaboration model must never rename
+ * the car or change its year/trim, so these are forced back to the original
+ * choice after merging (#241).
+ */
+const IDENTITY_FIELDS = ['make', 'model', 'year', 'configuration', 'precise_model', 'pinned'] as const;
 
 @injectable()
 export class ElaborationService implements IElaborationService {
@@ -14,6 +21,21 @@ export class ElaborationService implements IElaborationService {
     @inject(SERVICE_IDENTIFIERS.OLLAMA_SERVICE) private ollamaService: IOllamaService,
     @inject(SERVICE_IDENTIFIERS.PROMPT_SERVICE) private promptService: IPromptService
   ) {}
+
+  /**
+   * Merges the elaborated fields over the original suggestion while keeping the
+   * car identity and the matching score from the suggestion (#241, #231).
+   */
+  private mergeElaboration(carChoice: any, elaborationData: any): Car {
+    const merged: any = { ...carChoice, ...elaborationData };
+    for (const field of IDENTITY_FIELDS) {
+      if (carChoice[field] !== undefined) {
+        merged[field] = carChoice[field];
+      }
+    }
+    merged.percentage = toPercentageNumber(carChoice.percentage ?? elaborationData.percentage);
+    return merged as Car;
+  }
 
   /**
    * Elaborate car details using a flat JSON schema
@@ -52,7 +74,7 @@ export class ElaborationService implements IElaborationService {
               throw new Error('Invalid elaboration structure');
             }
 
-            const merged = { ...carChoice, ...elaborationData };
+            const merged = this.mergeElaboration(carChoice, elaborationData);
             elaboratedCars.push(merged);
           } catch (error: unknown) {
             logger.error(`Elaboration failed for ${carChoice.make} ${carChoice.model}`, {
@@ -88,8 +110,7 @@ export class ElaborationService implements IElaborationService {
               throw new Error('Invalid elaboration structure');
             }
 
-            const merged = { ...carChoice, ...elaborationData };
-            return merged;
+            return this.mergeElaboration(carChoice, elaborationData);
           } catch (error: unknown) {
             logger.error(`Elaboration failed for ${carChoice.make} ${carChoice.model}`, {
               error: error instanceof Error ? error.message : String(error)

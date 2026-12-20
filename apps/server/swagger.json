@@ -552,7 +552,7 @@
             }
           },
           "504": {
-            "description": "Gateway timeout - AI request took too long",
+            "description": "Gateway timeout - request waited in the Ollama queue longer than OLLAMA_QUEUE_TIMEOUT before starting",
             "content": {
               "application/json": {
                 "schema": {

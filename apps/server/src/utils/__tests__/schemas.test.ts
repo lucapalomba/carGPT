@@ -6,7 +6,8 @@ import {
   VerifyCarSchema, 
   AnalysisTranslationSchema,
   JudgeVerdictSchema,
-  OllamaStructuredOutputSchema
+  OllamaStructuredOutputSchema,
+  toPercentageNumber
 } from '../schemas.js';
 
 describe('Schemas', () => {
@@ -392,6 +393,23 @@ describe('Schemas', () => {
 
       const result = OllamaStructuredOutputSchema.safeParse(invalidData);
       expect(result.success).toBe(false);
+    });
+  });
+
+  describe('toPercentageNumber (issue #231)', () => {
+    it('accepts numbers, numeric strings and percentage strings', () => {
+      expect(toPercentageNumber(97)).toBe(97);
+      expect(toPercentageNumber('97')).toBe(97);
+      expect(toPercentageNumber('97%')).toBe(97);
+      expect(toPercentageNumber(' 84.6 ')).toBe(85);
+    });
+
+    it('clamps to 0-100 and maps garbage to 0', () => {
+      expect(toPercentageNumber(140)).toBe(100);
+      expect(toPercentageNumber(-5)).toBe(0);
+      expect(toPercentageNumber('high')).toBe(0);
+      expect(toPercentageNumber(undefined)).toBe(0);
+      expect(toPercentageNumber(NaN)).toBe(0);
     });
   });
 });

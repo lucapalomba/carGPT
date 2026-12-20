@@ -43,6 +43,31 @@ describe('SuggestionService', () => {
       );
     });
 
+    it('normalizes string match scores to numbers (issue #231)', async () => {
+      const mockTrace = { span: vi.fn().mockReturnValue({ end: vi.fn(), id: '1' }) };
+      mockPromptService.loadTemplate.mockReturnValue('template');
+      const choice = {
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        configuration: 'Sedan',
+        precise_model: 'Toyota Corolla',
+        pinned: false,
+        constraints_satisfaction: {},
+        percentage: '97',
+      };
+      mockOllamaService.callOllamaStructured.mockResolvedValue({
+        analysis: 'ok',
+        choices: [choice],
+        pinned_cars: [choice],
+      });
+
+      const result = await suggestionService.getCarSuggestions({ intent: 'search' }, 'family car', '', mockTrace);
+
+      expect(result.choices[0].percentage).toBe(97);
+      expect(result.pinned_cars[0].percentage).toBe(97);
+    });
+
     it('ends the span with an error and rethrows when Ollama fails', async () => {
       const spanEnd = vi.fn();
       const mockTrace = { span: vi.fn().mockReturnValue({ end: spanEnd, id: '1' }) };
