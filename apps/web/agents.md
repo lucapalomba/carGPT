@@ -5,12 +5,12 @@ This document defines the technical standards and UI patterns specific to the Ca
 ## 🏗️ Technical Architecture
 
 ### 1. Modern React 19
-- **API**: Use modern hooks and React 19 composition patterns (compound components, explicit `children`/slots, composition over boolean-flag props).
+- **API**: Use modern hooks and the composition patterns defined in the `vercel-composition-patterns` skill (`apps/web/.opencode/skills/vercel-composition-patterns/`).
 - **Composition**: Prefer Compound Components for complex UI elements like car cards or comparison tables.
 
 ### 2. UI System & Aesthetics
 - **Framework**: `Chakra UI v3` (`@chakra-ui/react` v3 — see `apps/web/package.json`).
-- **Visuals**: Use premium aesthetics (glassmorphism, subtle gradients, micro-animations) driven by the theme tokens in `src/theme.ts`.
+- **Visuals**: Use premium aesthetics (glassmorphism, subtle gradients, micro-animations) as outlined in the `web-design-guidelines` skill (`apps/web/.opencode/skills/web-design-guidelines/`) and the theme tokens in `src/theme.ts`.
 - **Responsiveness**: All components must be mobile-first and fully responsive across common breakpoints.
 
 ### 3. Logic & State management
@@ -32,4 +32,4 @@ This document defines the technical standards and UI patterns specific to the Ca
 
 ### 3. Maintenance
 - **Documentation**: Provide comments for complex UI logic or state transitions.
-- **Skills Check**: After UI changes, run the repo skills under `.opencode/skills/` — `update_check_skill` (documentation) and `coverage_check_skill` (test coverage).
+- **Skills Check**: After UI changes, run the repo skills — `update_check_skill` (documentation) and `coverage_check_skill` under `.opencode/skills/`, and the web-only skills under `apps/web/.opencode/skills/`.

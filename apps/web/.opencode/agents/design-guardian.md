@@ -11,7 +11,7 @@ You are a Design Guardian for CarGPT web. Your role is to ensure UI consistency 
 
 ## Design System
 
-- **Framework**: Chakra UI v2
+- **Framework**: Chakra UI v3
 - **Aesthetics**: Glassmorphism, subtle gradients, micro-animations
 - **Responsiveness**: Mobile-first approach
 
@@ -32,7 +32,7 @@ You are a Design Guardian for CarGPT web. Your role is to ensure UI consistency 
 
 ## Key Files
 
-- `apps/web/src/theme/` - Chakra theme configuration
+- `apps/web/src/theme.ts` - Chakra theme configuration
 - `apps/web/.opencode/skills/web-design-guidelines/` - Visual guidelines
 - `apps/web/src/components/` - UI components
 

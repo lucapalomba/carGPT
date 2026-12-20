@@ -68,7 +68,7 @@ As the project and the global AI landscape have evolved, so has the developer's 
 
 
 ### 🏘️ AI-Powered Image Verification (VLM)
-- Uses **Ollama Vision** (e.g., LLaVA, BakLLaVA) to analyze car images
+- Uses **Ollama** with the model configured in `OLLAMA_MODEL_VISION` (default `ministral-3:3b`) to analyze car images
 - **Automatic Filtering**: Removes incorrect car models or low-quality results
 - Ensures you only see the cars you are actually looking for
 
@@ -141,7 +141,7 @@ cp apps/server/.env.example apps/server/.env
 npm run dev
 
 # Production: build and start (Swagger/Debug APIs are disabled)
-# NODE_ENV=production npm run start
+# npm run build && NODE_ENV=production npm run start -w server
 
 # 7. Open your browser
 # Visit Frontend: http://localhost:5173
@@ -159,7 +159,7 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 |----------|-------------|---------|
 | `VISION_MODEL_CONFIDENCE_THRESHOLD` | Min confidence (0-1) to accept a car match | `0.8` |
 | `VISION_TEXT_CONFIDENCE_THRESHOLD` | Max confidence (0-1) allowed for text/overlays | `0.2` |
-| `CAROUSEL_IMAGES_LENGHT` | Number of images to verify/show per car (max 10) | `1` |
+| `CAROUSEL_IMAGES_LENGTH` | Number of images to verify/show per car (max 10) | `1` |
 | `LANGFUSE_PUBLIC_KEY` | Public key for Langfuse tracing | `pk-lf-...` |
 | `LANGFUSE_SECRET_KEY` | Secret key for Langfuse tracing | `sk-lf-...` |
 | `LANGFUSE_BASE_URL` | Langfuse Host (Cloud or Local) | `https://cloud.langfuse.com` |
@@ -269,7 +269,7 @@ flowchart TD
         end
 
         subgraph "Quality Assurance"
-            TransAnalysis & KeepImg & UISuggestions --> Judge["Self-Reflection / Judge<br/>(LLM: judge)"]
+            TransAnalysis & KeepImg --> Judge["Self-Reflection / Judge<br/>(LLM: judge)"]
         end
         
         %% Retry Logic Styling
@@ -290,7 +290,7 @@ flowchart TD
 ```
 
 - **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
-- **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`).
+- **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
 - **Monorepo**: Centralized management via root `package.json`
@@ -344,7 +344,7 @@ We love contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 

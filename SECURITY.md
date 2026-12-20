@@ -70,7 +70,7 @@ When reporting, please include:
 #### Development
 ```bash
 # Use example environment
-cp .env.example .env
+cp apps/server/.env.example apps/server/.env
 
 # Default session secret is fine for development
 ```

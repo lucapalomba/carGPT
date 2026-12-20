@@ -1,6 +1,6 @@
 # Keep Docker build contexts small and free of local state (issue #257).
 # Do NOT exclude markdown files in bulk: the server loads prompt templates
-# from apps/server/src/prompt-templates (Markdown) at runtime.
+# from apps/server/prompt-templates (Markdown) at runtime.
 
 # Dependencies and build output
 node_modules
