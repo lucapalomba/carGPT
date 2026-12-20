@@ -24,6 +24,7 @@ These rules are strictly enforced for the AI Assistant (me) and have been previo
     - `git commit --no-verify` skips the message check and is only for genuinely broken hook setups.
 
 6.  **Test Coverage Floor (user rule)**: automated test coverage MUST stay at **80% or above** in every metric for both workspaces (`statements`, `branches`, `functions`, `lines`), checked with `npm run test:coverage`. The Vitest configs enforce higher floors today — server 93% lines / 90% functions / 84% branches / 93% statements, web 93% / 93% / 84% / 93% — so a change must add or update tests rather than let any metric fall under 80% (or under the configured floor). Coverage is checked in CI (`.github/workflows/test.yml`); it is not part of the pre-push hook, so run `npm run test:coverage` yourself before opening a PR that touches executable code.
+7.  **Dedicated Git Worktree per Task (user rule)**: every session that modifies repository files MUST work in its own git worktree, not in the shared main checkout, so concurrent sessions never overwrite, stage or commit each other's uncommitted changes. Create it from `main` (or the target branch) with `git worktree add -b <branch> D:/PROJECTS/carGPT-wt/<task> <base>`, do all edits, commits and test runs inside that worktree, and remove it (`git worktree remove <path>`) after the branch is merged. Only read-only inspection (`git status`, `git log`, reading files) may run in the main checkout. Never stage or commit files you did not change yourself.
 
 ---
 
