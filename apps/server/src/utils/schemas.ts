@@ -7,6 +7,8 @@ import { z } from 'zod';
 
 
 // Car suggestions schema (based on cars_suggestions.md)
+const percentageSchema = z.union([z.string(), z.number()]);
+
 export const CarSuggestionsSchema = z.object({
   analysis: z.string(),
   choices: z.array(z.object({
@@ -17,7 +19,7 @@ export const CarSuggestionsSchema = z.object({
     precise_model: z.string(),
     pinned: z.boolean(),
     constraints_satisfaction: z.record(z.string(), z.string()),
-    percentage: z.string()
+    percentage: percentageSchema
   })),
   pinned_cars: z.array(z.object({
     make: z.string(),
@@ -27,20 +29,24 @@ export const CarSuggestionsSchema = z.object({
     precise_model: z.string(),
     pinned: z.boolean(),
     constraints_satisfaction: z.record(z.string(), z.string()),
-    percentage: z.string()
+    percentage: percentageSchema
   }))
 });
 
 // Elaboration schema (based on elaborate_suggestion.md)
+// Fields that downstream steps do not require are optional: with runtime
+// validation enabled (#227) a missing field here would otherwise void the whole
+// elaboration for that car. `percentage` accepts the string the schema hint
+// produces and the number the prompt text mentions.
 export const ElaborationSchema = z.object({
   price: z.string(),
-  price_when_new: z.string(),
+  price_when_new: z.string().optional(),
   type: z.string(),
-  market_availability: z.string(),
+  market_availability: z.string().optional(),
   vehicle_properties: z.record(z.string(), z.object({
     translatedLabel: z.string(),
     value: z.string(),
-  }).strict()),
+  }).strict()).optional(),
   strengths: z.array(z.string()),
   weaknesses: z.array(z.string()),
   reason: z.string(),
@@ -49,7 +55,7 @@ export const ElaborationSchema = z.object({
   make: z.string().optional(),
   model: z.string().optional(),
   year: z.number().optional(),
-  percentage: z.string().optional(),
+  percentage: percentageSchema.optional(),
   precise_model: z.string().optional(),
   configuration: z.string().optional()
 });
@@ -83,6 +89,68 @@ export const JudgeVerdictSchema = z.object({
   verdict: z.string(),
   vote: z.number().min(0).max(100)
 });
+
+/**
+ * Ollama System One (/v1/systemone) decision-model types and response schema.
+ * A decision model returns one typed answer per question instead of generated
+ * text: `choice` picks a named option, `noul` returns the probability that a
+ * condition is true, `score` returns a probability-weighted level on an ordered
+ * scale (levels are zero-based, from the lowest criterion to the highest).
+ */
+export type DecisionQuestion =
+  | {
+      type: 'choice';
+      instructions: string;
+      criteria: Record<string, string | null>;
+    }
+  | {
+      type: 'noul';
+      instructions: string;
+      criteria?: { true?: string; false?: string };
+    }
+  | {
+      type: 'score';
+      instructions: string;
+      criteria: string[];
+    };
+
+export const SystemOneChoiceAnswerSchema = z.object({
+  type: z.literal('choice'),
+  choice: z.string(),
+  probabilities: z.record(z.string(), z.number()),
+  confidence: z.number().min(0).max(1),
+});
+
+export const SystemOneNoulAnswerSchema = z.object({
+  type: z.literal('noul'),
+  noul: z.number().min(0).max(1),
+});
+
+export const SystemOneScoreAnswerSchema = z.object({
+  type: z.literal('score'),
+  score: z.number(),
+  legend: z.record(z.string(), z.string()),
+  probabilities: z.record(z.string(), z.number()),
+  confidence: z.number().min(0).max(1),
+});
+
+export const SystemOneAnswerSchema = z.discriminatedUnion('type', [
+  SystemOneChoiceAnswerSchema,
+  SystemOneNoulAnswerSchema,
+  SystemOneScoreAnswerSchema,
+]);
+
+export const SystemOneResponseSchema = z.object({
+  model: z.string(),
+  answers: z.record(z.string(), SystemOneAnswerSchema),
+  usage: z.object({
+    input_tokens: z.number(),
+    output_tokens: z.number(),
+  }),
+});
+
+export type SystemOneAnswer = z.infer<typeof SystemOneAnswerSchema>;
+export type SystemOneResponse = z.infer<typeof SystemOneResponseSchema>;
 
 
 // Union of all possible structured outputs

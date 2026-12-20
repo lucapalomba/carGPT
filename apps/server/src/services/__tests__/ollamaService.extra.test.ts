@@ -26,8 +26,7 @@ import { OllamaService } from '../ollamaService.js';
 import { config } from '../../config/index.js';
 
 const buildService = () => {
-  const promptService = { loadTemplate: vi.fn().mockReturnValue('template for {carInfo}') } as any;
-  return new OllamaService(promptService);
+  return new OllamaService();
 };
 
 describe('OllamaService extra coverage', () => {
@@ -358,6 +357,180 @@ describe('OllamaService extra coverage', () => {
         ([gen]) => gen?.metadata?.schemaValidation === 'failed'
       );
       expect(failureCall).toBeDefined();
+    });
+  });
+
+  describe('callOllamaDecision', () => {
+    const questions = {
+      flag: { type: 'noul' as const, instructions: 'Is it true?' }
+    };
+    const okResponse = {
+      model: 'nimble',
+      answers: { flag: { type: 'noul', noul: 0.9 } },
+      usage: { input_tokens: 10, output_tokens: 1 }
+    };
+
+    it('posts to /v1/systemone, validates and records the generation', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => okResponse } as any);
+
+      const result = await service.callOllamaDecision(
+        { a: 1 },
+        questions,
+        { model: 'nimble', operationName: 'judge_evaluation', trace: { id: 'trace-1' } }
+      );
+
+      expect(result).toEqual(okResponse);
+      const [url, options] = vi.mocked(fetch).mock.calls[0];
+      expect(url).toBe(`${config.ollama.url}/v1/systemone`);
+      expect((options as any).headers).toEqual({ 'Content-Type': 'application/json' });
+      const body = JSON.parse((options as any).body);
+      expect(body).toEqual({ model: 'nimble', state: { a: 1 }, questions });
+      expect(mockGeneration).toHaveBeenCalledWith(expect.objectContaining({
+        model: 'nimble',
+        traceId: 'trace-1',
+        usage: { input: 10, output: 1, total: 11 },
+        metadata: expect.objectContaining({
+          operationType: 'judge_evaluation',
+          decisionModel: true,
+          responseModel: 'nimble'
+        })
+      }));
+    });
+
+    it('routes vision operations to the vision decision model and forwards images', async () => {
+      const service = buildService();
+      config.ollama.decisionModels.vision = 'clef-flash';
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => okResponse } as any);
+
+      await service.callOllamaDecision('state', questions, {
+        images: ['base64-image'],
+        operationName: 'vision_verification'
+      });
+
+      const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+      expect(body.model).toBe('clef-flash');
+      expect(body.images).toEqual(['base64-image']);
+    });
+
+    it('routes judge operations to the judge decision model by default', async () => {
+      const service = buildService();
+      config.ollama.decisionModels.judge = 'nimble';
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => okResponse } as any);
+
+      await service.callOllamaDecision('state', questions, { operationName: 'judge_evaluation' });
+
+      const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+      expect(body.model).toBe('nimble');
+      expect(body.images).toBeUndefined();
+    });
+
+    it('falls back to the default model for unknown operations', async () => {
+      const service = buildService();
+      config.ollama.model = 'default-model';
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => okResponse } as any);
+
+      await service.callOllamaDecision('state', questions);
+
+      const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+      expect(body.model).toBe('default-model');
+    });
+
+    it('uses the cloud endpoint with bearer auth when cloud is enabled', async () => {
+      const service = buildService();
+      config.ollama.cloudEnabled = true;
+      config.ollama.cloudApiKey = 'secret';
+      config.ollama.cloudUrl = 'https://cloud.example.com';
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => okResponse } as any);
+
+      await service.callOllamaDecision('state', questions, { model: 'nimble' });
+
+      const [url, options] = vi.mocked(fetch).mock.calls[0];
+      expect(url).toBe('https://cloud.example.com/v1/systemone');
+      expect((options as any).headers.Authorization).toBe('Bearer secret');
+    });
+
+    it('does not put base64 images into the Langfuse input', async () => {
+      const service = buildService();
+      mockGeneration.mockClear();
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => okResponse } as any);
+
+      await service.callOllamaDecision('state', questions, {
+        model: 'nimble',
+        images: ['base64-image'],
+        operationName: 'vision_verification'
+      });
+
+      const input = mockGeneration.mock.calls[0][0].input;
+      expect(input.imageCount).toBe(1);
+      expect(input.images).toBeUndefined();
+    });
+
+    it('throws OllamaError when the decision API returns an error status', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+        status: 400,
+        statusText: 'Bad Request',
+        text: async () => 'model not found'
+      } as any);
+
+      await expect(
+        service.callOllamaDecision('state', questions, { model: 'nimble' })
+      ).rejects.toThrow('Ollama decision API error: 400 Bad Request. Details: model not found');
+    });
+
+    it('tolerates an unreadable error body', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+        status: 500,
+        statusText: 'Internal Server Error',
+        text: async () => {
+          throw new Error('cannot read');
+        }
+      } as any);
+
+      await expect(
+        service.callOllamaDecision('state', questions, { model: 'nimble' })
+      ).rejects.toThrow('Unable to read error response body');
+    });
+
+    it('rejects a decision payload that fails schema validation', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ answers: {} }) } as any);
+
+      await expect(
+        service.callOllamaDecision('state', questions, { model: 'nimble', operationName: 'judge_evaluation' })
+      ).rejects.toThrow(/failed schema validation/);
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        'Ollama decision output failed schema validation',
+        expect.objectContaining({ operationName: 'judge_evaluation' })
+      );
+    });
+
+    it('wraps network errors in an OllamaError and records an error generation', async () => {
+      const service = buildService();
+      mockGeneration.mockClear();
+      vi.mocked(fetch).mockRejectedValue(new Error('network down'));
+
+      await expect(
+        service.callOllamaDecision('state', questions, { model: 'nimble', operationName: 'judge_evaluation' })
+      ).rejects.toThrow('Ollama Problem. network down');
+
+      expect(mockGeneration).toHaveBeenCalledWith(expect.objectContaining({
+        level: 'ERROR',
+        statusMessage: 'network down'
+      }));
+    });
+
+    it('wraps non-Error rejections as well', async () => {
+      const service = buildService();
+      vi.mocked(fetch).mockRejectedValue('string failure');
+
+      await expect(
+        service.callOllamaDecision('state', questions, { model: 'nimble' })
+      ).rejects.toThrow('Ollama Problem. string failure');
     });
   });
 });

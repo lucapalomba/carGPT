@@ -1,5 +1,6 @@
 import { Car, SearchResponse } from '../services/ai/types.js';
 import { Conversation } from '../services/conversationService.js';
+import { DecisionQuestion, SystemOneResponse } from '../utils/schemas.js';
 
 // Core service interfaces
 export interface ICacheService {
@@ -27,12 +28,26 @@ export interface IImageSearchService {
   searchMultipleCars(cars: Array<{ make: string; model: string; year?: string }>): Promise<Record<string, any[]>>;
 }
 
+export interface DecisionCallOptions {
+  /** Explicit decision model override; defaults from the operation name. */
+  model?: string;
+  /** Base64-encoded images (PNG, JPEG or WebP) shared by every question. */
+  images?: string[];
+  trace?: any;
+  operationName?: string;
+}
+
 export interface IOllamaService {
   parseJsonResponse(text: string): any;
   verifyOllama(): Promise<boolean>;
   verifyImageContainsCar(carInfo: string, year: string | number, imageUrl: string, trace: any): Promise<boolean>;
   closeConnections(): void;
   callOllamaStructured<T>(messages: any[], schema: any, trace?: any, operationName?: string, modelOverride?: string): Promise<T>;
+  callOllamaDecision(
+    state: unknown,
+    questions: Record<string, DecisionQuestion>,
+    options?: DecisionCallOptions
+  ): Promise<SystemOneResponse>;
   // Structured output methods
   analyzeIntent(query: string, trace?: any, modelOverride?: string): Promise<any>;
   generateSuggestions(context: string, trace?: any, modelOverride?: string): Promise<any>;

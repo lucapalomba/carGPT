@@ -8,10 +8,6 @@ const TestSchema = z.object({
   test: z.boolean()
 });
 import { config } from '../../config/index.js';
-import { PromptService } from '../promptService.js';
-
-vi.mock('../promptService.js');
-const mockPromptService = vi.mocked(new PromptService());
 
 describe('OllamaService', () => {
   let ollamaService: OllamaService;
@@ -24,7 +20,7 @@ describe('OllamaService', () => {
     vi.spyOn(logger, 'warn').mockImplementation(() => logger);
     vi.spyOn(logger, 'debug').mockImplementation(() => logger);
     
-    ollamaService = new OllamaService(mockPromptService);
+    ollamaService = new OllamaService();
   });
 
   describe('callOllamaStructured', () => {
@@ -132,77 +128,94 @@ describe('OllamaService', () => {
   });
 
   describe('verifyImageContainsCar', () => {
+    const decisionResult = (carMatch: number, overlay: number) => ({
+      model: 'clef-flash',
+      answers: {
+        car_match: { type: 'noul', noul: carMatch },
+        overlay_text: { type: 'noul', noul: overlay }
+      },
+      usage: { input_tokens: 10, output_tokens: 1 }
+    });
+
     it('should return true if confidence thresholds are met', async () => {
       vi.mocked(fetch).mockResolvedValue({
         ok: true,
         arrayBuffer: async () => new ArrayBuffer(8)
       } as any);
-      
-      const spyCall = vi.spyOn(ollamaService, 'callOllamaStructured').mockResolvedValue({ modelConfidence: 0.9, textConfidence: 0.1 });
-      vi.mocked(mockPromptService.loadTemplate).mockReturnValue('template');
+
+      const spyDecision = vi.spyOn(ollamaService, 'callOllamaDecision').mockResolvedValue(decisionResult(0.9, 0.1) as any);
 
       const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
       expect(result).toBe(true);
-      
-      spyCall.mockRestore();
+
+      const [, questions, options] = spyDecision.mock.calls[0];
+      expect(questions.car_match.type).toBe('noul');
+      expect(questions.overlay_text.type).toBe('noul');
+      expect(options).toEqual(expect.objectContaining({
+        images: [expect.any(String)],
+        operationName: 'vision_verification'
+      }));
+      spyDecision.mockRestore();
     });
 
     it('should return false if model confidence is low', async () => {
-        vi.mocked(fetch).mockResolvedValue({
-          ok: true,
-          arrayBuffer: async () => new ArrayBuffer(8)
-        } as any);
-        
-        vi.spyOn(ollamaService, 'callOllamaStructured').mockResolvedValue({ modelConfidence: 0.1, textConfidence: 0.1 });
-        vi.mocked(mockPromptService.loadTemplate).mockReturnValue('template');
-  
-        const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
-        expect(result).toBe(false);
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8)
+      } as any);
+
+      vi.spyOn(ollamaService, 'callOllamaDecision').mockResolvedValue(decisionResult(0.1, 0.1) as any);
+
+      const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
+      expect(result).toBe(false);
     });
 
     it('should return false if text confidence is high', async () => {
-        vi.mocked(fetch).mockResolvedValue({
-          ok: true,
-          arrayBuffer: async () => new ArrayBuffer(8)
-        } as any);
-        
-        vi.spyOn(ollamaService, 'callOllamaStructured').mockResolvedValue({ modelConfidence: 0.9, textConfidence: 0.9 });
-        vi.mocked(mockPromptService.loadTemplate).mockReturnValue('template');
-  
-        const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
-        expect(result).toBe(false);
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8)
+      } as any);
+
+      vi.spyOn(ollamaService, 'callOllamaDecision').mockResolvedValue(decisionResult(0.9, 0.9) as any);
+
+      const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
+      expect(result).toBe(false);
     });
 
     it('should return false if fetch fails', async () => {
-        vi.mocked(fetch).mockResolvedValue({ ok: false } as any);
-        const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
-        expect(result).toBe(false);
+      vi.mocked(fetch).mockResolvedValue({ ok: false } as any);
+      const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
+      expect(result).toBe(false);
     });
 
     it('should return false on error', async () => {
-        vi.mocked(fetch).mockRejectedValue(new Error('Vision error'));
-        const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
-        expect(result).toBe(false);
+      vi.mocked(fetch).mockRejectedValue(new Error('Vision error'));
+      const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
+      expect(result).toBe(false);
     });
 
     it('should handle non-Error objects in catch block', async () => {
-        vi.mocked(fetch).mockRejectedValue('Vision string error');
-        const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
-        expect(result).toBe(false);
-        expect(logger.warn).toHaveBeenCalled();
+      vi.mocked(fetch).mockRejectedValue('Vision string error');
+      const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
+      expect(result).toBe(false);
+      expect(logger.warn).toHaveBeenCalled();
     });
 
-    it('should handle empty LLM response by using default confidence scores', async () => {
-        vi.mocked(fetch).mockResolvedValue({
-            ok: true,
-            arrayBuffer: async () => new ArrayBuffer(8)
-        } as any);
-        
-        vi.spyOn(ollamaService, 'callOllamaStructured').mockResolvedValue({});
-        vi.mocked(mockPromptService.loadTemplate).mockReturnValue('template');
-  
-        const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
-        expect(result).toBe(false); // 0 confidence < 0.8 threshold
+    it('should reject an image when the decision response lacks the expected answers', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        arrayBuffer: async () => new ArrayBuffer(8)
+      } as any);
+
+      vi.spyOn(ollamaService, 'callOllamaDecision').mockResolvedValue({
+        model: 'clef-flash',
+        answers: {},
+        usage: { input_tokens: 1, output_tokens: 0 }
+      } as any);
+
+      const result = await ollamaService.verifyImageContainsCar('Toyota', 2020, 'http://img.jpg', {});
+      expect(result).toBe(false);
+      expect(logger.warn).toHaveBeenCalled();
     });
   });
 });

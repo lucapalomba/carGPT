@@ -68,7 +68,7 @@ As the project and the global AI landscape have evolved, so has the developer's 
 
 
 ### 🏘️ AI-Powered Image Verification (VLM)
-- Uses **Ollama** with the model configured in `OLLAMA_MODEL_VISION` (default `ministral-3:3b`) to analyze car images
+- Uses the local Ollama **decision model** configured in `OLLAMA_MODEL_DECISION_VISION` (default `clef-flash`, multimodal) through the System One API (`/v1/systemone`): two yes/no questions (does the image show this car? is there overlaid text?) return probabilities compared with the vision thresholds, with no JSON to parse
 - **Automatic Filtering**: Removes incorrect car models or low-quality results
 - Ensures you only see the cars you are actually looking for
 
@@ -111,7 +111,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 ### Prerequisites
 
 - **Node.js 24.15+** ([Download](https://nodejs.org)) — see `.nvmrc`; `engines.node` is `>=24.15.0` and `.npmrc` enables `engine-strict`
-- **Ollama** ([Download](https://ollama.ai))
+- **Ollama** 0.35.1+ ([Download](https://ollama.ai)) — required for the local decision models (System One API)
 
 ### Installation
 
@@ -121,8 +121,10 @@ The AI analyzes your needs and suggests 3 ideal cars:
 # macOS: brew install ollama
 # Linux: curl -fsSL https://ollama.ai/install.sh | sh
 
-# 2. Download the Ministral model
+# 2. Download the chat model and the local decision models
 ollama pull ministral-3:3b
+ollama pull clef-flash   # vision verification (multimodal decision model)
+ollama pull nimble       # judge rubric (text decision model)
 
 # 3. Start Ollama (keep this running!)
 ollama serve
@@ -269,7 +271,7 @@ flowchart TD
         end
 
         subgraph "Quality Assurance"
-            TransAnalysis & KeepImg --> Judge["Self-Reflection / Judge<br/>(LLM: judge)"]
+            TransAnalysis & KeepImg --> Judge["Self-Reflection / Judge<br/>(decision: nimble)"]
         end
         
         %% Retry Logic Styling
@@ -291,6 +293,7 @@ flowchart TD
 
 - **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
 - **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
+- **Decision models**: the vision filter (`clef-flash`) and the judge (`nimble`) call local Ollama decision models through the System One API (`POST /v1/systemone`), returning typed probabilities instead of generated JSON.
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
 - **Monorepo**: Centralized management via root `package.json`
