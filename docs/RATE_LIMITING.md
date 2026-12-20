@@ -108,9 +108,9 @@ Rate limits are configured via environment variables:
 ### Ollama Queue Settings
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `OLLAMA_QUEUE_CONCURRENCY` | 3 | Max concurrent requests |
-| `OLLAMA_QUEUE_TIMEOUT` | 60000 | Request timeout (ms) |
-| `OLLAMA_QUEUE_MAX_SIZE` | 20 | Max queued requests |
+| `OLLAMA_QUEUE_CONCURRENCY` | 3 | Max concurrent Ollama-backed requests (the slot is held until the response finishes) |
+| `OLLAMA_QUEUE_TIMEOUT` | 60000 | Max time a request may wait in the queue before answering 504 (ms) |
+| `OLLAMA_QUEUE_MAX_SIZE` | 20 | Max waiting requests; a request arriving when the queue is full answers 503 |
 
 ## Frontend Integration
 

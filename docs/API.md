@@ -93,7 +93,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "strengths": ["Huge trunk", "Reliable", "Spacious"],
       "weaknesses": ["Conservative design", "Average resale value"],
       "reason": "Perfect for families thanks to the space...",
-      "percentage": "95",
+      "percentage": 95,
       "pinned": false,
       "budgetCheck": "within",
       "images": [
@@ -205,7 +205,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "strengths": ["Affordable", "Compact", "Efficient"],
       "weaknesses": ["Smaller trunk", "Less power"],
       "reason": "A more affordable option fitting your budget...",
-      "percentage": "90",
+      "percentage": 90,
       "images": [
         {
           "url": "https://example.com/fabia.jpg",
