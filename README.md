@@ -7,11 +7,11 @@
 **Find your perfect car using AI - describe what you need, not what you think you want!**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24.0.0-brightgreen)](https://nodejs.org)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24.15.0-brightgreen)](https://nodejs.org)
 [![Ollama](https://img.shields.io/badge/Ollama-Required-blue)](https://ollama.ai)
 [![Google Search API](https://img.shields.io/badge/Google%20Search-API-red)](https://programmablesearchengine.google.com/)
 [![React](https://img.shields.io/badge/React-19.0-blue)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF)](https://vitejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF)](https://vitejs.dev)
 [![Chakra UI](https://img.shields.io/badge/Chakra%20UI-v3-319795)](https://www.chakra-ui.com)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Server Coverage](https://codecov.io/gh/lucapalomba/carGPT/branch/main/graph/badge.svg?flag=server)](https://codecov.io/gh/lucapalomba/carGPT)
@@ -110,7 +110,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 
 ### Prerequisites
 
-- **Node.js 18+** ([Download](https://nodejs.org))
+- **Node.js 24.15+** ([Download](https://nodejs.org)) — see `.nvmrc`; `engines.node` is `>=24.15.0` and `.npmrc` enables `engine-strict`
 - **Ollama** ([Download](https://ollama.ai))
 
 ### Installation
@@ -122,7 +122,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 # Linux: curl -fsSL https://ollama.ai/install.sh | sh
 
 # 2. Download the Ministral model
-ollama pull ministral
+ollama pull ministral-3:3b
 
 # 3. Start Ollama (keep this running!)
 ollama serve
@@ -232,7 +232,6 @@ flowchart TD
         Refine --> Intent
         
         Suggestions["Generate Suggestions<br/>(LLM: car_suggestions)"]
-        IntentRetry -- "No / Success" --> UISuggestions["UI Suggestions<br/>(LLM: ui_suggestions)"]
         
         subgraph "Elaboration Phase (Parallel + Retries)"
             Suggestions --> Elab1["Elaborate Car 1"]
@@ -290,7 +289,7 @@ flowchart TD
     Judge --> FinalResponse([Final JSON Response])
 ```
 
-- **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v2
+- **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
 - **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`).
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
@@ -303,7 +302,7 @@ For a deep dive into the system design, see [**ARCHITECTURE.md**](ARCHITECTURE.m
 ## 📚 Documentation
 
 - [**API Documentation**](docs/API.md) - Complete API reference
-- [**Swagger UI**](http://localhost:3000/api-docs) - Interactive UI (Development mode only)
+- [**Swagger UI**](http://localhost:3001/api-docs) - Interactive UI (Development mode only, `PORT` from `apps/server/.env`; the code default is 3000)
 - [**Logging Guide**](apps/server/LOGGING.md) - Structured logging & LLM prompt tracking
 - [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment instructions
 - [Contributing Guide](CONTRIBUTING.md) - How to contribute
@@ -380,10 +379,10 @@ We love contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 ollama serve
 ```
 
-### "Model ministral not found"
+### "Model ministral-3:3b not found"
 ```bash
 # Download the model
-ollama pull ministral
+ollama pull ministral-3:3b
 ```
 
 ### Responses are slow
