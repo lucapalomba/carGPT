@@ -65,11 +65,6 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
     "analysis": "User needs a family car with large trunk...",
     "choices": [...]
   },
-  "ui_suggestions": {
-    "trunk_volume": "bar",
-    "fuel_consumption": "text_highlight",
-    "ncap_rating": "stars"
-  },
   "analysis": "Analysis of user requirements...",
   "cars": [
     {
@@ -261,7 +256,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 {
   "status": "ok",
   "ollama": "connected",
-  "model": "ministral",
+  "model": "ministral-3:3b",
   "active_conversations": 3
 }
 ```
@@ -271,7 +266,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 {
   "status": "degraded",
   "ollama": "disconnected",
-  "model": "ministral",
+  "model": "ministral-3:3b",
   "active_conversations": 0
 }
 ```
@@ -292,9 +287,9 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
   - Ollama is not running
   - Solution: Run `ollama serve`
 
-- `"Model ministral not found"`
+- `"Model ministral-3:3b not found"`
   - Model not installed
-  - Solution: Run `ollama pull ministral`
+  - Solution: Run `ollama pull ministral-3:3b`
 
 - `"Error analyzing requirements. Please try with a different description."`
   - AI returned invalid JSON

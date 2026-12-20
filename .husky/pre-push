@@ -1,0 +1,18 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# Fast pre-push gate (issue #249): lint + unit tests.
+# The full suite (integration, e2e) and the coverage check run in CI.
+echo "pre-push: running lint and unit tests..."
+
+npm run lint
+if [ $? -ne 0 ]; then
+  echo "Linting failed, push aborted."
+  exit 1
+fi
+
+npm run test:unit
+if [ $? -ne 0 ]; then
+  echo "Unit tests failed, push aborted."
+  exit 1
+fi

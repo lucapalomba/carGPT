@@ -1,0 +1,49 @@
+# Keep Docker build contexts small and free of local state (issue #257).
+# Do NOT exclude markdown files in bulk: the server loads prompt templates
+# from apps/server/prompt-templates (Markdown) at runtime.
+
+# Dependencies and build output
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# VCS, CI and editors
+.git
+.gitignore
+.github
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets (templates stay in)
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs and caches
+*.log
+npm-debug.log*
+.npm
+.cache
+logs
+**/logs
+
+# Test artifacts
+playwright-report
+**/playwright-report
+test-results
+**/test-results
+
+# Local compose overrides and docker files
+docker-compose.override.yml
+docker-compose.*.yml
+Dockerfile*

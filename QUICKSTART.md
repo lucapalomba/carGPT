@@ -23,7 +23,7 @@ curl -fsSL https://ollama.ai/install.sh | sh
 
 Open a terminal and run:
 ```bash
-ollama pull ministral
+ollama pull ministral-3:3b
 ```
 
 Wait for download (about 4GB). This will take a few minutes.
@@ -90,10 +90,10 @@ For logs and monitoring, visit: **http://localhost:5341** (Seq)
 ollama serve
 ```
 
-### "Model ministral not found"
+### "Model ministral-3:3b not found"
 ```bash
 # Download the model
-ollama pull ministral
+ollama pull ministral-3:3b
 
 # Verify it's installed
 ollama list
@@ -119,7 +119,7 @@ npm install
 ## 🎯 Next Steps
 
 - Try different models: `ollama pull llama3.2`
-- Customize the system prompt in `server.ts`
+- Customize the system prompts in `apps/server/prompt-templates/` (Markdown files, loaded by `PromptService`)
 - Explore other models at https://ollama.ai/library
 
 ---

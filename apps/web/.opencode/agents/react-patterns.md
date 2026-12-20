@@ -14,7 +14,7 @@ You are a React Patterns specialist for CarGPT web. Your role is to ensure moder
 The web app uses:
 - React 19 with modern hooks
 - Vercel composition patterns (compound components)
-- Chakra UI v2 for components
+- Chakra UI v3 for components
 
 ## Responsibilities
 

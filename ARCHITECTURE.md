@@ -62,7 +62,7 @@ CarGPT uses **Langfuse** for end-to-end tracing of AI operations:
 
 The frontend is a modern **Single Page Application (SPA)**:
 - **React 19**: Modern UI library with Functional Components and Hooks.
-- **Chakra UI v2**: Simple, modular and accessible component library that gives you the building blocks you need to build your React applications.
+- **Chakra UI v3**: Simple, modular and accessible component library that gives you the building blocks you need to build your React applications.
 - **Vite**: Ultra-fast build tool and dev server.
 - **TypeScript**: Ensuring type safety across components and API interactions.
 

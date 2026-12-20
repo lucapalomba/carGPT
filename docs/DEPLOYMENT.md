@@ -18,7 +18,7 @@ Already covered in main README.md. Quick recap:
 
 ```bash
 # Install Ollama and model
-ollama pull ministral
+ollama pull ministral-3:3b
 
 # Start Ollama
 ollama serve
@@ -35,7 +35,7 @@ npm run dev
 ### Prerequisites
 
 - Ubuntu 20.04+ or similar Linux distribution
-- Node.js 18+
+- Node.js 24.15+
 - Ollama installed
 - Root or sudo access
 
@@ -45,8 +45,8 @@ npm run dev
 # Update system
 sudo apt update && sudo apt upgrade -y
 
-# Install Node.js 18
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+# Install Node.js 24.15+
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs
 
 # Verify installation
@@ -57,7 +57,7 @@ npm --version
 curl -fsSL https://ollama.ai/install.sh | sh
 
 # Pull model
-ollama pull ministral
+ollama pull ministral-3:3b
 ```
 
 ### Step 2: Setup Application
@@ -79,7 +79,7 @@ cat > .env << EOF
 PORT=3000
 SESSION_SECRET=$(openssl rand -base64 32)
 OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=ministral
+OLLAMA_MODEL=ministral-3:3b
 NODE_ENV=production
 SEQUENTIAL_PROMISE_EXECUTION=false
 EOF
@@ -161,7 +161,7 @@ sudo systemctl status cargpt
 Create `Dockerfile`:
 
 ```dockerfile
-FROM node:18-alpine
+FROM node:24-alpine
 
 # Install Ollama
 RUN apk add --no-cache curl bash
@@ -207,7 +207,7 @@ ollama serve &
 sleep 5
 
 # Pull model if not exists
-ollama pull ministral
+ollama pull ministral-3:3b
 
 # Start Node.js app
 exec npm run start -w server
@@ -240,7 +240,7 @@ services:
       - ACCEPT_EULA=Y
     restart: unless-stopped
       - OLLAMA_URL=http://localhost:11434
-      - OLLAMA_MODEL=ministral
+      - OLLAMA_MODEL=ministral-3:3b
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped

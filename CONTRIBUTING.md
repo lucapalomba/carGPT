@@ -29,7 +29,7 @@ Enhancement suggestions are welcome! Please provide:
 2. **Create a branch** (`git checkout -b feature/amazing-feature`)
 3. **Make your changes**
 4. **Test thoroughly** - ensure the app works with your changes
-5. **Commit** with clear messages (`git commit -m 'Add amazing feature'`)
+5. **Commit** with clear messages (`git commit -m 'feat: add amazing feature'`)
 6. **Push** to your branch (`git push origin feature/amazing-feature`)
 7. **Open a Pull Request**
 
@@ -39,7 +39,7 @@ Enhancement suggestions are welcome! Please provide:
 - Update documentation if needed
 - Add comments for complex logic
 - Test with Ollama before submitting
-- **Commit Messages**: Validated by AI for Conventional Commits format, **English grammar**, and **typos**.
+- **Commit Messages**: Validated by a deterministic Conventional Commits format check (blocking); a local-model grammar/typo pass is advisory only.
 - Keep PRs focused - one feature/fix per PR
 
 ### Testing
@@ -49,7 +49,7 @@ All new features and bug fixes should include tests. We maintain a comprehensive
 - **Unit Tests**: For individual functions and services. Run with `npm run test:unit`.
 - **Integration Tests**: For API endpoints. Run with `npm run test:int`.
 - **E2E Tests**: For user flows. Run with `npm run test:e2e`.
-- **Coverage**: Enforced by Vitest — **server**: 93% lines / 90% functions / 84% branches / 93% statements; **web**: 93% / 93% / 84% / 93%. Run `npm run test:coverage` to check; CI and the commit hook fail if these floors regress.
+- **Coverage**: Enforced by Vitest — **server**: 93% lines / 90% functions / 84% branches / 93% statements; **web**: 93% / 93% / 84% / 93%. Run `npm run test:coverage` to check; CI fails if these floors regress (the pre-push hook runs lint and unit tests only).
 
 Before submitting a PR, ensure all tests pass and coverage is maintained.
 
@@ -64,7 +64,7 @@ cd CarGPT
 npm install
 
 # Setup environment
-cp .env.example .env
+cp apps/server/.env.example apps/server/.env
 
 # Ensure Ollama is running
 ollama serve

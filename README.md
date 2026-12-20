@@ -7,11 +7,11 @@
 **Find your perfect car using AI - describe what you need, not what you think you want!**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24.0.0-brightgreen)](https://nodejs.org)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24.15.0-brightgreen)](https://nodejs.org)
 [![Ollama](https://img.shields.io/badge/Ollama-Required-blue)](https://ollama.ai)
 [![Google Search API](https://img.shields.io/badge/Google%20Search-API-red)](https://programmablesearchengine.google.com/)
 [![React](https://img.shields.io/badge/React-19.0-blue)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF)](https://vitejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF)](https://vitejs.dev)
 [![Chakra UI](https://img.shields.io/badge/Chakra%20UI-v3-319795)](https://www.chakra-ui.com)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Server Coverage](https://codecov.io/gh/lucapalomba/carGPT/branch/main/graph/badge.svg?flag=server)](https://codecov.io/gh/lucapalomba/carGPT)
@@ -68,7 +68,7 @@ As the project and the global AI landscape have evolved, so has the developer's 
 
 
 ### 🏘️ AI-Powered Image Verification (VLM)
-- Uses **Ollama Vision** (e.g., LLaVA, BakLLaVA) to analyze car images
+- Uses **Ollama** with the model configured in `OLLAMA_MODEL_VISION` (default `ministral-3:3b`) to analyze car images
 - **Automatic Filtering**: Removes incorrect car models or low-quality results
 - Ensures you only see the cars you are actually looking for
 
@@ -110,7 +110,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 
 ### Prerequisites
 
-- **Node.js 18+** ([Download](https://nodejs.org))
+- **Node.js 24.15+** ([Download](https://nodejs.org)) — see `.nvmrc`; `engines.node` is `>=24.15.0` and `.npmrc` enables `engine-strict`
 - **Ollama** ([Download](https://ollama.ai))
 
 ### Installation
@@ -122,7 +122,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 # Linux: curl -fsSL https://ollama.ai/install.sh | sh
 
 # 2. Download the Ministral model
-ollama pull ministral
+ollama pull ministral-3:3b
 
 # 3. Start Ollama (keep this running!)
 ollama serve
@@ -141,7 +141,7 @@ cp apps/server/.env.example apps/server/.env
 npm run dev
 
 # Production: build and start (Swagger/Debug APIs are disabled)
-# NODE_ENV=production npm run start
+# npm run build && NODE_ENV=production npm run start -w server
 
 # 7. Open your browser
 # Visit Frontend: http://localhost:5173
@@ -159,7 +159,7 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 |----------|-------------|---------|
 | `VISION_MODEL_CONFIDENCE_THRESHOLD` | Min confidence (0-1) to accept a car match | `0.8` |
 | `VISION_TEXT_CONFIDENCE_THRESHOLD` | Max confidence (0-1) allowed for text/overlays | `0.2` |
-| `CAROUSEL_IMAGES_LENGHT` | Number of images to verify/show per car (max 10) | `1` |
+| `CAROUSEL_IMAGES_LENGTH` | Number of images to verify/show per car (max 10) | `1` |
 | `LANGFUSE_PUBLIC_KEY` | Public key for Langfuse tracing | `pk-lf-...` |
 | `LANGFUSE_SECRET_KEY` | Secret key for Langfuse tracing | `sk-lf-...` |
 | `LANGFUSE_BASE_URL` | Langfuse Host (Cloud or Local) | `https://cloud.langfuse.com` |
@@ -232,7 +232,6 @@ flowchart TD
         Refine --> Intent
         
         Suggestions["Generate Suggestions<br/>(LLM: car_suggestions)"]
-        IntentRetry -- "No / Success" --> UISuggestions["UI Suggestions<br/>(LLM: ui_suggestions)"]
         
         subgraph "Elaboration Phase (Parallel + Retries)"
             Suggestions --> Elab1["Elaborate Car 1"]
@@ -270,7 +269,7 @@ flowchart TD
         end
 
         subgraph "Quality Assurance"
-            TransAnalysis & KeepImg & UISuggestions --> Judge["Self-Reflection / Judge<br/>(LLM: judge)"]
+            TransAnalysis & KeepImg --> Judge["Self-Reflection / Judge<br/>(LLM: judge)"]
         end
         
         %% Retry Logic Styling
@@ -290,8 +289,8 @@ flowchart TD
     Judge --> FinalResponse([Final JSON Response])
 ```
 
-- **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v2
-- **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`).
+- **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
+- **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
 - **Monorepo**: Centralized management via root `package.json`
@@ -303,7 +302,7 @@ For a deep dive into the system design, see [**ARCHITECTURE.md**](ARCHITECTURE.m
 ## 📚 Documentation
 
 - [**API Documentation**](docs/API.md) - Complete API reference
-- [**Swagger UI**](http://localhost:3000/api-docs) - Interactive UI (Development mode only)
+- [**Swagger UI**](http://localhost:3001/api-docs) - Interactive UI (Development mode only, `PORT` from `apps/server/.env`; the code default is 3000)
 - [**Logging Guide**](apps/server/LOGGING.md) - Structured logging & LLM prompt tracking
 - [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment instructions
 - [Contributing Guide](CONTRIBUTING.md) - How to contribute
@@ -345,7 +344,7 @@ We love contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
@@ -380,10 +379,10 @@ We love contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 ollama serve
 ```
 
-### "Model ministral not found"
+### "Model ministral-3:3b not found"
 ```bash
 # Download the model
-ollama pull ministral
+ollama pull ministral-3:3b
 ```
 
 ### Responses are slow
