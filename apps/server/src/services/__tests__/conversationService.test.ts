@@ -61,18 +61,52 @@ describe('ConversationService', () => {
       vi.useRealTimers();
     });
 
-    it('removes conversations older than one hour on the cleanup interval', () => {
+    it('removes conversations not updated for more than one hour on the cleanup interval', () => {
       const service = new ConversationService();
       const stale = service.getOrInitialize('stale');
       service.getOrInitialize('fresh');
 
-      // Age the stale conversation beyond the 1-hour threshold
-      stale.createdAt = new Date(Date.now() - 2 * 3600000);
+      // Age the idle conversation beyond the 1-hour threshold
+      stale.updatedAt = new Date(Date.now() - 2 * 3600000);
 
       vi.advanceTimersByTime(3600000);
 
       expect(service.get('stale')).toBeUndefined();
       expect(service.get('fresh')).toBeDefined();
+    });
+
+    it('keeps a conversation created long ago but updated recently', () => {
+      const service = new ConversationService();
+      const active = service.getOrInitialize('active');
+      const now = new Date();
+      active.createdAt = new Date(now.getTime() - 3 * 3600000);
+      active.updatedAt = new Date(now.getTime() - 30 * 60_000);
+
+      // 50 minutes after the last update: createdAt is 3h old, but the idle time is under the TTL
+      expect(service.cleanupExpired(new Date(now.getTime() + 20 * 60_000))).toBe(0);
+      expect(service.get('active')).toBeDefined();
+    });
+
+    it('reports how many conversations cleanupExpired removed', () => {
+      const service = new ConversationService();
+      const a = service.getOrInitialize('a');
+      const b = service.getOrInitialize('b');
+      a.updatedAt = new Date(Date.now() - 2 * 3600000);
+      b.updatedAt = new Date(Date.now() - 2 * 3600000);
+
+      expect(service.cleanupExpired()).toBe(2);
+      expect(service.count()).toBe(0);
+    });
+
+    it('stops removing conversations after stopCleanup', () => {
+      const service = new ConversationService();
+      const stale = service.getOrInitialize('stale');
+      service.stopCleanup();
+
+      stale.updatedAt = new Date(Date.now() - 2 * 3600000);
+      vi.advanceTimersByTime(2 * 3600000);
+
+      expect(service.get('stale')).toBeDefined();
     });
   });
 });

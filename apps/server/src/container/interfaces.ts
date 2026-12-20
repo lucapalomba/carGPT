@@ -16,6 +16,10 @@ export interface IConversationService {
   delete(sessionId: string): void;
 
   count(): number;
+  /** Removes conversations idle for more than the TTL (optional for fakes). */
+  cleanupExpired?(now?: Date): number;
+  /** Stops the periodic cleanup timer (optional for fakes). */
+  stopCleanup?(): void;
 }
 
 export interface IImageSearchService {

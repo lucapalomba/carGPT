@@ -24,20 +24,45 @@ export interface Conversation {
 @injectable()
 export class ConversationService implements IConversationService {
   private conversations = new Map<string, Conversation>();
+  private cleanupTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
     /**
-     * Cleanup old conversations every hour
+     * Clean up conversations that have not been updated for one hour (issue #230:
+     * the sweep used createdAt, so an active conversation was dropped after an
+     * hour even when it was still being used).
      */
-    setInterval(() => {
-      const now = new Date();
-      for (const [key, conv] of this.conversations.entries()) {
-        const diff = now.getTime() - conv.createdAt.getTime();
-        if (diff > 3600000) { // 1 hour
-          this.conversations.delete(key);
-        }
+    this.cleanupTimer = setInterval(() => this.cleanupExpired(), 3600000);
+    // Never keep the process (or a test runner) alive just for the sweep.
+    this.cleanupTimer.unref?.();
+  }
+
+  /**
+   * Removes conversations whose last update is older than one hour.
+   *
+   * @param {Date} now - Reference time, injectable for tests
+   * @returns {number} Number of conversations removed
+   */
+  cleanupExpired(now: Date = new Date()): number {
+    let removed = 0;
+    for (const [key, conv] of this.conversations.entries()) {
+      const diff = now.getTime() - conv.updatedAt.getTime();
+      if (diff > 3600000) { // 1 hour
+        this.conversations.delete(key);
+        removed++;
       }
-    }, 3600000);
+    }
+    return removed;
+  }
+
+  /**
+   * Stops the periodic cleanup (called on shutdown and by tests).
+   */
+  stopCleanup(): void {
+    if (this.cleanupTimer) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = undefined;
+    }
   }
 
   /**
