@@ -47,9 +47,9 @@ Retry-After: 900
 
 To prevent Ollama overload, expensive AI operations are queued:
 
-- **Concurrency**: Maximum 3 concurrent requests to Ollama
-- **Queue Size**: Maximum 20 queued requests
-- **Timeout**: 60 seconds per request
+- **Concurrency**: Maximum 3 concurrent Ollama-backed requests; a slot is held until the response finishes (or the client disconnects), not released when the handler starts
+- **Queue Size**: Maximum 20 waiting requests; when the queue is full, arriving requests are rejected with HTTP 503
+- **Timeout**: 60 seconds maximum **waiting** in the queue (default 60000 ms); the wait timer is cleared once the request starts, so a running AI call is not aborted. A request that does not start within the timeout answers HTTP 504
 
 When the queue is full, the API returns HTTP 503:
 
@@ -58,6 +58,16 @@ When the queue is full, the API returns HTTP 503:
   "success": false,
   "error": "Server is busy processing requests. Please try again in a moment.",
   "retryAfter": "30 seconds"
+}
+```
+
+When a queued request waits longer than `OLLAMA_QUEUE_TIMEOUT` without starting, the API returns HTTP 504:
+
+```json
+{
+  "success": false,
+  "error": "Request timed out. The AI is taking too long to respond.",
+  "retryAfter": "60 seconds"
 }
 ```
 

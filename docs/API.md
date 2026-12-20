@@ -283,7 +283,10 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 |------|-------------|
 | 400  | Bad Request - Invalid or missing parameters |
 | 404  | Not Found - Resource not found (e.g., conversation) |
+| 429  | Too Many Requests - rate limit exceeded (see [RATE_LIMITING.md](RATE_LIMITING.md)) |
 | 500  | Internal Server Error - Ollama connection issue or processing error |
+| 503  | Service Unavailable - Ollama waiting queue is full (`OLLAMA_QUEUE_MAX_SIZE`) |
+| 504  | Gateway Timeout - request waited longer than `OLLAMA_QUEUE_TIMEOUT` in the queue before starting |
 
 ## Common Error Messages
 
@@ -305,10 +308,13 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 
 ## Rate Limiting
 
-Currently, there are no rate limits. However, for production deployments, consider implementing:
-- Per-IP rate limiting
-- Per-session request limits
-- Request size limits
+Per-IP rate limits are enforced with `express-rate-limit` (with `express-slow-down` for gradual delays), and expensive AI requests go through the Ollama queue:
+
+- `find-cars`: 10 requests / 15 min; `refine-search`: 15 / 15 min; global: 100 / 15 min
+- Ollama queue: 3 concurrent / 20 waiting / 60 s maximum wait
+- HTTP 429 when a rate limit is exceeded, 503 when the queue is full, 504 when a queued request waits too long
+
+See [RATE_LIMITING.md](RATE_LIMITING.md) for all limits, env vars and the error payloads.
 
 ## Session Management
 
