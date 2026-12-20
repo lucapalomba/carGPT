@@ -7,7 +7,20 @@ import { z } from 'zod';
 
 
 // Car suggestions schema (based on cars_suggestions.md)
+// The model may emit the matching score as a number or a numeric string; the
+// value is normalized to a 0-100 number with toPercentageNumber() (#231).
 const percentageSchema = z.union([z.string(), z.number()]);
+
+/**
+ * Normalizes a matching score to a 0-100 integer (#231): accepts numbers,
+ * numeric strings ("97") and percentage strings ("97%"). Unparseable values
+ * become 0, so the UI can compare the score numerically.
+ */
+export const toPercentageNumber = (value: unknown): number => {
+  const raw = typeof value === 'number' ? value : Number.parseFloat(String(value ?? '').replace('%', '').trim());
+  if (!Number.isFinite(raw)) return 0;
+  return Math.min(100, Math.max(0, Math.round(raw)));
+};
 
 export const CarSuggestionsSchema = z.object({
   analysis: z.string(),
