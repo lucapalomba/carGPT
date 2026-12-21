@@ -350,15 +350,14 @@ CarGPT maintains a comprehensive automated testing suite to ensure reliability a
 
 ### Running Tests
 ```bash
-# Run all automated tests (Unit + Integration + E2E)
+# Run the vitest suites (server + web, API endpoint tests included)
 npm run test
 
 # Run individual suites
 npm run test:unit
-npm run test:int
 npm run test:e2e
 
-# Generate detailed coverage reports
+# Generate detailed coverage reports (same vitest suites, with thresholds)
 npm run test:coverage
 ```
 
