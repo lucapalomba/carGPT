@@ -177,11 +177,21 @@ function ComparisonPriceRow() {
 
   return (
     <ComparisonTableRow feature="Price">
-      {cars.map((car, i) => (
-        <ComparisonCarCell key={i}>
-          <Text color="brand.emphasized" fontWeight="bold" fontVariantNumeric="tabular-nums">{car.price}</Text>
-        </ComparisonCarCell>
-      ))}
+      {cars.map((car, i) => {
+        const price = car.price?.trim();
+        const hasPrice = !!price && price.toLowerCase() !== 'no information';
+        return (
+          <ComparisonCarCell key={i}>
+            {hasPrice ? (
+              <Text color="brand.emphasized" fontWeight="bold" fontVariantNumeric="tabular-nums">{price}</Text>
+            ) : (
+              <Text fontSize="sm" color="fg.error" fontWeight="semibold">
+                Price unknown — may not fit your budget
+              </Text>
+            )}
+          </ComparisonCarCell>
+        );
+      })}
     </ComparisonTableRow>
   );
 }

@@ -28,7 +28,8 @@
     "node": ">=24.15.0"
   },
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "dev:web": "npm run dev -w web",

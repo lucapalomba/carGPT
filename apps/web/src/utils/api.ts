@@ -3,6 +3,7 @@
  * Handles fetch calls, error response normalization, and notification triggers.
  */
 import { errorHandler } from './errorHandler';
+import { getSessionId } from './sessionId';
 
 class ApiClient {
   private static instance: ApiClient;
@@ -23,9 +24,11 @@ class ApiClient {
     try {
       const response = await fetch(url, {
         method,
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           'Accept-Language': navigator.language,
+          'X-Session-Id': getSessionId(),
           ...headers
         },
         body: body ? JSON.stringify(body) : undefined,

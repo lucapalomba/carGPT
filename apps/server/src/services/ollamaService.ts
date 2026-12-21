@@ -20,48 +20,52 @@ export interface Message {
 }
 
 /**
- * Connection pool for Ollama API requests
+ * Connection pool for Ollama API requests (issue #252).
+ * A promise-based semaphore keyed by a unique connection id instead of an
+ * operation name: concurrent calls that share an operation name each get their
+ * own slot, releasing is idempotent, and waiters are woken by a release rather
+ * than polling with a timer.
  */
-class OllamaConnectionPool {
-  private connections: Map<string, AbortController> = new Map();
-  private maxConnections: number = 5;
-  private activeConnections: number = 0;
+export interface PooledConnection {
+  id: number;
+  controller: AbortController;
+}
 
-  async getConnection(operationName: string): Promise<AbortController> {
-    if (this.activeConnections >= this.maxConnections) {
-      // logger implementation would go here
-      await this.waitForConnection();
+export class OllamaConnectionPool {
+  private connections = new Map<number, AbortController>();
+  private waiters: Array<() => void> = [];
+  private nextId = 1;
+
+  constructor(private readonly maxConnections = 5) {}
+
+  async getConnection(): Promise<PooledConnection> {
+    while (this.connections.size >= this.maxConnections) {
+      await new Promise<void>((resolve) => this.waiters.push(resolve));
     }
 
+    const id = this.nextId++;
     const controller = new AbortController();
-    this.connections.set(operationName, controller);
-    this.activeConnections++;
+    this.connections.set(id, controller);
 
-    return controller;
+    return { id, controller };
   }
 
-  releaseConnection(operationName: string): void {
-    this.connections.delete(operationName);
-    this.activeConnections--;
-  }
-
-  private async waitForConnection(): Promise<void> {
-    return new Promise(resolve => {
-      const checkConnection = () => {
-        if (this.activeConnections < this.maxConnections) {
-          resolve();
-        } else {
-          setTimeout(checkConnection, 100);
-        }
-      };
-      checkConnection();
-    });
+  releaseConnection(id: number): void {
+    // Unknown or already released ids must not free another call's slot.
+    if (!this.connections.delete(id)) {
+      return;
+    }
+    const next = this.waiters.shift();
+    next?.();
   }
 
   closeAll(): void {
-    this.connections.forEach(controller => controller.abort());
+    this.connections.forEach((controller) => controller.abort());
     this.connections.clear();
-    this.activeConnections = 0;
+    // Wake every waiter; each re-checks the limit before taking a slot.
+    const waiters = this.waiters;
+    this.waiters = [];
+    waiters.forEach((resolve) => resolve());
   }
 }
 
@@ -170,10 +174,13 @@ export class OllamaService implements IOllamaService {
     const start = performance.now();
     let usageInfo: { input: number; output: number; total: number } | undefined;
     let schemaFailure: { parsed: unknown; issues: string[] } | undefined;
+    let connectionId: number | undefined;
 
     try {
       logger.debug(`Calling Ollama API with structured output (${opName})`, { model, messageCount: messages.length, isCloud });
-      const controller = await this.connectionPool.getConnection(opName);
+      const connection = await this.connectionPool.getConnection();
+      connectionId = connection.id;
+      const controller = connection.controller;
 
       const headers: Record<string, string> = { 'Content-Type': 'text/plain' };
       if (isCloud && config.ollama.cloudApiKey) {
@@ -347,7 +354,9 @@ export class OllamaService implements IOllamaService {
       if (error instanceof OllamaError) throw error;
       throw new OllamaError(`Ollama Problem. ${errorMessage}`);
     } finally {
-      this.connectionPool.releaseConnection(opName);
+      if (connectionId !== undefined) {
+        this.connectionPool.releaseConnection(connectionId);
+      }
     }
   }
 
@@ -371,6 +380,7 @@ export class OllamaService implements IOllamaService {
     const start = performance.now();
     let usageInfo: { input: number; output: number; total: number } | undefined;
     const imageCount = options.images?.length ?? 0;
+    let connectionId: number | undefined;
 
     try {
       logger.debug(`Calling Ollama decision API (${opName})`, {
@@ -380,7 +390,9 @@ export class OllamaService implements IOllamaService {
         isCloud
       });
 
-      const controller = await this.connectionPool.getConnection(opName);
+      const connection = await this.connectionPool.getConnection();
+      connectionId = connection.id;
+      const controller = connection.controller;
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (isCloud && config.ollama.cloudApiKey) {
         headers['Authorization'] = `Bearer ${config.ollama.cloudApiKey}`;
@@ -486,7 +498,9 @@ export class OllamaService implements IOllamaService {
       if (error instanceof OllamaError) throw error;
       throw new OllamaError(`Ollama Problem. ${errorMessage}`);
     } finally {
-      this.connectionPool.releaseConnection(opName);
+      if (connectionId !== undefined) {
+        this.connectionPool.releaseConnection(connectionId);
+      }
     }
   }
 

@@ -3,7 +3,6 @@ import 'reflect-metadata';
 
 import { 
   SERVICE_IDENTIFIERS,
-  ICacheService,
   IOllamaService,
   IPromptService,
   IAIService,
@@ -20,7 +19,6 @@ import {
 // Export SERVICE_IDENTIFIERS for use in tests
 export { SERVICE_IDENTIFIERS };
 
-import { CacheService } from '../services/CacheService.js';
 import { OllamaService } from '../services/ollamaService.js';
 import { PromptService } from '../services/promptService.js';
 import { AIService } from '../services/aiService.js';
@@ -46,7 +44,6 @@ export function registerDependencies(): void {
   };
 
   // Register core services
-  bind<ICacheService>(SERVICE_IDENTIFIERS.CACHE_SERVICE, CacheService);
   bind<IOllamaService>(SERVICE_IDENTIFIERS.OLLAMA_SERVICE, OllamaService);
   bind<IPromptService>(SERVICE_IDENTIFIERS.PROMPT_SERVICE, PromptService);
   bind<IImageSearchService>(SERVICE_IDENTIFIERS.IMAGE_SEARCH_SERVICE, ImageSearchService);

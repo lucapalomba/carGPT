@@ -3,14 +3,6 @@ import { Conversation } from '../services/conversationService.js';
 import { DecisionQuestion, SystemOneResponse } from '../utils/schemas.js';
 
 // Core service interfaces
-export interface ICacheService {
-  set<T>(key: string, data: T, ttlMs?: number): void;
-  get<T>(key: string): T | null;
-  clear(): void;
-  generateKey(prefix: string, ...args: (string | number)[]): string;
-  getCacheStats(): { size: number; keys: string[] };
-}
-
 export interface IConversationService {
   get(sessionId: string): Conversation | undefined;
   getOrInitialize(sessionId: string): Conversation;
@@ -83,13 +75,10 @@ export interface IAIService {
   findCarsWithImages(requirements: string, language: string, sessionId: string): Promise<SearchResponse>;
   refineCarsWithImages(feedback: string, language: string, sessionId: string, fullContext: string, pinnedCars?: Car[]): Promise<SearchResponse>;
   verify(): Promise<boolean>;
-  clearCache(): void;
-  getCacheStats(): { size: number; keys: string[] };
 }
 
 // Service identifiers for DI
 export const SERVICE_IDENTIFIERS = {
-  CACHE_SERVICE: Symbol.for('CacheService'),
   IMAGE_SEARCH_SERVICE: Symbol.for('ImageSearchService'),
   OLLAMA_SERVICE: Symbol.for('OllamaService'),
   INTENT_SERVICE: Symbol.for('IntentService'),

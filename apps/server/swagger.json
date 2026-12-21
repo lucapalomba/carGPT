@@ -89,6 +89,7 @@
                   "requirements": {
                     "type": "string",
                     "minLength": 10,
+                    "maxLength": 1000,
                     "description": "Natural language description of the user's needs",
                     "example": "I need a family SUV with good fuel economy under 30,000 EUR, preferably hybrid"
                   }
@@ -154,12 +155,14 @@
                 "properties": {
                   "feedback": {
                     "type": "string",
+                    "maxLength": 500,
                     "description": "User feedback driving the refinement",
                     "example": "Too expensive, I want something under 20,000 EUR"
                   },
                   "pinnedCars": {
                     "type": "array",
-                    "description": "Cars from the previous result the user wants to keep",
+                    "maxItems": 20,
+                    "description": "Cars from the previous result the user wants to keep (allowlisted fields only)",
                     "items": { "$ref": "#/components/schemas/Car" }
                   }
                 }

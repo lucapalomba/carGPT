@@ -15,6 +15,7 @@ import {
   responseTimeMiddleware,
   requestIdMiddleware 
 } from './src/middleware/requestLogger.js';
+import { sessionIdMiddleware } from './src/middleware/session.js';
 import { 
   setupDevelopmentEnvironment,
   setupRoutes,
@@ -50,6 +51,7 @@ setupProductionFeatures();
 // Core middleware stack
 app.use([
   helmet(),
+  sessionIdMiddleware,
   requestIdMiddleware,
   responseTimeMiddleware,
   requestLogger,

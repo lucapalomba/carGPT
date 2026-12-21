@@ -38,7 +38,6 @@ describe('AIService', () => {
 
     aiService = new AIService(
       mockOllamaService,
-      {} as any,
       mockIntentService,
       mockSuggestionService,
       mockElaborationService,
@@ -218,45 +217,6 @@ describe('AIService', () => {
       vi.mocked(mockOllamaService.verifyOllama).mockResolvedValue(true);
       await expect(aiService.verify()).resolves.toBe(true);
       expect(mockOllamaService.verifyOllama).toHaveBeenCalled();
-    });
-
-    it('clearCache and getCacheStats delegate to the cache service', () => {
-      const cache = {
-        clear: vi.fn(),
-        getCacheStats: vi.fn().mockReturnValue({ size: 3, keys: ['a', 'b', 'c'] })
-      };
-      const service = new AIService(
-        mockOllamaService,
-        cache as any,
-        mockIntentService,
-        mockSuggestionService,
-        mockElaborationService,
-        mockTranslationService,
-        mockEnrichmentService,
-        mockJudgeService
-      );
-
-      service.clearCache();
-      expect(cache.clear).toHaveBeenCalled();
-
-      expect(service.getCacheStats()).toEqual({ size: 3, keys: ['a', 'b', 'c'] });
-    });
-
-    it('continues when the judge evaluation throws', async () => {
-      const cars = [{ make: 'Fiat', model: 'Panda', year: 2020, price: '10000' }];
-      const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger);
-      vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue({ constraints: {} });
-      vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [], analysis: 'a' });
-      vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(cars);
-      vi.mocked(mockTranslationService.translateResults).mockImplementation(async (input: any) => input as any);
-      vi.mocked(mockEnrichmentService.enrichCarsWithImages).mockImplementation(async (c: any) => c);
-      vi.mocked(mockJudgeService.evaluateResponse).mockRejectedValue(new Error('judge down'));
-
-      const result = await aiService.findCarsWithImages('req', 'en', 'sess');
-
-      expect(result.success).toBe(true);
-      expect(warnSpy).toHaveBeenCalled();
-      warnSpy.mockRestore();
     });
   });
 

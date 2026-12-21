@@ -215,7 +215,5 @@ export const TranslationServiceInputSchema = z.object({
   cars: z.array(CarSchema),
 });
 
-// New Type exports for the new schemas
-export type Car = z.infer<typeof CarSchema>;
-export type SearchResponse = z.infer<typeof SearchResponseSchema>;
+// Shared Car/SearchResponse interfaces live in @cargpt/shared (issue #234).
 export type TranslationServiceInput = z.infer<typeof TranslationServiceInputSchema>;

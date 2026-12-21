@@ -5,6 +5,8 @@ import { SERVICE_IDENTIFIERS, IAIService, IConversationService } from '../contai
 import { config } from '../config/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ValidationError } from '../utils/AppError.js';
+import { FindCarsRequestSchema, RefineSearchRequestSchema } from '../utils/requestSchemas.js';
+import type { Car } from '../services/ai/types.js';
 import logger from '../utils/logger.js';
 
 
@@ -16,13 +18,13 @@ export const carsController = {
    * Analyzes requirements and finds cars with images
    */
   findCars: asyncHandler(async (req: Request, res: Response) => {
-    const { requirements } = req.body;
+    const parsed = FindCarsRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message || 'Invalid request body');
+    }
+    const { requirements } = parsed.data;
     const language = req.headers['accept-language'] || 'en';
     const sessionId = req.sessionID;
-
-    if (!requirements || requirements.trim().length < 10) {
-      throw new ValidationError('Describe your needs in more detail (at least 10 characters)');
-    }
 
     const conversationService = container.get<IConversationService>(SERVICE_IDENTIFIERS.CONVERSATION_SERVICE);
     const conversation = conversationService.getOrInitialize(sessionId);
@@ -81,13 +83,13 @@ export const carsController = {
    * Refines car search based on feedback
    */
   refineSearch: asyncHandler(async (req: Request, res: Response) => {
-    const { feedback, pinnedCars } = req.body;
+    const parsed = RefineSearchRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message || 'Invalid request body');
+    }
+    const { feedback, pinnedCars: validatedPinnedCars } = parsed.data;
     const language = req.headers['accept-language'] || 'en';
     const sessionId = req.sessionID;
-
-    if (!feedback) {
-      throw new ValidationError('Please provide some feedback to refine the search');
-    }
 
     const conversationService = container.get<IConversationService>(SERVICE_IDENTIFIERS.CONVERSATION_SERVICE);
     const conversation = conversationService.get(sessionId);
@@ -97,7 +99,6 @@ export const carsController = {
     }
 
     const fullContext = extractConversationContext(conversation);
-    const validatedPinnedCars = Array.isArray(pinnedCars) ? pinnedCars : [];
     
     logger.info('Refining car search', { 
       sessionId, 
@@ -107,19 +108,22 @@ export const carsController = {
 
     // Get AI service from container for refinement
     const refineAIService = container.get<IAIService>(SERVICE_IDENTIFIERS.AI_SERVICE);
+    // Legacy pinned cars sent by older clients may omit `year`; the prompt
+    // builder tolerates it, so bridge the schema type to Car here.
+    const pinnedCars = validatedPinnedCars as unknown as Car[];
     const result = await refineAIService.refineCarsWithImages(
       feedback,
       language,
       sessionId,
       fullContext,
-      validatedPinnedCars
+      pinnedCars
     );
 
     conversation.updatedAt = new Date();
     conversation.history.push({
       type: 'refine-search',
       timestamp: new Date(),
-      data: { feedback, pinnedCars, result }
+      data: { feedback, pinnedCars: validatedPinnedCars, result }
     });
 
     res.json({

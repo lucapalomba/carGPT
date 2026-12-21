@@ -2,7 +2,9 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { carSearchService } from '../services/CarSearchService';
 import { confirm } from '../components/ui/confirm-dialog';
-import type { Car, SearchResponse as SharedSearchResponse } from '../../../server/src/services/ai/types';
+import { getSessionId } from '../utils/sessionId';
+import { conversationRepository } from '../repositories/ConversationRepository';
+import type { Car, SearchResponse as SharedSearchResponse } from '@cargpt/shared';
 
 // Legacy export for backward compatibility
 export type { Car };
@@ -22,7 +24,7 @@ export const useCarSearch = () => {
 
   const handleSearch = useCallback(async (requirements: string) => {
     const requestId = `search-${Date.now()}`;
-    const sessionId = `session-${Date.now()}`; // Generate session ID
+    const sessionId = getSessionId(); // Reuse the persistent browser session id
     pendingRequestsRef.current.add(requestId);
     
     setIsSearching(true);
@@ -64,7 +66,7 @@ export const useCarSearch = () => {
 
   const refineSearch = useCallback(async (feedback: string, pinnedCars: Car[] = []) => {
     const requestId = `refine-${Date.now()}`;
-    const sessionId = `session-${Date.now()}`; // Generate session ID
+    const sessionId = getSessionId(); // Reuse the persistent browser session id
     pendingRequestsRef.current.add(requestId);
     
     setIsSearching(true);
@@ -119,7 +121,7 @@ const resetSearch = useCallback(async () => {
     if (!confirmed) return;
 
     try {
-      await carSearchService.resetConversation();
+      await carSearchService.resetConversation(getSessionId());
       
       // Reset all states
       setView('form');
@@ -131,6 +133,32 @@ const resetSearch = useCallback(async () => {
       console.error('Reset error:', error);
       toast.error('Failed to reset search');
     }
+  }, []);
+
+  // Rehydrate the last conversation stored for this browser session on mount (#255)
+  useEffect(() => {
+    let cancelled = false;
+
+    const restoreConversation = async () => {
+      try {
+        const conversations = await conversationRepository.findBySessionId(getSessionId());
+        const latest = conversations.find((conversation) => conversation.currentCars?.length);
+        if (!cancelled && latest?.currentCars?.length) {
+          setCurrentCars(latest.currentCars);
+          if (latest.analysisHistory?.length) {
+            setAnalysisHistory(latest.analysisHistory);
+          }
+          setView('results');
+        }
+      } catch (error) {
+        console.error('Failed to restore conversation:', error);
+      }
+    };
+
+    void restoreConversation();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Cleanup function to cancel pending requests on unmount

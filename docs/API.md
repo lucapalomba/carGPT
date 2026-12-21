@@ -120,7 +120,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 ```
 
 **Validation**:
-- `requirements` must be at least 10 characters
+- `requirements` must be 10–1000 characters after trimming; unknown body fields are ignored
 
 ---
 
@@ -318,6 +318,9 @@ See [RATE_LIMITING.md](RATE_LIMITING.md) for all limits, env vars and the error 
 
 ## Session Management
 
+- Sessions are identified by the `X-Session-Id` request header (UUID, persisted by the web client in `localStorage`)
+- Send the same `X-Session-Id` on `find-cars`, `refine-search` and `reset-conversation` so refinements match the original conversation
+- When the header is missing or invalid the server generates a UUID and echoes it in the `X-Session-Id` response header
 - Sessions are stored in memory
 - Sessions expire after 1 hour of inactivity
 - Conversations are limited to 20 messages (10 exchanges)
