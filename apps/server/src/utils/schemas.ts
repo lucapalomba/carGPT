@@ -236,7 +236,7 @@ export const ConfigSchema = z.object({
   aiRetryCount: z.number().min(0).max(10),
   sequentialPromiseExecution: z.boolean(),
   carouselImageLength: z.number().min(1).max(10),
-  maxInterestingPropertiesCount: z.number().min(1).max(5),
+  maxInterestingPropertiesCount: z.number().min(1).max(10),
 });
 
 // New Type exports for the new schemas
