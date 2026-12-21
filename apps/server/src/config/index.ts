@@ -148,8 +148,8 @@ ollama: {
       vision: process.env.OLLAMA_MODEL_VISION || process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud'
     },
     decisionModels: {
-      vision: process.env.OLLAMA_MODEL_DECISION_VISION || 'clef-flash',
-      judge: process.env.OLLAMA_MODEL_DECISION_JUDGE || 'nimble'
+      vision: process.env.OLLAMA_MODEL_DECISION_VISION || 'd3:2b',
+      judge: process.env.OLLAMA_MODEL_DECISION_JUDGE || 'd3:2b'
     }
   },
   aiProvider: process.env.AI_PROVIDER || 'ollama',

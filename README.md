@@ -68,10 +68,10 @@ As the project and the global AI landscape have evolved, so has the developer's 
 
 
 ### 🏘️ AI-Powered Image Verification (VLM)
-- Uses the local Ollama **decision model** configured in `OLLAMA_MODEL_DECISION_VISION` (default `clef-flash`, multimodal) through the System One API (`/v1/systemone`): two yes/no questions (does the image show this car? is there overlaid text?) return probabilities compared with the vision thresholds, with no JSON to parse
+- Uses the local Ollama **decision model** configured in `OLLAMA_MODEL_DECISION_VISION` (default `d3:2b`, multimodal, shared with the judge) through the System One API (`/v1/systemone`): two yes/no questions (does the image show this car? is there overlaid text?) return probabilities compared with the vision thresholds, with no JSON to parse
 - **Automatic Filtering**: Removes incorrect car models or low-quality results
 - Ensures you only see the cars you are actually looking for
-- Needs enough VRAM to keep the vision model loaded beside the chat model (see [Local performance](#️-local-performance-under-2-minutes)); on a 12 GB GPU use `clef:cloud` or a larger card
+- `d3:2b` (~3 GB) fits a 12 GB GPU; `clef-flash` (~10 GB) needs a larger card (see [Local performance](#️-local-performance-under-2-minutes))
 
 ### ⚛️ Modern Tech Stack
 -   **Frontend**: React 19 + TypeScript + Vite
@@ -80,7 +80,7 @@ As the project and the global AI landscape have evolved, so has the developer's 
 -   **Monorepo**: Clean workspace management with NPM Workspaces
 
 ### 🏠 Local-First Car Search (small models, no frontier model required)
-- CarGPT is built to run **locally on an ordinary machine** with **small models you install yourself** (`ollama pull`), without depending on large frontier models: for example the local recipe uses `ministral-3:3b` (~3 GB) for the generative steps and `tev1:0.8b` (<1 GB) for the judge, keeping a full search around a minute on a 12 GB GPU thanks to model warm-up and `keep_alive`.
+- CarGPT is built to run **locally on an ordinary machine** with **small models you install yourself** (`ollama pull`), without depending on large frontier models: for example the local recipe uses `ministral-3:3b` (~3 GB) for the generative steps and `d3:2b` (~3 GB) shared by the judge and image verification, keeping a full search around a minute on a 12 GB GPU thanks to model warm-up and `keep_alive`.
 - **Local-first by design** - the base model is just a setting (`OLLAMA_MODEL`): with a local model the core analysis and **image vision verification** run entirely on your computer and nothing leaves it. Ollama Cloud (`gpt-oss:120b-cloud`) is only an optional quality/speed upgrade, never a requirement.
 - **Google Images Integration**: Fetches real car photos via Google Custom Search API (optional; skipped when `GOOGLE_CX` is not configured)
 - **No registration** required
@@ -112,7 +112,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 ### Prerequisites
 
 - **Node.js 24.15+** ([Download](https://nodejs.org)) — see `.nvmrc`; `engines.node` is `>=24.15.0` and `.npmrc` enables `engine-strict`
-- **Ollama** 0.35.1+ ([Download](https://ollama.ai)) — required for the local decision models (System One API)
+- **Ollama** 0.40.9+ ([Download](https://ollama.ai)) — required for the local decision models (System One API, `d3:2b`)
 
 ### Installation
 
@@ -128,11 +128,12 @@ ollama signin
 # OLLAMA_MODEL=ministral-3:3b in apps/server/.env:
 # ollama pull ministral-3:3b
 
-# Decision models (local, System One API)
-ollama pull clef-flash   # vision verification (multimodal decision model, ~10 GB)
-ollama pull nimble       # judge rubric (text decision model, ~9.5 GB)
-# On a 12 GB GPU use a small judge that fits beside the chat model instead:
-# ollama pull tev1:0.8b  # ~0.8 GB, see "Local performance" below
+# Local decision models (System One API): d3:2b (~3 GB, multimodal) is shared
+# by the judge and image verification so a single model fits a 12 GB GPU
+ollama pull d3:2b
+# On larger GPUs you can split them with dedicated models:
+# ollama pull clef-flash  # vision verification (~10 GB)
+# ollama pull nimble      # judge rubric (~9.5 GB)
 
 # 3. Start Ollama (keep this running!)
 ollama serve
@@ -177,27 +178,29 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 | `OLLAMA_MODEL` | Base model for the generative steps (intent, suggestions, elaboration, translation) | `gpt-oss:120b-cloud` |
 | `MAX_INTERESTING_PROPERTIES_COUNT` | Max "interesting properties" requested by the intent step (1-10) | `10` |
 | `OLLAMA_KEEP_ALIVE` | How long Ollama keeps a model loaded between requests (`30m`, `-1` = forever) | `30m` |
-| `OLLAMA_MODEL_DECISION_JUDGE` | Local decision model for the judge rubric | `nimble` |
-| `OLLAMA_MODEL_DECISION_VISION` | Local multimodal decision model for image verification | `clef-flash` |
+| `OLLAMA_MODEL_DECISION_JUDGE` | Local decision model for the judge rubric | `d3:2b` |
+| `OLLAMA_MODEL_DECISION_VISION` | Local multimodal decision model for image verification | `d3:2b` |
 
 ### ⏱️ Local performance (under 2 minutes)
 
-The server keeps models warm (`OLLAMA_KEEP_ALIVE`, sent on every chat and System One request) and preloads the chat and judge models at startup (`warmUpModels`), so after the first load a search does not pay the model-load time.
+The server keeps models warm (`OLLAMA_KEEP_ALIVE`, sent on every chat and System One request) and preloads the base chat model and the judge decision model at startup (`warmUpModels`), so after the first load a search does not pay the model-load time.
 
-Measured on a 12 GB GPU (RTX 3060, `ministral-3:3b` + `tev1:0.8b`, images disabled):
+Measured on a 12 GB GPU (RTX 3060):
 
-- **Warm search: ~55 s** — intent 2.8 s, suggestion 7.7 s, elaboration 18.9 s, translation 21.7 s, judge 3.5 s (and ~87 s right after startup while Ollama settles the context size).
-- **Cold request: ~129 s** — about 74 s of model loading from disk when Ollama had unloaded the models.
+- **`gpt-oss:120b-cloud` base + shared `d3:2b` judge/vision, 1 image per car: ~18 s** — vision checks ~0.3–0.5 s per image, judge ~2 s.
+- **Fully local base (`ministral-3:3b`) + `d3:2b`, images disabled: ~1 minute warm** — intent 2.8 s, suggestion 7.7 s, elaboration 18.9 s, translation 21.7 s, judge ~3 s.
+- **Cold request**: ~43 s to load `d3:2b` (3.2 GB) and ~74 s to load `ministral-3:3b` from a slow disk; warm-up and `keep_alive` avoid this after startup.
 
-On 12 GB of VRAM the chat model, the judge and the vision decision model cannot all stay loaded: `nimble` (9.7 GB) or `clef-flash` (10.6 GB) beside `ministral-3:3b` (3.4 GB) forces minute-long model swaps. For a 12 GB card use:
+On 12 GB of VRAM the base model, the judge and the vision decision model cannot all be large: `clef-flash` (10 GB, 16 GB loaded) or `nimble` (9.5 GB) beside a local chat model force minute-long swaps. The shared `d3:2b` (~3 GB, 100% GPU) fits together with the base model and does both jobs. Recommended setup:
 
 ```bash
 OLLAMA_KEEP_ALIVE=30m
-OLLAMA_MODEL_DECISION_JUDGE=tev1:0.8b   # 1.3 GB loaded; tev1:4b or nimble:9b-q4_K_M if VRAM allows
+OLLAMA_MODEL_DECISION_JUDGE=d3:2b
+OLLAMA_MODEL_DECISION_VISION=d3:2b
 OLLAMA_OPTIONS={"temperature": 0, "num_predict": 100000, "top_p": 1, "top_k": 5, "num_ctx": 8192}
 ```
 
-If image verification runs locally, keep `CAROUSEL_IMAGES_LENGTH` small (each image is a model call) and remember `clef-flash` needs more VRAM than 12 GB alongside the chat model.
+If image verification runs locally, keep `CAROUSEL_IMAGES_LENGTH` small (each image is a model call).
 
 That's it! 🎉
 
@@ -325,7 +328,7 @@ flowchart TD
 
 - **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
 - **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
-- **Decision models**: the vision filter (`clef-flash`) and the judge (`nimble`) call local Ollama decision models through the System One API (`POST /v1/systemone`), returning typed probabilities instead of generated JSON. Both are configurable (`OLLAMA_MODEL_DECISION_VISION`, `OLLAMA_MODEL_DECISION_JUDGE`); on a 12 GB GPU pick a small judge that fits beside the chat model (see [Local performance](#️-local-performance-under-2-minutes)).
+- **Decision models**: the vision filter and the judge call local Ollama decision models through the System One API (`POST /v1/systemone`), returning typed probabilities instead of generated JSON. By default both use the same multimodal `d3:2b` (~3 GB) via `OLLAMA_MODEL_DECISION_VISION` and `OLLAMA_MODEL_DECISION_JUDGE`; on larger GPUs they can be split (e.g. `clef-flash` for vision, `nimble` for the judge). See [Local performance](#️-local-performance-under-2-minutes).
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
 - **Monorepo**: Centralized management via root `package.json`
@@ -394,7 +397,7 @@ We love contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## 🧠 Why `gpt-oss:120b-cloud` as the base model?
 
-The generative steps of the pipeline (intent, suggestions, elaboration, translation) run on **`gpt-oss:120b-cloud`** through the local Ollama server (`OLLAMA_MODEL=gpt-oss:120b-cloud`), while the judge stays a small local decision model (`OLLAMA_MODEL_DECISION_JUDGE=tev1:0.8b`) and image verification uses the local multimodal decision model (`OLLAMA_MODEL_DECISION_VISION`).
+The generative steps of the pipeline (intent, suggestions, elaboration, translation) run on **`gpt-oss:120b-cloud`** through the local Ollama server (`OLLAMA_MODEL=gpt-oss:120b-cloud`), while the judge and image verification share one small local multimodal decision model (`d3:2b`, configured with `OLLAMA_MODEL_DECISION_JUDGE=d3:2b` and `OLLAMA_MODEL_DECISION_VISION=d3:2b`).
 
 ### How it was chosen
 
@@ -421,7 +424,24 @@ Also considered and rejected: a community "Claude-OSS" model (20.9B, 14 GB, a `g
 - Requires a signed-in Ollama account (`ollama signin`) and an Internet connection; beyond the free allowance, Ollama Cloud usage is paid per token.
 - Ollama Cloud does not officially support structured outputs: the pipeline relies on JSON instructions in the prompts, adds the cloud compatibility user turn, and still validates every reply with Zod (with retries).
 - Cloud models can be retired by the provider (for example `qwen3.5:cloud` was retired in September 2026); if that happens, change `OLLAMA_MODEL`.
-- The `sporty-weekend-en` test query drifts to US-market wording and quotes dollars; the small `tev1:0.8b` judge scores plausible answers 77–81 and does not check factual accuracy.
+- The `sporty-weekend-en` test query drifts to US-market wording and quotes dollars; the local judge checks structure, requirements and budget but not fine factual accuracy (the tiny `tev1:0.8b` scored plausible answers 77–81; `d3:2b` is more responsive to content errors).
+
+### Local decision models: why `d3:2b`
+
+The judge and image verification use one local multimodal decision model, `d3:2b` (3.2 GB, 4K context). It was picked after benchmarking local decision models on five real car photos (three matches, two wrong cars) and on a good and a deliberately wrong search response (rubric score plus yes/no checks):
+
+| Model | Size | Vision (5 cases) | Judge: good response | Judge: wrong response (Porsche 911 at €185k for a €25k family-car request) |
+| :--- | ---: | :--- | :--- | :--- |
+| **`d3:2b`** (chosen) | 3.2 GB | **5/5** | PASS 84 | **FAIL 57** (analysis 0.18, structure 0.57) |
+| `d1:3b` (Liquid AI) | 3.7 GB | 2/5 — rejects wrong cars but also rejects correct ones | PASS 75 | FAIL 33 |
+| `d1-omni:600m` | 850 MB | 2/5 — accepts wrong cars with 0.93–0.96 | FAIL (false negative) | PASS 75 |
+| `tev1:0.8b` | 833 MB | — (text only) | PASS 78 | FAIL only on budget (requirements 0.98) |
+| `clef:cloud` | Cloud, paid | 5/5 | FAIL (analysis 0.38) | FAIL 8 |
+| `clef-flash` | 10 GB (16 GB loaded) | 4/5 | — | — — ~75 s per photo on 12 GB (spills to CPU) |
+
+`d3:2b` was the only local model that verified all five photos correctly and clearly separated a good answer from a wrong one while fitting a 12 GB GPU next to the base model. Larger or newer candidates (`d3.1-nano` 2.6 GB, `pplx-decider-flash` 5.6 GB, `kev` 4B/9B) were not part of this run.
+
+Limits: `d3:2b` has a 4,096-token context, so keep the judge state compact (3 cars with 10 properties fits); it is stricter than Clef on web photos (some correct matches score 0.68–0.74, just below the 0.8 threshold — lower `VISION_MODEL_CONFIDENCE_THRESHOLD` to ~0.7 if too many good images are rejected).
 
 ---
 
@@ -453,8 +473,8 @@ ollama pull ministral-3:3b
 ```
 
 ### Responses are slow
-- A warm search takes ~55 s on a 12 GB GPU; a cold model load adds ~1 minute. Keep the models loaded with `OLLAMA_KEEP_ALIVE=30m` — the server also preloads the chat and judge models at startup.
-- Do not keep a 9–10 GB judge/vision model loaded beside the 3B chat model on 12 GB VRAM: model swaps cost minutes. Use `OLLAMA_MODEL_DECISION_JUDGE=tev1:0.8b` (or `tev1:4b`) locally (see [Local performance](#️-local-performance-under-2-minutes)).
+- A warm search takes ~18 s with the cloud base and ~1 minute fully local on a 12 GB GPU; a cold model load adds ~40–75 s. Keep the models loaded with `OLLAMA_KEEP_ALIVE=30m` — the server also preloads the chat and judge models at startup.
+- Do not keep a 9–10 GB decision model loaded beside a base model on 12 GB VRAM: model swaps cost minutes. Use the shared `d3:2b` (`OLLAMA_MODEL_DECISION_JUDGE=d3:2b`, `OLLAMA_MODEL_DECISION_VISION=d3:2b`, see [Local performance](#️-local-performance-under-2-minutes)).
 - If you have an NVIDIA GPU, it will be used automatically; model load time on a slow disk can dominate the first request.
 
 ### More issues?
