@@ -122,8 +122,13 @@ The AI analyzes your needs and suggests 3 ideal cars:
 # macOS: brew install ollama
 # Linux: curl -fsSL https://ollama.ai/install.sh | sh
 
-# 2. Download the chat model and the local decision models
-ollama pull ministral-3:3b
+# 2. Sign in to Ollama Cloud — the default base model is gpt-oss:120b-cloud
+ollama signin
+# For a 100% local setup instead, pull a local chat model and set
+# OLLAMA_MODEL=ministral-3:3b in apps/server/.env:
+# ollama pull ministral-3:3b
+
+# Decision models (local, System One API)
 ollama pull clef-flash   # vision verification (multimodal decision model, ~10 GB)
 ollama pull nimble       # judge rubric (text decision model, ~9.5 GB)
 # On a 12 GB GPU use a small judge that fits beside the chat model instead:
@@ -169,6 +174,8 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 | `LANGFUSE_SECRET_KEY` | Secret key for Langfuse tracing | `sk-lf-...` |
 | `LANGFUSE_BASE_URL` | Langfuse Host (Cloud or Local) | `https://cloud.langfuse.com` |
 | `AI_RETRY_COUNT` | Number of retries for AI processing steps | `2` |
+| `OLLAMA_MODEL` | Base model for the generative steps (intent, suggestions, elaboration, translation) | `gpt-oss:120b-cloud` |
+| `MAX_INTERESTING_PROPERTIES_COUNT` | Max "interesting properties" requested by the intent step (1-10) | `10` |
 | `OLLAMA_KEEP_ALIVE` | How long Ollama keeps a model loaded between requests (`30m`, `-1` = forever) | `30m` |
 | `OLLAMA_MODEL_DECISION_JUDGE` | Local decision model for the judge rubric | `nimble` |
 | `OLLAMA_MODEL_DECISION_VISION` | Local multimodal decision model for image verification | `clef-flash` |
@@ -386,16 +393,48 @@ We love contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ---
 
-## 💡 Why Ollama + Ministral?
+## 🧠 Why `gpt-oss:120b-cloud` as the base model?
 
-| Feature | Cloud APIs | CarGPT (Ollama) |
-|---------|-----------|-----------------|
-| Cost | $0.05-0.20/query | **FREE** |
-| Privacy | ❌ Cloud processing | ✅ 100% Local |
-| Rate Limits | ✅ Limited | ✅ Unlimited |
-| Internet Required | ✅ Yes | ❌ No (after setup) |
-| Speed | Network latency | Direct (faster!) |
-| Setup | API keys, billing | One command |
+The generative steps of the pipeline (intent, suggestions, elaboration, translation) run on **`gpt-oss:120b-cloud`** through the local Ollama server (`OLLAMA_MODEL=gpt-oss:120b-cloud`), while the judge stays a small local decision model (`OLLAMA_MODEL_DECISION_JUDGE=tev1:0.8b`) and image verification uses the local multimodal decision model (`OLLAMA_MODEL_DECISION_VISION`).
+
+### How it was chosen
+
+We compared candidates end-to-end on the real pipeline with the fixed query set in `apps/server/scripts/ab-queries.json` (family car on a budget in Italian, sports car in English, city EV, first car; judge `tev1:0.8b`):
+
+| Model | Where it runs | Full search | Result quality |
+| :--- | :--- | ---: | :--- |
+| **`gpt-oss:120b-cloud`** (chosen) | Ollama Cloud | **9–27 s** | Right categories and real specs: Octavia / Corolla Touring Sports / Jogger for a spacious family car, Zoe / ID.3 / Leaf for an EV, Panda / Sandero / Yaris for a first car; good Italian |
+| `ministral-3:3b` | local (3 GB) | 55 s warm, 129 s cold on a 12 GB GPU | Correct structure, weaker content: small hatchbacks offered as "spacious family" cars, some engine/trim names invented |
+| `qwen3.5:4b` | local (3.3 GB) | ~112 s | Worse A/B choices: Polo / Yaris / Panda for a family car with a big boot |
+| `glm-5.3-flash:cloud`, `gemma4:cloud` | Ollama Cloud | 8–15 s | Good alternatives; `gpt-oss:120b-cloud` gave the most consistent car choices and Italian across the query set |
+
+Also considered and rejected: a community "Claude-OSS" model (20.9B, 14 GB, a `gpt-oss` derivative — not Anthropic's Claude and not available on Ollama Cloud), and running the vision decision model (`clef-flash`, 10.6 GB) locally next to a chat model on a 12 GB GPU.
+
+### Why it wins for CarGPT
+
+- **Quality where it matters**: the generative steps decide *which cars* are suggested; the 120B cloud model gets category, body style and powertrain right where the 3B local model hallucinates trims and recommends the wrong segment.
+- **Speed**: a complete search takes 9–27 s (vs 55 s warm / 129 s cold locally), comfortably inside the 2-minute budget.
+- **Low cost, no VRAM**: Ollama Cloud bills per token and a search is only a few thousand tokens; the dev machine spends **zero VRAM** on the chat model, leaving the 12 GB GPU free for the small local judge. Running a model of comparable quality locally would need a much bigger GPU.
+- **One knob**: `OLLAMA_MODEL` in `.env` selects the base model — setting it to `ministral-3:3b` restores the fully local setup with no code change.
+
+### Limits to keep in mind
+
+- Requires a signed-in Ollama account (`ollama signin`) and an Internet connection; beyond the free allowance, Ollama Cloud usage is paid per token.
+- Ollama Cloud does not officially support structured outputs: the pipeline relies on JSON instructions in the prompts, adds the cloud compatibility user turn, and still validates every reply with Zod (with retries).
+- Cloud models can be retired by the provider (for example `qwen3.5:cloud` was retired in September 2026); if that happens, change `OLLAMA_MODEL`.
+- The `sporty-weekend-en` test query drifts to US-market wording and quotes dollars; the small `tev1:0.8b` judge scores plausible answers 77–81 and does not check factual accuracy.
+
+---
+
+## 💡 Why Ollama (local or Cloud)?
+
+| Feature | Hosted LLM APIs | CarGPT (Ollama) |
+|---------|----------------|-----------------|
+| Cost | $0.05-0.20/query | **Free locally, pay-per-token on Ollama Cloud** |
+| Privacy | Cloud processing | **Local option (100% offline); cloud base sends prompts only to Ollama** |
+| Rate Limits | Limited | **Unlimited locally** |
+| Internet Required | Yes | **Only for `:cloud` models** |
+| Setup | API keys, billing | One command (`ollama signin` for cloud, `ollama pull` for local) |
 
 ---
 
@@ -409,7 +448,8 @@ ollama serve
 
 ### "Model ministral-3:3b not found"
 ```bash
-# Download the model
+# Only needed for the fully local setup (OLLAMA_MODEL=ministral-3:3b).
+# The default base model gpt-oss:120b-cloud needs `ollama signin` instead.
 ollama pull ministral-3:3b
 ```
 
@@ -431,8 +471,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Acknowledgments
 
-- **Ollama team** for making local LLMs accessible
-- **Mistral AI** for the Ministral model
+- **Ollama team** for making local and cloud LLMs accessible
+- **OpenAI** for the open-weight gpt-oss model
+- **Mistral AI** for the Ministral local fallback model
 - **Contributors** who make this project better
 
 ---

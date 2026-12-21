@@ -137,7 +137,7 @@ export const config: AppConfig = {
   port: Number(process.env.PORT) || 3000,
 ollama: {
     url: process.env.OLLAMA_URL || 'http://localhost:11434',
-    model: process.env.OLLAMA_MODEL || 'ministral-3:3b',
+    model: process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud',
     cloudEnabled: process.env.OLLAMA_CLOUD_ENABLED === 'true',
     cloudUrl: process.env.OLLAMA_CLOUD_URL,
     cloudApiKey: process.env.OLLAMA_CLOUD_API_KEY,
@@ -164,7 +164,7 @@ ollama: {
     cx: process.env.GOOGLE_CX
   },
 carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(process.env.CAROUSEL_IMAGES_LENGTH) : 1,
-  maxInterestingPropertiesCount: Number(process.env.MAX_INTERESTING_PROPERTIES_COUNT) || 2,
+  maxInterestingPropertiesCount: Number(process.env.MAX_INTERESTING_PROPERTIES_COUNT) || 10,
   vision: {
     modelConfidenceThreshold: Number(process.env.VISION_MODEL_CONFIDENCE_THRESHOLD) || 0.8,
     textConfidenceThreshold: Number(process.env.VISION_TEXT_CONFIDENCE_THRESHOLD) || 0.2
