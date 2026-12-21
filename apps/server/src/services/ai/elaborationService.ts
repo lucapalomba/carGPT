@@ -6,7 +6,8 @@ import { Car } from './types.js';
 import { getDateSystemMessage } from '../../utils/dateUtils.js';
 import { config } from '../../config/index.js';
 
-import { ElaborationSchema, toPercentageNumber } from '../../utils/schemas.js';
+import { ElaborationSchema, ElaborationPriceSchema, toPercentageNumber } from '../../utils/schemas.js';
+import { parsePriceMax } from '../../utils/priceBudget.js';
 
 /**
  * Identity fields of a suggested car: the elaboration model must never rename
@@ -35,6 +36,58 @@ export class ElaborationService implements IElaborationService {
     }
     merged.percentage = toPercentageNumber(carChoice.percentage ?? elaborationData.percentage);
     return merged as Car;
+  }
+
+  /**
+   * Cheap price-only re-ask when elaboration returned an unparseable price
+   * such as "No information" (issue #212, direction 3). The retry reuses the
+   * configured elaboration model and only replaces the price when the second
+   * answer parses to a numeric value.
+   */
+  private async ensureParseablePrice(
+    car: Car,
+    carChoice: any,
+    searchIntent: any,
+    jsonGuard: string,
+    trace: any
+  ): Promise<Car> {
+    if (typeof car.price !== 'string' || parsePriceMax(car.price) != null) {
+      return car;
+    }
+
+    try {
+      const country = searchIntent?.user_country ? ` in ${searchIntent.user_country}` : '';
+      const messages: OllamaMessage[] = [
+        { role: 'system', content: 'Today is: ' + getDateSystemMessage() },
+        {
+          role: 'system',
+          content: `You are a car market analyst. Estimate the current market price of the car${country}. Reply with a single numeric price or numeric range in the local currency, for example "18000 EUR" or "18000-22000 EUR". For mainstream models never answer "No information".`
+        },
+        {
+          role: 'user',
+          content: `Car: ${carChoice.make} ${carChoice.model} (${carChoice.year}${carChoice.configuration ? `, ${carChoice.configuration}` : ''}). What is its current market price?`
+        },
+        { role: 'system', content: jsonGuard }
+      ];
+
+      const retry = await this.ollamaService.callOllamaStructured(
+        messages,
+        ElaborationPriceSchema,
+        trace,
+        `elaborate_price_${carChoice.make}_${carChoice.model}`
+      );
+
+      const estimated = (retry as { price?: string } | null)?.price;
+      if (typeof estimated === 'string' && parsePriceMax(estimated) != null) {
+        return { ...car, price: estimated };
+      }
+    } catch (error: unknown) {
+      logger.error(`Price retry failed for ${carChoice.make} ${carChoice.model}`, {
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+
+    return car;
   }
 
   /**
@@ -74,7 +127,13 @@ export class ElaborationService implements IElaborationService {
               throw new Error('Invalid elaboration structure');
             }
 
-            const merged = this.mergeElaboration(carChoice, elaborationData);
+            const merged = await this.ensureParseablePrice(
+              this.mergeElaboration(carChoice, elaborationData),
+              carChoice,
+              searchIntent,
+              jsonGuard,
+              trace
+            );
             elaboratedCars.push(merged);
           } catch (error: unknown) {
             logger.error(`Elaboration failed for ${carChoice.make} ${carChoice.model}`, {
@@ -110,7 +169,13 @@ export class ElaborationService implements IElaborationService {
               throw new Error('Invalid elaboration structure');
             }
 
-            return this.mergeElaboration(carChoice, elaborationData);
+            return this.ensureParseablePrice(
+              this.mergeElaboration(carChoice, elaborationData),
+              carChoice,
+              searchIntent,
+              jsonGuard,
+              trace
+            );
           } catch (error: unknown) {
             logger.error(`Elaboration failed for ${carChoice.make} ${carChoice.model}`, {
               error: error instanceof Error ? error.message : String(error)

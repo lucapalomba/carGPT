@@ -73,6 +73,11 @@ export const ElaborationSchema = z.object({
   configuration: z.string().optional()
 });
 
+// Price-only follow-up for elaboration cars without a parseable price (#212)
+export const ElaborationPriceSchema = z.object({
+  price: z.string()
+});
+
 // Search intent schema (based on search_intent.md)
 export const SearchIntentSchema = z.object({
   user_country: z.string(),
