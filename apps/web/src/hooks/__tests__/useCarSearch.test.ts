@@ -20,8 +20,15 @@ vi.mock('../../components/ui/confirm-dialog.js', () => ({
   confirm: vi.fn(),
 }));
 
+vi.mock('../../repositories/ConversationRepository.js', () => ({
+  conversationRepository: {
+    findBySessionId: vi.fn().mockResolvedValue([]),
+  },
+}));
+
 import { carSearchService } from '../../services/CarSearchService.js';
 import { confirm } from '../../components/ui/confirm-dialog.js';
+import { conversationRepository } from '../../repositories/ConversationRepository.js';
 import { useCarSearch } from '../useCarSearch.js';
 import type { Car } from '../useCarSearch.js';
 
@@ -32,6 +39,36 @@ describe('useCarSearch', () => {
     vi.clearAllMocks();
     localStorage.clear();
     (carSearchService.updateConversationData as any).mockResolvedValue(undefined);
+    (conversationRepository.findBySessionId as any).mockResolvedValue([]);
+  });
+
+  it('rehydrates the last stored conversation for this session on mount (issue #255)', async () => {
+    (conversationRepository.findBySessionId as any).mockResolvedValue([
+      {
+        id: 'conv-1',
+        sessionId: 'stored-session',
+        currentCars: cars,
+        analysisHistory: ['saved analysis'],
+        messages: [],
+      },
+    ]);
+
+    const { result } = renderHook(() => useCarSearch());
+
+    await waitFor(() => expect(result.current.view).toBe('results'));
+    expect(result.current.currentCars).toEqual(cars);
+    expect(result.current.analysisHistory).toEqual(['saved analysis']);
+  });
+
+  it('does not restore anything when the stored conversation has no cars', async () => {
+    (conversationRepository.findBySessionId as any).mockResolvedValue([
+      { id: 'conv-1', sessionId: 'stored-session', currentCars: [], analysisHistory: [], messages: [] },
+    ]);
+
+    const { result } = renderHook(() => useCarSearch());
+
+    await waitFor(() => expect(conversationRepository.findBySessionId).toHaveBeenCalled());
+    expect(result.current.view).toBe('form');
   });
 
   it('sends the same persisted session id on search, refine and reset (issue #225)', async () => {

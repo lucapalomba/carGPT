@@ -3,6 +3,7 @@ import { toast } from 'react-hot-toast';
 import { carSearchService } from '../services/CarSearchService';
 import { confirm } from '../components/ui/confirm-dialog';
 import { getSessionId } from '../utils/sessionId';
+import { conversationRepository } from '../repositories/ConversationRepository';
 import type { Car, SearchResponse as SharedSearchResponse } from '../../../server/src/services/ai/types';
 
 // Legacy export for backward compatibility
@@ -132,6 +133,32 @@ const resetSearch = useCallback(async () => {
       console.error('Reset error:', error);
       toast.error('Failed to reset search');
     }
+  }, []);
+
+  // Rehydrate the last conversation stored for this browser session on mount (#255)
+  useEffect(() => {
+    let cancelled = false;
+
+    const restoreConversation = async () => {
+      try {
+        const conversations = await conversationRepository.findBySessionId(getSessionId());
+        const latest = conversations.find((conversation) => conversation.currentCars?.length);
+        if (!cancelled && latest?.currentCars?.length) {
+          setCurrentCars(latest.currentCars);
+          if (latest.analysisHistory?.length) {
+            setAnalysisHistory(latest.analysisHistory);
+          }
+          setView('results');
+        }
+      } catch (error) {
+        console.error('Failed to restore conversation:', error);
+      }
+    };
+
+    void restoreConversation();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Cleanup function to cancel pending requests on unmount
