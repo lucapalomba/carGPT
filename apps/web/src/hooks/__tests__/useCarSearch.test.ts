@@ -30,7 +30,37 @@ const cars: Car[] = [{ make: 'Tesla', model: '3', year: 2023 } as Car];
 describe('useCarSearch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     (carSearchService.updateConversationData as any).mockResolvedValue(undefined);
+  });
+
+  it('sends the same persisted session id on search, refine and reset (issue #225)', async () => {
+    (carSearchService.validateSearchRequirements as any).mockReturnValue(true);
+    (carSearchService.validateFeedback as any).mockReturnValue(true);
+    (carSearchService.findCars as any).mockResolvedValue({ cars, analysis: 'initial' });
+    (carSearchService.refineSearch as any).mockResolvedValue({ cars, analysis: 'refined' });
+    (carSearchService.resetConversation as any).mockResolvedValue(undefined);
+    (confirm as any).mockResolvedValue(true);
+
+    const { result } = renderHook(() => useCarSearch());
+
+    await act(async () => {
+      await result.current.handleSearch('I need a car');
+    });
+    await act(async () => {
+      await result.current.refineSearch('cheaper', []);
+    });
+    await act(async () => {
+      await result.current.resetSearch();
+    });
+
+    const searchSession = (carSearchService.findCars as any).mock.calls[0][1];
+    const refineSession = (carSearchService.refineSearch as any).mock.calls[0][2];
+    const resetSession = (carSearchService.resetConversation as any).mock.calls[0][0];
+    expect(searchSession).toBeTruthy();
+    expect(refineSession).toBe(searchSession);
+    expect(resetSession).toBe(searchSession);
+    expect(localStorage.getItem('cargpt_session_id')).toBe(searchSession);
   });
 
   it('starts on the form view with no cars', () => {

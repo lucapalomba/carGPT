@@ -24,6 +24,24 @@ describe('api utility', () => {
       value: { language: 'en-US' },
       configurable: true,
     });
+    localStorage.clear();
+  });
+
+  describe('session header', () => {
+    it('sends the same persistent X-Session-Id on every request (issue #225)', async () => {
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true, data: 'ok' }) });
+
+      await api.post('/api/find-cars', { requirements: 'a comfortable family car' });
+      await api.post('/api/refine-search', { feedback: 'cheaper' });
+      await api.post('/api/reset-conversation', {});
+
+      const ids = fetchMock.mock.calls.map(
+        ([, options]) => (options as { headers: Record<string, string> }).headers['X-Session-Id']
+      );
+      expect(ids[0]).toBeTruthy();
+      expect(new Set(ids).size).toBe(1);
+      expect((fetchMock.mock.calls[0][1] as { credentials: string }).credentials).toBe('include');
+    });
   });
 
   describe('post', () => {

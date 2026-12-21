@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { carSearchService } from '../services/CarSearchService';
 import { confirm } from '../components/ui/confirm-dialog';
+import { getSessionId } from '../utils/sessionId';
 import type { Car, SearchResponse as SharedSearchResponse } from '../../../server/src/services/ai/types';
 
 // Legacy export for backward compatibility
@@ -22,7 +23,7 @@ export const useCarSearch = () => {
 
   const handleSearch = useCallback(async (requirements: string) => {
     const requestId = `search-${Date.now()}`;
-    const sessionId = `session-${Date.now()}`; // Generate session ID
+    const sessionId = getSessionId(); // Reuse the persistent browser session id
     pendingRequestsRef.current.add(requestId);
     
     setIsSearching(true);
@@ -64,7 +65,7 @@ export const useCarSearch = () => {
 
   const refineSearch = useCallback(async (feedback: string, pinnedCars: Car[] = []) => {
     const requestId = `refine-${Date.now()}`;
-    const sessionId = `session-${Date.now()}`; // Generate session ID
+    const sessionId = getSessionId(); // Reuse the persistent browser session id
     pendingRequestsRef.current.add(requestId);
     
     setIsSearching(true);
@@ -119,7 +120,7 @@ const resetSearch = useCallback(async () => {
     if (!confirmed) return;
 
     try {
-      await carSearchService.resetConversation();
+      await carSearchService.resetConversation(getSessionId());
       
       // Reset all states
       setView('form');
