@@ -228,6 +228,89 @@ describe('ElaborationService', () => {
     });
   });
 
+  describe('elaborateCars - Price retry pass (issue #212)', () => {
+    const baseElaboration = {
+      type: 'Compact',
+      strengths: ['Reliable'],
+      weaknesses: ['Small trunk'],
+      reason: 'Fits the budget',
+      pinned: false,
+    };
+
+    it('re-asks for a numeric price when elaboration returns "No information"', async () => {
+      const mockCarChoices = [{ make: 'Toyota', model: 'Corolla', year: 2020 }];
+      mockOllamaService.callOllamaStructured.mockImplementation(
+        (_messages: any[], _schema: any, _trace: any, operationName: string) => {
+          if (operationName.startsWith('elaborate_price_')) {
+            return Promise.resolve({ price: '18000-22000 EUR' });
+          }
+          return Promise.resolve({ ...baseElaboration, price: 'No information' });
+        }
+      );
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(mockOllamaService.callOllamaStructured).toHaveBeenCalledTimes(2);
+      expect(mockOllamaService.callOllamaStructured).toHaveBeenNthCalledWith(
+        2,
+        expect.any(Array),
+        expect.anything(),
+        mockTrace,
+        'elaborate_price_Toyota_Corolla'
+      );
+      expect(result[0].price).toBe('18000-22000 EUR');
+    });
+
+    it('keeps a parseable price without a retry', async () => {
+      const mockCarChoices = [{ make: 'Toyota', model: 'Corolla', year: 2020 }];
+      mockOllamaService.callOllamaStructured.mockResolvedValue({ ...baseElaboration, price: '18.000 €' });
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(mockOllamaService.callOllamaStructured).toHaveBeenCalledTimes(1);
+      expect(result[0].price).toBe('18.000 €');
+    });
+
+    it('keeps the original price when the retry still cannot parse or throws', async () => {
+      const mockCarChoices = [{ make: 'Obscure', model: 'Classic', year: 1970 }];
+      mockOllamaService.callOllamaStructured.mockImplementation(
+        (_messages: any[], _schema: any, _trace: any, operationName: string) => {
+          if (operationName.startsWith('elaborate_price_')) {
+            return Promise.reject(new Error('retry failed'));
+          }
+          return Promise.resolve({ ...baseElaboration, price: 'No information' });
+        }
+      );
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+
+      expect(result[0].price).toBe('No information');
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Price retry failed for Obscure Classic'),
+        expect.any(Object)
+      );
+    });
+
+    it('applies the price retry in sequential mode too', async () => {
+      config.sequentialPromiseExecution = true;
+      const mockCarChoices = [{ make: 'Toyota', model: 'Corolla', year: 2020 }];
+      mockOllamaService.callOllamaStructured.mockImplementation(
+        (_messages: any[], _schema: any, _trace: any, operationName: string) => {
+          if (operationName.startsWith('elaborate_price_')) {
+            return Promise.resolve({ price: '15000 EUR' });
+          }
+          return Promise.resolve({ ...baseElaboration, price: 'No information' });
+        }
+      );
+
+      const result = await elaborationService.elaborateCars(mockCarChoices, mockSearchIntent, mockTrace);
+      config.sequentialPromiseExecution = false;
+
+      expect(result[0].price).toBe('15000 EUR');
+      expect(mockOllamaService.callOllamaStructured).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('elaborateCars - Sequential Execution', () => {
     beforeEach(() => {
       config.sequentialPromiseExecution = true; // Enable sequential execution
