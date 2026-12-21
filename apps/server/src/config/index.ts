@@ -49,18 +49,6 @@ interface RateLimitConfig {
     windowMs: number;
     max: number;
   };
-  compareCars: {
-    windowMs: number;
-    max: number;
-  };
-  askAboutCar: {
-    windowMs: number;
-    max: number;
-  };
-  getAlternatives: {
-    windowMs: number;
-    max: number;
-  };
   refineSearch: {
     windowMs: number;
     max: number;
@@ -183,18 +171,6 @@ carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(p
     findCars: {
       windowMs: Number(process.env.RATE_LIMIT_FIND_CARS_WINDOW_MS) || 15 * 60 * 1000,
       max: Number(process.env.RATE_LIMIT_FIND_CARS_MAX) || 10
-    },
-    compareCars: {
-      windowMs: Number(process.env.RATE_LIMIT_COMPARE_CARS_WINDOW_MS) || 15 * 60 * 1000,
-      max: Number(process.env.RATE_LIMIT_COMPARE_CARS_MAX) || 20
-    },
-    askAboutCar: {
-      windowMs: Number(process.env.RATE_LIMIT_ASK_ABOUT_CAR_WINDOW_MS) || 15 * 60 * 1000,
-      max: Number(process.env.RATE_LIMIT_ASK_ABOUT_CAR_MAX) || 30
-    },
-    getAlternatives: {
-      windowMs: Number(process.env.RATE_LIMIT_GET_ALTERNATIVES_WINDOW_MS) || 15 * 60 * 1000,
-      max: Number(process.env.RATE_LIMIT_GET_ALTERNATIVES_MAX) || 20
     },
     refineSearch: {
       windowMs: Number(process.env.RATE_LIMIT_REFINE_SEARCH_WINDOW_MS) || 15 * 60 * 1000,

@@ -97,24 +97,6 @@ export const findCarsLimiter = createRateLimiter(
   { error: 'Too many AI requests. Please wait before searching again.', retryAfter: '15 minutes', tip: 'Try refining your existing results instead of starting new searches.' }
 );
 
-export const compareCarsLimiter = createRateLimiter(
-  config.rateLimit.compareCars.windowMs,
-  config.rateLimit.compareCars.max,
-  { error: 'Too many compare requests. Please slow down.', retryAfter: '15 minutes' }
-);
-
-export const askAboutCarLimiter = createRateLimiter(
-  config.rateLimit.askAboutCar.windowMs,
-  config.rateLimit.askAboutCar.max,
-  { error: 'Too many questions. Please wait a moment.', retryAfter: '15 minutes' }
-);
-
-export const getAlternativesLimiter = createRateLimiter(
-  config.rateLimit.getAlternatives.windowMs,
-  config.rateLimit.getAlternatives.max,
-  { error: 'Too many alternative requests. Please slow down.', retryAfter: '15 minutes' }
-);
-
 export const refineSearchLimiter = createRateLimiter(
   config.rateLimit.refineSearch.windowMs,
   config.rateLimit.refineSearch.max,
