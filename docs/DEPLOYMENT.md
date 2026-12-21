@@ -77,7 +77,6 @@ npm install --production
 # Create environment file
 cat > .env << EOF
 PORT=3000
-SESSION_SECRET=$(openssl rand -base64 32)
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=ministral-3:3b
 NODE_ENV=production
@@ -228,7 +227,6 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - SESSION_SECRET=${SESSION_SECRET}
       - SEQUENTIAL_PROMISE_EXECUTION=false
       - SEQ_URL=http://seq:5341
   
@@ -420,7 +418,6 @@ Never commit `.env` file. Use environment variables:
 
 ```bash
 # In production
-export SESSION_SECRET=$(openssl rand -base64 32)
 export NODE_ENV=production
 ```
 

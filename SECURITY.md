@@ -71,20 +71,15 @@ When reporting, please include:
 ```bash
 # Use example environment
 cp apps/server/.env.example apps/server/.env
-
-# Default session secret is fine for development
 ```
 
 #### Production
 ```bash
-# Generate strong session secret
-SESSION_SECRET=$(openssl rand -base64 32)
-
-# Update .env
-echo "SESSION_SECRET=$SESSION_SECRET" >> .env
-
-# Use environment variables, not .env file
-export SESSION_SECRET="your-strong-secret-here"
+# Sessions are identified by the client-generated X-Session-Id header; there is
+# no server-side session secret to configure. Keep ALLOWED_ORIGINS restricted
+# to your frontend origin and use environment variables rather than a .env file.
+export ALLOWED_ORIGINS="https://your-domain.example"
+export NODE_ENV=production
 ```
 
 #### Network Security
