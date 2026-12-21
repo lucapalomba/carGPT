@@ -133,11 +133,11 @@ ollama: {
     options: process.env.OLLAMA_OPTIONS || '{"temperature": 0, "num_predict": 100000, "top_p": 1, "top_k": 5}',
     keepAlive: process.env.OLLAMA_KEEP_ALIVE || '30m',
     models: {
-      translation: process.env.OLLAMA_MODEL_TRANSLATION || 'ministral-3:3b',
-      suggestion: process.env.OLLAMA_MODEL_SUGGESTION || 'ministral-3:3b', 
-      intent: process.env.OLLAMA_MODEL_INTENT || 'ministral-3:3b',
-      elaboration: process.env.OLLAMA_MODEL_ELABORATION || 'ministral-3:3b',
-      vision: process.env.OLLAMA_MODEL_VISION || 'ministral-3:3b'
+      translation: process.env.OLLAMA_MODEL_TRANSLATION || process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud',
+      suggestion: process.env.OLLAMA_MODEL_SUGGESTION || process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud',
+      intent: process.env.OLLAMA_MODEL_INTENT || process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud',
+      elaboration: process.env.OLLAMA_MODEL_ELABORATION || process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud',
+      vision: process.env.OLLAMA_MODEL_VISION || process.env.OLLAMA_MODEL || 'gpt-oss:120b-cloud'
     },
     decisionModels: {
       vision: process.env.OLLAMA_MODEL_DECISION_VISION || 'clef-flash',
