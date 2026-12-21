@@ -100,19 +100,47 @@ describe('environment', () => {
 
 
   describe('getCorsConfig', () => {
-    it('should return permissive config in development', async () => {
+    const originalOrigins = process.env.ALLOWED_ORIGINS;
+
+    beforeEach(() => {
+      delete process.env.ALLOWED_ORIGINS;
+    });
+
+    afterEach(() => {
+      if (originalOrigins === undefined) {
+        delete process.env.ALLOWED_ORIGINS;
+      } else {
+        process.env.ALLOWED_ORIGINS = originalOrigins;
+      }
+    });
+
+    it('should return the explicit local dev origins in development (issue #239)', async () => {
       const { config } = await import('../index.js');
       config.isProduction = false;
-      
+
       const result = getCorsConfig();
-      expect(result.origin).toBe(true);
+      expect(result.origin).toEqual([
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://localhost:3000'
+      ]);
+      expect(result.credentials).toBe(true);
+    });
+
+    it('should honour ALLOWED_ORIGINS in development too', async () => {
+      const { config } = await import('../index.js');
+      config.isProduction = false;
+      process.env.ALLOWED_ORIGINS = 'https://app.example.com, https://admin.example.com';
+
+      const result = getCorsConfig();
+      expect(result.origin).toEqual(['https://app.example.com', 'https://admin.example.com']);
     });
 
     it('should return secure config in production', async () => {
       const { config } = await import('../index.js');
       config.isProduction = true;
       process.env.ALLOWED_ORIGINS = 'https://example.com';
-      
+
       const result = getCorsConfig();
       expect(result.origin).toEqual(['https://example.com']);
     });
@@ -120,13 +148,9 @@ describe('environment', () => {
     it('should use fallback origin in production when ALLOWED_ORIGINS is missing', async () => {
       const { config } = await import('../index.js');
       config.isProduction = true;
-      const originalOrigins = process.env.ALLOWED_ORIGINS;
-      delete process.env.ALLOWED_ORIGINS;
-      
+
       const result = getCorsConfig();
       expect(result.origin).toEqual(['http://localhost:3000']);
-      
-      process.env.ALLOWED_ORIGINS = originalOrigins;
     });
   });
 });

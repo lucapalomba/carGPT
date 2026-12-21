@@ -39,17 +39,29 @@ export const configureLogging = () => {
 
 /**
  * CORS configuration based on environment
+ * `ALLOWED_ORIGINS` (comma-separated) overrides the defaults in every mode;
+ * development falls back to the local Vite dev server origins.
  */
+const DEFAULT_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3000'
+];
+
 export const getCorsConfig = () => {
-  if (config.isProduction) {
-    return {
-      origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
-      credentials: true
-    };
-  }
-  
+  const configuredOrigins = process.env.ALLOWED_ORIGINS
+    ?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  const origin = configuredOrigins?.length
+    ? configuredOrigins
+    : config.isProduction
+      ? ['http://localhost:3000']
+      : DEFAULT_DEV_ORIGINS;
+
   return {
-    origin: true,
+    origin,
     credentials: true
   };
 };
