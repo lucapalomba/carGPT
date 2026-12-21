@@ -44,36 +44,6 @@ describe('OllamaService extra coverage', () => {
     vi.unstubAllGlobals();
   });
 
-  describe('convenience wrappers', () => {
-    it('analyzeIntent delegates to callOllamaStructured with a model override', async () => {
-      const service = buildService();
-      const spy = vi.spyOn(service, 'callOllamaStructured').mockResolvedValue({ ok: true });
-
-      await service.analyzeIntent('find a car', undefined, 'custom-model');
-
-      expect(spy).toHaveBeenCalledWith(
-        [{ role: 'user', content: 'Analyze the user intent: find a car' }],
-        expect.anything(),
-        undefined,
-        'intent_analysis',
-        'custom-model'
-      );
-    });
-
-    it('generateSuggestions, elaborateContent and evaluateDecision forward their inputs', async () => {
-      const service = buildService();
-      const spy = vi.spyOn(service, 'callOllamaStructured').mockResolvedValue({ ok: true });
-
-      await service.generateSuggestions('ctx');
-      await service.elaborateContent('summary', 'ctx');
-      await service.evaluateDecision({ a: 1 }, { c: 2 });
-
-      expect(spy).toHaveBeenNthCalledWith(1, expect.any(Array), expect.anything(), undefined, 'suggestion_generation', undefined);
-      expect(spy).toHaveBeenNthCalledWith(2, expect.any(Array), expect.anything(), undefined, 'content_elaboration', undefined);
-      expect(spy).toHaveBeenNthCalledWith(3, expect.any(Array), expect.anything(), undefined, 'decision_evaluation', undefined);
-    });
-  });
-
   describe('cloud configuration', () => {
     it('returns true when cloud is disabled', async () => {
       const service = buildService();
@@ -224,6 +194,35 @@ describe('OllamaService extra coverage', () => {
 
       const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
       expect(body.model).toBe('vision-model');
+    });
+
+    it('routes each pipeline operation to its configured per-operation model (issue #237)', async () => {
+      const service = buildService();
+      config.ollama.model = 'default-model';
+      config.ollama.models.translation = 'translation-model';
+      config.ollama.models.suggestion = 'suggestion-model';
+      config.ollama.models.intent = 'intent-model';
+      config.ollama.models.elaboration = 'elaboration-model';
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: { content: '{"test": true}' } }),
+      } as any);
+
+      const cases: Array<[string, string]> = [
+        ['translate_car_Fiat_Panda', 'translation-model'],
+        ['translate_analysis', 'translation-model'],
+        ['car_suggestions', 'suggestion-model'],
+        ['search_intent', 'intent-model'],
+        ['elaborate_Fiat_Panda', 'elaboration-model'],
+        ['unknown_op', 'default-model'],
+      ];
+
+      for (const [operationName, expectedModel] of cases) {
+        vi.mocked(fetch).mockClear();
+        await service.callOllamaStructured([{ role: 'user', content: 'hi' }], TestSchema, undefined, operationName);
+        const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+        expect(body.model).toBe(expectedModel);
+      }
     });
 
     it.each([

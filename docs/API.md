@@ -387,15 +387,17 @@ Currently not required. For production deployments with sensitive data, consider
 
 ## CORS
 
-CORS is enabled for all origins in development. For production:
+CORS allows only explicitly listed origins (`ALLOWED_ORIGINS`, comma-separated, with credentials). In development the defaults are the local Vite dev server (`http://localhost:5173`, `http://127.0.0.1:5173`) and `http://localhost:3000`; in production set `ALLOWED_ORIGINS`:
 
 ```javascript
 // Recommended production CORS config
 app.use(cors({
-  origin: 'https://yourdomain.com',
+  origin: process.env.ALLOWED_ORIGINS.split(','),
   credentials: true
 }));
 ```
+
+Security headers (`helmet`), CORS and the 100kb JSON body limit are applied by the server.
 
 ---
 

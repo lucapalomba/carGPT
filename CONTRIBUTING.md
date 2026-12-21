@@ -46,8 +46,7 @@ Enhancement suggestions are welcome! Please provide:
 
 All new features and bug fixes should include tests. We maintain a comprehensive test suite:
 
-- **Unit Tests**: For individual functions and services. Run with `npm run test:unit`.
-- **Integration Tests**: For API endpoints. Run with `npm run test:int`.
+- **Unit & API Tests**: For individual functions, services and API endpoints (Supertest). Run with `npm run test:unit`.
 - **E2E Tests**: For user flows. Run with `npm run test:e2e`.
 - **Coverage**: Enforced by Vitest — **server**: 93% lines / 90% functions / 84% branches / 93% statements; **web**: 93% / 93% / 84% / 93%. Run `npm run test:coverage` to check; CI fails if these floors regress (the pre-push hook runs lint and unit tests only).
 

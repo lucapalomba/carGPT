@@ -1,15 +1,16 @@
 import { config } from '../config/index.js';
+import logger from '../utils/logger.js';
 
 /**
  * Development-specific setup
  */
 export const setupDevelopmentFeatures = () => {
   if (!config.isProduction) {
-    console.info(`
-   - Swagger docs available at /api-docs
-   - Debug logging enabled
-   - Hot reload active
-    `);
+    logger.info('Development features enabled', {
+      swaggerDocs: '/api-docs',
+      debugLogging: true,
+      hotReload: true
+    });
   }
 };
 
@@ -18,12 +19,11 @@ export const setupDevelopmentFeatures = () => {
  */
 export const setupProductionFeatures = () => {
   if (config.isProduction) {
-    console.info(`
-🏭 Production mode detected:
-   - Optimizations enabled
-   - Debug features disabled
-   - Security features active
-    `);
+    logger.info('Production mode detected', {
+      optimizationsEnabled: true,
+      debugFeaturesDisabled: true,
+      securityFeaturesActive: true
+    });
   }
 };
 
@@ -39,17 +39,29 @@ export const configureLogging = () => {
 
 /**
  * CORS configuration based on environment
+ * `ALLOWED_ORIGINS` (comma-separated) overrides the defaults in every mode;
+ * development falls back to the local Vite dev server origins.
  */
+const DEFAULT_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3000'
+];
+
 export const getCorsConfig = () => {
-  if (config.isProduction) {
-    return {
-      origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
-      credentials: true
-    };
-  }
-  
+  const configuredOrigins = process.env.ALLOWED_ORIGINS
+    ?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  const origin = configuredOrigins?.length
+    ? configuredOrigins
+    : config.isProduction
+      ? ['http://localhost:3000']
+      : DEFAULT_DEV_ORIGINS;
+
   return {
-    origin: true,
+    origin,
     credentials: true
   };
 };

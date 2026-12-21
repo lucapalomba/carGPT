@@ -50,11 +50,6 @@ export interface IOllamaService {
     questions: Record<string, DecisionQuestion>,
     options?: DecisionCallOptions
   ): Promise<SystemOneResponse>;
-  // Structured output methods
-  analyzeIntent(query: string, trace?: any, modelOverride?: string): Promise<any>;
-  generateSuggestions(context: string, trace?: any, modelOverride?: string): Promise<any>;
-  elaborateContent(summary: string, context: string, trace?: any, modelOverride?: string): Promise<any>;
-  evaluateDecision(options: any, criteria: any, trace?: any, modelOverride?: string): Promise<any>;
 }
 
 export interface IIntentService {

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import logger from './logger.js';
 
 
 /**
@@ -29,7 +30,9 @@ export class StructuredOutputValidator {
       // Remove circular references and problematic properties
       return this.cleanSchema(jsonSchema);
     } catch (error) {
-      console.error('Schema conversion error:', error);
+      logger.error('Schema conversion error', {
+        error: error instanceof Error ? error.message : String(error)
+      });
       throw new Error(`Failed to convert schema: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error });
     }
   }
@@ -61,18 +64,3 @@ export class StructuredOutputValidator {
   }
 
 }
-
-/**
- * Common schema descriptions for prompts
- */
-
-
-/**
- * Default validation options
- */
-export const DEFAULT_VALIDATION_OPTIONS = {
-  enableStrictMode: false,
-  logValidationErrors: true,
-  maxRetries: 3,
-  fallbackToText: true
-};

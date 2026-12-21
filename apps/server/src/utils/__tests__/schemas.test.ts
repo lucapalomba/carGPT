@@ -6,7 +6,6 @@ import {
   VerifyCarSchema, 
   AnalysisTranslationSchema,
   JudgeVerdictSchema,
-  OllamaStructuredOutputSchema,
   toPercentageNumber
 } from '../schemas.js';
 
@@ -314,87 +313,6 @@ describe('Schemas', () => {
   });
 
 
-
-  describe('OllamaStructuredOutputSchema', () => {
-    it('should accept valid car suggestions', () => {
-      const carSuggestions = {
-        analysis: 'Sample analysis',
-        choices: [],
-        pinned_cars: []
-      };
-
-      const result = OllamaStructuredOutputSchema.safeParse(carSuggestions);
-      expect(result.success).toBe(true);
-    });
-
-    it('should accept valid elaboration', () => {
-      const elaboration = {
-        price: '$25,000',
-        price_when_new: '$30,000',
-        type: 'Sedan',
-        market_availability: 'Good',
-        vehicle_properties: {},
-        strengths: [],
-        weaknesses: [],
-        reason: 'Good choice',
-        pinned: false
-      };
-
-      const result = OllamaStructuredOutputSchema.safeParse(elaboration);
-      expect(result.success).toBe(true);
-    });
-
-    it('should accept valid judge verdict', () => {
-      const verdict = {
-        verdict: 'Good',
-        vote: 85
-      };
-
-      const result = OllamaStructuredOutputSchema.safeParse(verdict);
-      expect(result.success).toBe(true);
-    });
-
-    it('should accept valid search intent', () => {
-      const searchIntent = {
-        user_country: 'US',
-        primary_focus: 'Safety',
-        constraints: {}
-      };
-
-      const result = OllamaStructuredOutputSchema.safeParse(searchIntent);
-      expect(result.success).toBe(true);
-    });
-
-    it('should accept valid car verification', () => {
-      const verifyCar = {
-        modelConfidence: 0.8,
-        textConfidence: 0.9
-      };
-
-      const result = OllamaStructuredOutputSchema.safeParse(verifyCar);
-      expect(result.success).toBe(true);
-    });
-
-    it('should accept valid analysis translation', () => {
-      const translation = {
-        analysis: 'Translated text'
-      };
-
-      const result = OllamaStructuredOutputSchema.safeParse(translation);
-      expect(result.success).toBe(true);
-    });
-
-
-
-    it('should reject completely invalid data', () => {
-      // Zod union schemas with any accept many valid types, so undefined actually passes
-      // Let's test with null instead which should fail
-      const invalidData = null;
-
-      const result = OllamaStructuredOutputSchema.safeParse(invalidData);
-      expect(result.success).toBe(false);
-    });
-  });
 
   describe('toPercentageNumber (issue #231)', () => {
     it('accepts numbers, numeric strings and percentage strings', () => {

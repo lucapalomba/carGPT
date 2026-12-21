@@ -1,8 +1,16 @@
+import dotenv from 'dotenv';
 import winston from 'winston';
 import { SeqTransport } from '@datalust/winston-seq';
-import { config } from '../config/index.js';
+
+dotenv.config();
 
 const { combine, timestamp, printf, colorize, errors, json } = winston.format;
+
+// Read the environment directly (instead of importing config) so that modules
+// loaded during config initialization, such as config/index.ts itself, can
+// import the logger without a circular dependency.
+const mode = process.env.APP_ENV || process.env.NODE_ENV || 'development';
+const isProduction = mode === 'production';
 
 // Custom format for console
 const consoleFormat = printf(({ level, message, timestamp, stack, ...meta }) => {
@@ -25,7 +33,7 @@ const consoleFormat = printf(({ level, message, timestamp, stack, ...meta }) => 
 
 // Create logger instance
 const logger = winston.createLogger({
-  level: process.env.LOG_LEVEL || (config.isProduction ? 'info' : 'debug'),
+  level: process.env.LOG_LEVEL || (isProduction ? 'info' : 'debug'),
   format: combine(
     timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
     errors({ stack: true }),
@@ -33,14 +41,16 @@ const logger = winston.createLogger({
   ),
   defaultMeta: {
     service: 'cargpt-api',
-    environment: config.mode
+    environment: mode
   },
   transports: [
     // Seq transport for centralized logging
     new SeqTransport({
       serverUrl: process.env.SEQ_URL || 'http://localhost:5341',
       apiKey: process.env.SEQ_API_KEY,
-      onError: (e) => console.error('Seq transport error:', e),
+      // Write straight to stderr: logging from inside the transport's error
+      // handler would loop back into the same failing transport.
+      onError: (e) => process.stderr.write(`Seq transport error: ${e instanceof Error ? e.stack ?? e.message : String(e)}\n`),
       handleExceptions: true,
       handleRejections: true
     })
@@ -50,7 +60,7 @@ const logger = winston.createLogger({
 });
 
 // Console output in development
-if (!config.isProduction) {
+if (!isProduction) {
   logger.add(new winston.transports.Console({
     format: combine(
       colorize(),

@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { readFileSync } from 'fs';
+import logger from '../utils/logger.js';
 
 dotenv.config();
 
@@ -45,18 +46,6 @@ interface RateLimitConfig {
     max: number;
   };
   findCars: {
-    windowMs: number;
-    max: number;
-  };
-  compareCars: {
-    windowMs: number;
-    max: number;
-  };
-  askAboutCar: {
-    windowMs: number;
-    max: number;
-  };
-  getAlternatives: {
     windowMs: number;
     max: number;
   };
@@ -183,18 +172,6 @@ carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(p
       windowMs: Number(process.env.RATE_LIMIT_FIND_CARS_WINDOW_MS) || 15 * 60 * 1000,
       max: Number(process.env.RATE_LIMIT_FIND_CARS_MAX) || 10
     },
-    compareCars: {
-      windowMs: Number(process.env.RATE_LIMIT_COMPARE_CARS_WINDOW_MS) || 15 * 60 * 1000,
-      max: Number(process.env.RATE_LIMIT_COMPARE_CARS_MAX) || 20
-    },
-    askAboutCar: {
-      windowMs: Number(process.env.RATE_LIMIT_ASK_ABOUT_CAR_WINDOW_MS) || 15 * 60 * 1000,
-      max: Number(process.env.RATE_LIMIT_ASK_ABOUT_CAR_MAX) || 30
-    },
-    getAlternatives: {
-      windowMs: Number(process.env.RATE_LIMIT_GET_ALTERNATIVES_WINDOW_MS) || 15 * 60 * 1000,
-      max: Number(process.env.RATE_LIMIT_GET_ALTERNATIVES_MAX) || 20
-    },
     refineSearch: {
       windowMs: Number(process.env.RATE_LIMIT_REFINE_SEARCH_WINDOW_MS) || 15 * 60 * 1000,
       max: Number(process.env.RATE_LIMIT_REFINE_SEARCH_MAX) || 15
@@ -260,7 +237,9 @@ export const loadSwaggerDocument = () => {
   try {
     return JSON.parse(readFileSync('./swagger.json', 'utf8'));
   } catch (error) {
-    console.warn('Failed to load swagger document:', error);
+    logger.warn('Failed to load swagger document', {
+      error: error instanceof Error ? error.message : String(error)
+    });
     return {};
   }
 };

@@ -1,6 +1,7 @@
 import express from 'express';
 
 import cors from 'cors';
+import helmet from 'helmet';
 
 import { config, validateConfig } from './src/config/index.js';
 // Services will be injected via DI container
@@ -48,11 +49,12 @@ setupProductionFeatures();
 // Apply middleware with environment-specific configuration
 // Core middleware stack
 app.use([
+  helmet(),
   requestIdMiddleware,
   responseTimeMiddleware,
   requestLogger,
   cors(getCorsConfig()),
-  express.json()
+  express.json({ limit: '100kb' })
 ]);
 
 // Setup environment-specific features

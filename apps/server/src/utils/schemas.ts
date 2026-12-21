@@ -166,17 +166,6 @@ export type SystemOneAnswer = z.infer<typeof SystemOneAnswerSchema>;
 export type SystemOneResponse = z.infer<typeof SystemOneResponseSchema>;
 
 
-// Union of all possible structured outputs
-export const OllamaStructuredOutputSchema = z.union([
-  CarSuggestionsSchema,
-  ElaborationSchema,
-  JudgeVerdictSchema,
-  SearchIntentSchema,
-  VerifyCarSchema,
-  AnalysisTranslationSchema,
-  // CarTranslationSchema is removed
-]);
-
 // Type exports
 export type CarSuggestions = z.infer<typeof CarSuggestionsSchema>;
 export type Elaboration = z.infer<typeof ElaborationSchema>;
@@ -185,7 +174,6 @@ export type SearchIntent = z.infer<typeof SearchIntentSchema>;
 export type VerifyCar = z.infer<typeof VerifyCarSchema>;
 export type AnalysisTranslation = z.infer<typeof AnalysisTranslationSchema>;
 // export type CarTranslation = z.infer<typeof CarTranslationSchema>; // Removed
-export type OllamaStructuredOutput = z.infer<typeof OllamaStructuredOutputSchema>;
 
 // Car schema based on apps/server/src/services/ai/types.ts Car interface
 export const CarSchema = z.object({
@@ -227,20 +215,7 @@ export const TranslationServiceInputSchema = z.object({
   cars: z.array(CarSchema),
 });
 
-// Configuration schema
-export const ConfigSchema = z.object({
-  port: z.number(),
-  aiProvider: z.string(),
-  mode: z.string(),
-  isProduction: z.boolean(),
-  aiRetryCount: z.number().min(0).max(10),
-  sequentialPromiseExecution: z.boolean(),
-  carouselImageLength: z.number().min(1).max(10),
-  maxInterestingPropertiesCount: z.number().min(1).max(10),
-});
-
 // New Type exports for the new schemas
 export type Car = z.infer<typeof CarSchema>;
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
 export type TranslationServiceInput = z.infer<typeof TranslationServiceInputSchema>;
-export type Config = z.infer<typeof ConfigSchema>;

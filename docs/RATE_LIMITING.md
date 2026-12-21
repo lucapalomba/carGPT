@@ -14,9 +14,6 @@ Rate limiting protects the API from abuse, prevents DDoS attacks, and ensures fa
 |----------|-------|--------|-------------|
 | `/api/find-cars` | 10 | 15 min | Expensive AI operation |
 | `/api/refine-search` | 15 | 15 min | Expensive AI operation |
-| `/api/compare-cars` | 20 | 15 min | Moderate AI operation (planned) |
-| `/api/get-alternatives` | 20 | 15 min | Moderate AI operation (planned) |
-| `/api/ask-about-car` | 30 | 15 min | Light AI operation (planned) |
 | `/api/reset-conversation` | 50 | 15 min | Conversation management |
 | `/api/health` | 100 | 1 min | Health checks |
 | Global | 100 | 15 min | Overall API protection |
@@ -97,12 +94,6 @@ Rate limits are configured via environment variables:
 | `RATE_LIMIT_FIND_CARS_MAX` | 10 | find-cars max requests |
 | `RATE_LIMIT_REFINE_SEARCH_WINDOW_MS` | 900000 | refine-search window (ms) |
 | `RATE_LIMIT_REFINE_SEARCH_MAX` | 15 | refine-search max requests |
-| `RATE_LIMIT_COMPARE_CARS_WINDOW_MS` | 900000 | compare-cars window (ms) |
-| `RATE_LIMIT_COMPARE_CARS_MAX` | 20 | compare-cars max requests |
-| `RATE_LIMIT_GET_ALTERNATIVES_WINDOW_MS` | 900000 | get-alternatives window (ms) |
-| `RATE_LIMIT_GET_ALTERNATIVES_MAX` | 20 | get-alternatives max requests |
-| `RATE_LIMIT_ASK_ABOUT_CAR_WINDOW_MS` | 900000 | ask-about-car window (ms) |
-| `RATE_LIMIT_ASK_ABOUT_CAR_MAX` | 30 | ask-about-car max requests |
 | `RATE_LIMIT_CONVERSATION_WINDOW_MS` | 900000 | conversation window (ms) |
 | `RATE_LIMIT_CONVERSATION_MAX` | 50 | conversation max requests |
 | `RATE_LIMIT_HEALTH_WINDOW_MS` | 60000 | health window (ms) |
