@@ -6,8 +6,10 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Ensure env vars are loaded (though they should be already)
-dotenv.config({ path: path.join(__dirname, '../../../.env') });
+// Load apps/server/.env even if this module is evaluated before config/index.ts
+// (import order depends on the entry point); otherwise Langfuse is constructed
+// without keys and silently drops all traces.
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 export const langfuse = new Langfuse({
   publicKey: process.env.LANGFUSE_PUBLIC_KEY,
