@@ -120,7 +120,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 ```
 
 **Validation**:
-- `requirements` must be at least 10 characters
+- `requirements` must be 10–1000 characters after trimming; unknown body fields are ignored
 
 ---
 
