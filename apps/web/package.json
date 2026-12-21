@@ -33,6 +33,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@cargpt/shared": "*",
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
     "@vitejs/plugin-react": "^6.3.1",
