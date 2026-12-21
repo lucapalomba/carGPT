@@ -4,7 +4,7 @@ import { carSearchService } from '../services/CarSearchService';
 import { confirm } from '../components/ui/confirm-dialog';
 import { getSessionId } from '../utils/sessionId';
 import { conversationRepository } from '../repositories/ConversationRepository';
-import type { Car, SearchResponse as SharedSearchResponse } from '../../../server/src/services/ai/types';
+import type { Car, SearchResponse as SharedSearchResponse } from '@cargpt/shared';
 
 // Legacy export for backward compatibility
 export type { Car };
