@@ -110,6 +110,25 @@ describe('serverSetup', () => {
       expect(app.use).toHaveBeenCalledWith('/api-docs', expect.any(Function), expect.anything(), expect.anything());
     });
 
+    it('relaxes the CSP for the Swagger UI route so its inline script can run', () => {
+      (configModule.config as any).isProduction = false;
+
+      setupDevelopmentEnvironment(app);
+
+      const apiDocsCall = (app.use as any).mock.calls.find((call: unknown[]) => call[0] === '/api-docs');
+      const middleware = apiDocsCall[1] as (req: any, res: any, next: () => void) => void;
+      const res = { setHeader: vi.fn() };
+      const next = vi.fn();
+
+      middleware({ originalUrl: '/api-docs/' }, res, next);
+
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Security-Policy',
+        expect.stringContaining("script-src 'self' 'unsafe-inline'")
+      );
+      expect(next).toHaveBeenCalled();
+    });
+
     it('should not set up swagger-ui in production mode', () => {
       (configModule.config as any).isProduction = true;
       

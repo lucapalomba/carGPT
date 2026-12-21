@@ -18,6 +18,12 @@ export const setupDevelopmentEnvironment = (app: express.Application) => {
     
     app.use('/api-docs', 
       (req: express.Request, res: express.Response, next: express.NextFunction) => {
+        // Swagger UI injects an inline bootstrap script and inline styles; relax
+        // the default helmet CSP for the docs route only so it stays usable.
+        res.setHeader(
+          'Content-Security-Policy',
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data:; font-src 'self' https: data:; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
+        );
         logger.debug(`Accessing Swagger UI at ${req.originalUrl}`);
         next();
       },
