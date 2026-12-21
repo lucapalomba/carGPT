@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AIService } from '../aiService.js';
+import { config } from '../../config/index.js';
 import logger from '../../utils/logger.js';
 
 // Mock langfuse
@@ -77,12 +78,109 @@ describe('AIService', () => {
       expect(mockTrace.update).toHaveBeenCalledWith(expect.objectContaining({
         metadata: expect.objectContaining({
           judgeVerdict: 'Perfect',
-          judgeScore: 100
+          judgeScore: 100,
+          judgeAttempts: 1
         }),
         tags: ['JUDGE_PASSED']
       }));
 
       expect(result.cars).toHaveLength(1);
+      expect(result.judge).toEqual({ verdict: 'Perfect', vote: 100, attempts: 1 });
+    });
+
+    it('re-evaluates the whole workflow with the judge improvement notes (issue #106)', async () => {
+      const mockIntent = { intent: 'search' };
+      const mockSuggestions = { choices: [{ make: 'Toyota', model: 'Corolla', year: 2020 }], analysis: 'Original analysis' };
+      const mockElaborated = [{ make: 'Toyota', model: 'Corolla', year: 2020, price: '100' }];
+      const mockTranslated = { cars: mockElaborated, analysis: 'Translated analysis' };
+      const mockEnriched = [{ make: 'Toyota', model: 'Corolla', year: 2020, price: '100', images: [] }];
+      const mockTrace = { update: vi.fn(), id: 'trace-123' };
+      vi.mocked(langfuse.trace).mockReturnValue(mockTrace as any);
+
+      vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue(mockIntent);
+      vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue(mockSuggestions);
+      vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(mockElaborated);
+      vi.mocked(mockTranslationService.translateResults).mockResolvedValue(mockTranslated as any);
+      vi.mocked(mockEnrichmentService.enrichCarsWithImages).mockResolvedValue(mockEnriched as any);
+      vi.mocked(mockJudgeService.evaluateResponse)
+        .mockResolvedValueOnce({
+          verdict: 'FAIL: requirements not satisfied (score 30/100)',
+          vote: 30,
+          completeness: 55,
+          passed: false,
+          problems: ['requirements not satisfied'],
+          improvementNotes: ['Pick cars that match the family budget.'],
+          reevaluateRequested: true
+        })
+        .mockResolvedValueOnce({
+          verdict: 'PASS (score 85/100)',
+          vote: 85,
+          completeness: 100,
+          passed: true,
+          problems: [],
+          improvementNotes: [],
+          reevaluateRequested: false
+        });
+
+      const result = await aiService.findCarsWithImages('I need a reliable car', 'en', 'session-123');
+
+      expect(mockJudgeService.evaluateResponse).toHaveBeenCalledTimes(2);
+      expect(mockIntentService.determineSearchIntent).toHaveBeenCalledTimes(2);
+      const secondIntentInput = vi.mocked(mockIntentService.determineSearchIntent).mock.calls[1][0];
+      expect(secondIntentInput).toContain('I need a reliable car');
+      expect(secondIntentInput).toContain('JUDGE FEEDBACK FROM PREVIOUS ATTEMPT');
+      expect(secondIntentInput).toContain('- Pick cars that match the family budget.');
+      expect(vi.mocked(mockSuggestionService.getCarSuggestions).mock.calls[1][1]).toBe(secondIntentInput);
+      expect(result.judge).toMatchObject({ vote: 85, passed: true, attempts: 2 });
+      expect(mockTrace.update).toHaveBeenCalledWith(expect.objectContaining({
+        metadata: expect.objectContaining({
+          judgeScore: 85,
+          judgeCompleteness: 100,
+          judgePassed: true,
+          judgeAttempts: 2
+        }),
+        tags: ['JUDGE_PASSED']
+      }));
+    });
+
+    it('keeps the best-scoring attempt when re-evaluation does not improve (issue #106)', async () => {
+      const mockElaborated = [{ make: 'Toyota', model: 'Corolla', year: 2020, price: '100' }];
+      vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue({ intent: 'search' });
+      vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [{ make: 'Toyota', model: 'Corolla', year: 2020 }], analysis: 'a' });
+      vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(mockElaborated);
+      vi.mocked(mockTranslationService.translateResults).mockResolvedValue({ cars: mockElaborated, analysis: 'a' } as any);
+      vi.mocked(mockEnrichmentService.enrichCarsWithImages).mockImplementation(async (cars: any) => cars);
+      vi.mocked(mockJudgeService.evaluateResponse)
+        .mockResolvedValueOnce({ verdict: 'FAIL (score 50/100)', vote: 50, passed: false, reevaluateRequested: true, improvementNotes: ['Try again'] })
+        .mockResolvedValueOnce({ verdict: 'FAIL (score 30/100)', vote: 30, passed: false, reevaluateRequested: true, improvementNotes: ['Try again'] });
+
+      const result = await aiService.findCarsWithImages('req', 'en', 'sess');
+
+      expect(mockJudgeService.evaluateResponse).toHaveBeenCalledTimes(2);
+      expect(result.judge).toMatchObject({ vote: 50, attempts: 2 });
+    });
+
+    it('does not re-evaluate when JUDGE_MAX_REEVALUATIONS is 0 (issue #106)', async () => {
+      const previous = config.judge.maxReevaluations;
+      config.judge.maxReevaluations = 0;
+      try {
+        const mockElaborated = [{ make: 'Toyota', model: 'Corolla', year: 2020, price: '100' }];
+        vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue({ intent: 'search' });
+        vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [{ make: 'Toyota', model: 'Corolla', year: 2020 }], analysis: 'a' });
+        vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(mockElaborated);
+        vi.mocked(mockTranslationService.translateResults).mockResolvedValue({ cars: mockElaborated, analysis: 'a' } as any);
+        vi.mocked(mockEnrichmentService.enrichCarsWithImages).mockImplementation(async (cars: any) => cars);
+        vi.mocked(mockJudgeService.evaluateResponse).mockResolvedValue({
+          verdict: 'FAIL (score 20/100)', vote: 20, passed: false, reevaluateRequested: true, improvementNotes: ['Try again']
+        });
+
+        await aiService.findCarsWithImages('req', 'en', 'sess');
+
+        expect(mockIntentService.determineSearchIntent).toHaveBeenCalledTimes(1);
+        expect(mockJudgeService.evaluateResponse).toHaveBeenCalledTimes(1);
+      } finally {
+        config.judge.maxReevaluations = previous;
+      }
     });
 
     it('should propagate errors', async () => {
@@ -179,6 +277,27 @@ describe('AIService', () => {
     it('should propagate errors in refinement', async () => {
       vi.mocked(mockIntentService.determineSearchIntent).mockRejectedValue(new Error('Refine error'));
       await expect(aiService.refineCarsWithImages('feedback', 'en', 'sess', 'ctx')).rejects.toThrow('Refine error');
+    });
+
+    it('re-evaluates refinement with the judge improvement notes (issue #106)', async () => {
+      const mockElaborated = [{ make: 'Toyota', model: 'Corolla', year: 2020, price: '100' }];
+      vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue({ intent: 'refine' });
+      vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [{ make: 'Toyota', model: 'Corolla', year: 2020 }], analysis: 'a' });
+      vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(mockElaborated);
+      vi.mocked(mockTranslationService.translateResults).mockResolvedValue({ cars: mockElaborated, analysis: 'a' } as any);
+      vi.mocked(mockEnrichmentService.enrichCarsWithImages).mockImplementation(async (cars: any) => cars);
+      vi.mocked(mockJudgeService.evaluateResponse)
+        .mockResolvedValueOnce({ verdict: 'FAIL (score 40/100)', vote: 40, passed: false, reevaluateRequested: true, improvementNotes: ['Stay within the smaller budget.'] })
+        .mockResolvedValueOnce({ verdict: 'PASS (score 80/100)', vote: 80, passed: true, reevaluateRequested: false, improvementNotes: [] });
+
+      const result = await aiService.refineCarsWithImages('cheaper', 'en', 'sess', 'ctx');
+
+      expect(mockJudgeService.evaluateResponse).toHaveBeenCalledTimes(2);
+      const secondContext = vi.mocked(mockIntentService.determineSearchIntent).mock.calls[1][0];
+      expect(secondContext).toContain('# LATEST FEEDBACK\ncheaper');
+      expect(secondContext).toContain('JUDGE FEEDBACK FROM PREVIOUS ATTEMPT');
+      expect(secondContext).toContain('- Stay within the smaller budget.');
+      expect(result.judge).toMatchObject({ vote: 80, passed: true, attempts: 2 });
     });
   });
 

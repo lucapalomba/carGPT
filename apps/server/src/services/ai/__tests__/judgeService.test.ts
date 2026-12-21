@@ -33,7 +33,18 @@ describe('JudgeService', () => {
     it('should evaluate a clean response as PASS with the mapped vote', async () => {
       const requirements = 'cheap fast car';
       const mockResponse: SearchResponse = {
-        cars: [{ make: 'Toyota', model: 'Corolla', year: 2020, price: '10000' }],
+        cars: [
+          {
+            make: 'Toyota',
+            model: 'Corolla',
+            year: 2020,
+            type: 'Compact',
+            price: '10000',
+            strengths: ['Reliable'],
+            weaknesses: ['Small trunk'],
+            reason: 'Good car'
+          }
+        ],
         analysis: 'Good car'
       } as any;
 
@@ -46,7 +57,15 @@ describe('JudgeService', () => {
 
       const result = await judgeService.evaluateResponse(requirements, mockResponse, 'en');
 
-      expect(result).toEqual({ verdict: 'PASS (score 90/100)', vote: 90 });
+      expect(result).toEqual({
+        verdict: 'PASS (score 90/100)',
+        vote: 90,
+        completeness: 100,
+        passed: true,
+        problems: [],
+        improvementNotes: [],
+        reevaluateRequested: false
+      });
 
       const [state, questions, options] = mockOllamaService.callOllamaDecision.mock.calls[0];
       expect(state).toEqual({
@@ -70,7 +89,16 @@ describe('JudgeService', () => {
     it('should penalize a budget violation by 20 points and report it in the verdict', async () => {
       const mockResponse: SearchResponse = {
         analysis: 'Expensive car',
-        cars: [{ make: 'Porsche', model: '911', year: 2023, price: '90000' }],
+        cars: [{
+          make: 'Porsche',
+          model: '911',
+          year: 2023,
+          type: 'Sports',
+          price: '90000',
+          strengths: ['Fast'],
+          weaknesses: ['Costly'],
+          reason: 'Fun'
+        }],
         searchIntent: { constraints: { budget: '20000' } }
       } as any;
 
@@ -86,7 +114,12 @@ describe('JudgeService', () => {
 
       expect(result).toEqual({
         verdict: 'FAIL: budget not respected (score 55/100)',
-        vote: 55
+        vote: 55,
+        completeness: 100,
+        passed: false,
+        problems: ['budget not respected'],
+        improvementNotes: [expect.stringContaining("within the user's budget (20000")],
+        reevaluateRequested: true
       });
       const [, questions] = mockOllamaService.callOllamaDecision.mock.calls[0];
       expect(questions.budget_respected).toBeDefined();
@@ -105,10 +138,26 @@ describe('JudgeService', () => {
 
       const result = await judgeService.evaluateResponse('cheap fast car', mockResponse, 'en');
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         verdict: 'FAIL: requirements not satisfied; analysis inconsistent with cars; structure incomplete (score 55/100)',
-        vote: 55
+        vote: 55,
+        completeness: 0,
+        passed: false,
+        reevaluateRequested: true
       });
+      expect(result?.problems).toEqual([
+        'Analysis is missing or empty',
+        'No cars were suggested',
+        'requirements not satisfied',
+        'analysis inconsistent with cars',
+        'structure incomplete'
+      ]);
+      expect(result?.improvementNotes).toEqual([
+        "Choose cars that clearly satisfy the user's requirements and must-have constraints.",
+        'Write an analysis that accurately describes the suggested cars without fabricated or mismatched claims.',
+        'Provide a non-empty analysis and, for every car, make, model, year, type, price, strengths, weaknesses and reason.',
+        'Fill the missing or unparseable fields: Analysis is missing or empty; No cars were suggested'
+      ]);
     });
 
     it('should treat missing answers as the lowest score and failed criteria', async () => {
@@ -116,10 +165,84 @@ describe('JudgeService', () => {
 
       const result = await judgeService.evaluateResponse('req', { cars: [], analysis: '' } as any, 'en');
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         verdict: 'FAIL: requirements not satisfied; analysis inconsistent with cars; structure incomplete (score 5/100)',
-        vote: 5
+        vote: 5,
+        completeness: 0,
+        passed: false,
+        reevaluateRequested: true
       });
+    });
+
+    it('fails and requests re-evaluation when the score is below the pass threshold even if the rubric passes (issue #106)', async () => {
+      const completeCar = {
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2020,
+        type: 'Compact',
+        price: '10000',
+        strengths: ['Reliable'],
+        weaknesses: ['Small trunk'],
+        reason: 'Good car'
+      };
+      const mockResponse: SearchResponse = {
+        analysis: 'Good car',
+        cars: [completeCar]
+      } as any;
+
+      mockOllamaService.callOllamaDecision.mockResolvedValue(decisionResponse({
+        quality: scoreAnswer(3), // 35
+        requirements_satisfied: noulAnswer(0.9),
+        analysis_consistent: noulAnswer(0.9),
+        structure_complete: noulAnswer(0.9)
+      }));
+
+      const result = await judgeService.evaluateResponse('cheap fast car', mockResponse, 'en');
+
+      expect(result).toMatchObject({
+        verdict: 'FAIL (score 35/100)',
+        vote: 35,
+        completeness: 100,
+        passed: false,
+        problems: [],
+        reevaluateRequested: true
+      });
+      expect(result?.improvementNotes).toEqual([
+        'Improve the overall match quality: choose closer cars, verify constraints and keep the response complete.'
+      ]);
+    });
+
+    it('reports deterministic completeness problems for incomplete cars (issue #106)', async () => {
+      const mockResponse: SearchResponse = {
+        analysis: 'Some analysis',
+        cars: [{
+          make: 'Fiat',
+          model: 'Panda',
+          year: '2020',
+          type: 'City',
+          price: 'No information',
+          strengths: ['Cheap'],
+          weaknesses: ['Basic'],
+          reason: 'Affordable'
+        }]
+      } as any;
+
+      mockOllamaService.callOllamaDecision.mockResolvedValue(decisionResponse({
+        quality: scoreAnswer(9), // 95
+        requirements_satisfied: noulAnswer(0.95),
+        analysis_consistent: noulAnswer(0.95),
+        structure_complete: noulAnswer(0.95)
+      }));
+
+      const result = await judgeService.evaluateResponse('cheap city car', mockResponse, 'en');
+
+      expect(result?.passed).toBe(true);
+      expect(result?.completeness).toBe(90);
+      expect(result?.problems).toEqual(['Car #1 (Fiat Panda): missing or unparseable price']);
+      expect(result?.improvementNotes).toEqual([
+        'Fill the missing or unparseable fields: Car #1 (Fiat Panda): missing or unparseable price'
+      ]);
+      expect(result?.reevaluateRequested).toBe(false);
     });
 
     it('should update trace score if trace is provided', async () => {

@@ -1,10 +1,11 @@
 import { injectable, inject } from 'inversify';
 import { SERVICE_IDENTIFIERS, IOllamaService, IJudgeService } from '../../container/interfaces.js';
-import { SearchResponse } from './types.js';
+import { SearchResponse, JudgeResult } from './types.js';
 import { config } from '../../config/index.js';
 import logger from '../../utils/logger.js';
 import { DecisionQuestion, SystemOneAnswer } from '../../utils/schemas.js';
 import { parseBudgetMax, parsePriceMax } from '../../utils/priceBudget.js';
+import { evaluateCompleteness } from '../../utils/responseCompleteness.js';
 
 const JUDGE_SCORE_CRITERIA = [
   '0-10: unusable — wrong cars, ignores the request, or fabricated content',
@@ -42,7 +43,10 @@ export class JudgeService implements IJudgeService {
     fullResponse: SearchResponse,
     language: string,
     trace?: any
-  ): Promise<{ verdict: string; vote: number } | null> {
+  ): Promise<JudgeResult | null> {
+    // Deterministic completeness score (issue #106): percentage of expected
+    // response/car fields present and valid, with a list of missing ones.
+    const completeness = evaluateCompleteness(fullResponse);
     // Surface the budget constraint explicitly (issue #76): the judge must be
     // able to penalize cars outside budget and cars without a parseable price.
     const constraints = (fullResponse as { searchIntent?: { constraints?: { budget?: string } } })
@@ -124,9 +128,33 @@ export class JudgeService implements IJudgeService {
       if (analysisOk < 0.5) failedCriteria.push('analysis inconsistent with cars');
       if (structureOk < 0.5) failedCriteria.push('structure incomplete');
 
-      const verdict = failedCriteria.length === 0
+      const passed = failedCriteria.length === 0 && vote >= config.judge.minScore;
+      const problems = [...completeness.problems, ...failedCriteria];
+
+      // Actionable notes for a re-evaluation attempt (issue #106)
+      const improvementNotes: string[] = [];
+      if (requirementsOk < 0.5) {
+        improvementNotes.push("Choose cars that clearly satisfy the user's requirements and must-have constraints.");
+      }
+      if (budgetMax != null && budgetOk < 0.5) {
+        improvementNotes.push(`Keep every suggested car within the user's budget (${budgetMax}, ~10% tolerance) and include a parseable price for each car.`);
+      }
+      if (analysisOk < 0.5) {
+        improvementNotes.push('Write an analysis that accurately describes the suggested cars without fabricated or mismatched claims.');
+      }
+      if (structureOk < 0.5) {
+        improvementNotes.push('Provide a non-empty analysis and, for every car, make, model, year, type, price, strengths, weaknesses and reason.');
+      }
+      if (completeness.problems.length > 0) {
+        improvementNotes.push(`Fill the missing or unparseable fields: ${completeness.problems.join('; ')}`);
+      }
+      if (!passed && improvementNotes.length === 0) {
+        improvementNotes.push('Improve the overall match quality: choose closer cars, verify constraints and keep the response complete.');
+      }
+
+      const verdict = passed
         ? `PASS (score ${vote}/100)`
-        : `FAIL: ${failedCriteria.join('; ')} (score ${vote}/100)`;
+        : `FAIL${failedCriteria.length > 0 ? `: ${failedCriteria.join('; ')}` : ''} (score ${vote}/100)`;
 
       // Add Langfuse score for numerical tracking (safe and additive)
       if (trace && typeof trace.score === 'function') {
@@ -137,7 +165,15 @@ export class JudgeService implements IJudgeService {
         });
       }
 
-      return { verdict, vote };
+      return {
+        verdict,
+        vote,
+        completeness: completeness.score,
+        passed,
+        problems,
+        improvementNotes,
+        reevaluateRequested: !passed
+      };
     } catch (error) {
       logger.error('Judge evaluation failed', {
         error: error instanceof Error ? error.message : String(error)

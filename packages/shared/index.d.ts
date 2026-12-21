@@ -33,6 +33,24 @@ export interface Car {
   [key: string]: unknown;
 }
 
+export interface JudgeResult {
+  verdict: string;
+  /** Judge quality score, 0-100. */
+  vote: number;
+  /** Deterministic completeness of the response, 0-100. */
+  completeness: number;
+  /** True when no rubric criterion failed and the score is at/above the pass threshold. */
+  passed: boolean;
+  /** Problems found: deterministic completeness issues plus failed rubric criteria. */
+  problems: string[];
+  /** Actionable notes the pipeline can feed back into a re-evaluation. */
+  improvementNotes: string[];
+  /** True when the judge asks for the pipeline to be re-run with the notes. */
+  reevaluateRequested: boolean;
+  /** How many pipeline attempts produced the returned result (set by AIService). */
+  attempts?: number;
+}
+
 export interface SearchResponse {
   cars: Car[];
   analysis?: string;
@@ -40,5 +58,6 @@ export interface SearchResponse {
   auto?: Car[]; // For some LLM responses that might stick to 'auto' key
   userLanguage?: string;
   user_market?: string;
+  judge?: JudgeResult;
   [key: string]: unknown;
 }
