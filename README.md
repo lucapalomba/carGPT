@@ -79,10 +79,10 @@ As the project and the global AI landscape have evolved, so has the developer's 
 -   **Backend**: Node.js + Express
 -   **Monorepo**: Clean workspace management with NPM Workspaces
 
-### 🆓 100% Private Car Search
-- Uses **Ollama** - runs locally on your machine
-- **100% private** - your core analysis and **image vision verification** never leave your computer
-- **Google Images Integration**: Fetches real car photos via Google Custom Search API
+### 🏠 Local-First Car Search (small models, no frontier model required)
+- CarGPT is built to run **locally on an ordinary machine** with **small models you install yourself** (`ollama pull`), without depending on large frontier models: for example the local recipe uses `ministral-3:3b` (~3 GB) for the generative steps and `tev1:0.8b` (<1 GB) for the judge, keeping a full search around a minute on a 12 GB GPU thanks to model warm-up and `keep_alive`.
+- **Local-first by design** - the base model is just a setting (`OLLAMA_MODEL`): with a local model the core analysis and **image vision verification** run entirely on your computer and nothing leaves it. Ollama Cloud (`gpt-oss:120b-cloud`) is only an optional quality/speed upgrade, never a requirement.
+- **Google Images Integration**: Fetches real car photos via Google Custom Search API (optional; skipped when `GOOGLE_CX` is not configured)
 - **No registration** required
 
 ---
