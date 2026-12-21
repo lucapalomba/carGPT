@@ -163,8 +163,8 @@ Return this JSON format:
 }
 
 ## SEMANTIC FIELD RULES:
-- price: the actual value of the car, use the currency of the user's country; do not invent values; "No information" is acceptable
-- price_when_new: the base price of the car when it was new, use the currency of the user's country; do not invent values; "No information" is acceptable
+- price: the actual value of the car, use the currency of the user's country. For any mainstream car model sold in the last 15 years, always provide a numeric price or a numeric estimated range (e.g. "18000-22000 EUR") based on the current used/retail market; never answer "No information" for those models. Use "No information" only for obscure or classic models where no market price is plausible. Do not invent implausible values.
+- price_when_new: the base price of the car when it was new, use the currency of the user's country; a numeric estimate is preferred for mainstream models; do not invent implausible values
 - strengths: array of strings, minimum 3, each string is a strength of the car
 - weaknesses: array of strings, minimum 3, each string is a weakness of the car
 - type: type of the vehicle (SUV, Sedan, Compact, Station Wagon, etc)
