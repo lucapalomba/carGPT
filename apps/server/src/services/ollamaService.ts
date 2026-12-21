@@ -74,9 +74,20 @@ export class OllamaService implements IOllamaService {
       return config.ollama.models.vision;
     }
 
-    // For cloud, you might want to use different models
-    // This allows future customization for cloud-specific models
-    return config.ollama.model;
+    // Resolve the model per pipeline operation (#237): the OLLAMA_MODEL_* env
+    // vars are documented as per-step overrides, so honour them here.
+    switch (this.getOperationType(operationName)) {
+      case 'translation':
+        return config.ollama.models.translation;
+      case 'suggestion_generation':
+        return config.ollama.models.suggestion;
+      case 'intent_determination':
+        return config.ollama.models.intent;
+      case 'car_elaboration':
+        return config.ollama.models.elaboration;
+      default:
+        return config.ollama.model;
+    }
   }
 
   private getModelForDecision(operationName?: string): string {

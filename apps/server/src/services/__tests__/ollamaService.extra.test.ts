@@ -196,6 +196,35 @@ describe('OllamaService extra coverage', () => {
       expect(body.model).toBe('vision-model');
     });
 
+    it('routes each pipeline operation to its configured per-operation model (issue #237)', async () => {
+      const service = buildService();
+      config.ollama.model = 'default-model';
+      config.ollama.models.translation = 'translation-model';
+      config.ollama.models.suggestion = 'suggestion-model';
+      config.ollama.models.intent = 'intent-model';
+      config.ollama.models.elaboration = 'elaboration-model';
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: { content: '{"test": true}' } }),
+      } as any);
+
+      const cases: Array<[string, string]> = [
+        ['translate_car_Fiat_Panda', 'translation-model'],
+        ['translate_analysis', 'translation-model'],
+        ['car_suggestions', 'suggestion-model'],
+        ['search_intent', 'intent-model'],
+        ['elaborate_Fiat_Panda', 'elaboration-model'],
+        ['unknown_op', 'default-model'],
+      ];
+
+      for (const [operationName, expectedModel] of cases) {
+        vi.mocked(fetch).mockClear();
+        await service.callOllamaStructured([{ role: 'user', content: 'hi' }], TestSchema, undefined, operationName);
+        const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body);
+        expect(body.model).toBe(expectedModel);
+      }
+    });
+
     it.each([
       ['translate_car', 'translation'],
       ['intent_check', 'intent_determination'],
