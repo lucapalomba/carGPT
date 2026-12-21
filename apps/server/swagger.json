@@ -327,7 +327,22 @@
           "analysis": { "type": "string" },
           "cars": { "type": "array", "items": { "$ref": "#/components/schemas/Car" } },
           "searchIntent": { "$ref": "#/components/schemas/SearchIntent" },
-          "suggestions": { "$ref": "#/components/schemas/CarSuggestions" }
+          "suggestions": { "$ref": "#/components/schemas/CarSuggestions" },
+          "judge": {
+            "type": "object",
+            "description": "Automated judge evaluation (issue #106): quality score, deterministic completeness, problems found and improvement notes; attempts > 1 when the pipeline was re-evaluated",
+            "required": ["verdict", "vote", "completeness", "passed", "problems", "improvementNotes", "reevaluateRequested"],
+            "properties": {
+              "verdict": { "type": "string", "example": "PASS (score 85/100)" },
+              "vote": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "completeness": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "passed": { "type": "boolean" },
+              "problems": { "type": "array", "items": { "type": "string" } },
+              "improvementNotes": { "type": "array", "items": { "type": "string" } },
+              "reevaluateRequested": { "type": "boolean" },
+              "attempts": { "type": "integer", "minimum": 1 }
+            }
+          }
         }
       },
       "ErrorResponse": {

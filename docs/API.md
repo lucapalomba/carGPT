@@ -111,6 +111,8 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 
 > **Note**: every car that goes through budget filtering carries a `budgetCheck` field: `"within"` (parsed price respects the user's budget, with ~10% tolerance), or `"unknown"` (price could not be parsed, or no budget was given — kept for transparency, treat with caution). Suggestions exceeding the budget are excluded server-side before being returned. Pinned cars returned by `refine-search` bypass the budget filter and may omit the field.
 
+> **Judge**: the response may carry a `judge` object with the automated evaluation: `vote` (0–100 quality score), `completeness` (0–100 deterministic percentage of expected fields present), `passed` (no rubric criterion failed and score ≥ `JUDGE_MIN_SCORE`), `problems`, `improvementNotes`, `reevaluateRequested` and `attempts` (pipeline runs; > 1 when the judge requested a re-evaluation, which re-runs the whole workflow with the notes as extra input, up to `JUDGE_MAX_REEVALUATIONS`, default 1; 0 disables it).
+
 **Response** (Error - 400/500):
 ```json
 {

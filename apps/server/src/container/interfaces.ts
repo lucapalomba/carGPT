@@ -1,4 +1,4 @@
-import { Car, SearchResponse } from '../services/ai/types.js';
+import { Car, JudgeResult, SearchResponse } from '../services/ai/types.js';
 import { Conversation } from '../services/conversationService.js';
 import { DecisionQuestion, SystemOneResponse } from '../utils/schemas.js';
 
@@ -93,5 +93,5 @@ export const SERVICE_IDENTIFIERS = {
 } as const;
 
 export interface IJudgeService {
-  evaluateResponse(requirements: string, fullResponse: SearchResponse, language: string, trace?: any): Promise<any>;
+  evaluateResponse(requirements: string, fullResponse: SearchResponse, language: string, trace?: any): Promise<JudgeResult | null>;
 }

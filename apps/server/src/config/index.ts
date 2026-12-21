@@ -39,6 +39,13 @@ interface VisionConfig {
   textConfidenceThreshold: number;
 }
 
+interface JudgeConfig {
+  /** Minimum quality score (0-100) for the judge to pass a result. */
+  minScore: number;
+  /** How many times the pipeline may be re-run when the judge requests it. */
+  maxReevaluations: number;
+}
+
 interface RateLimitConfig {
   enabled: boolean;
   global: {
@@ -85,6 +92,7 @@ interface AppConfig {
   carouselImageLength: number;
   maxInterestingPropertiesCount: number;
   vision: VisionConfig;
+  judge: JudgeConfig;
   sequentialPromiseExecution: boolean;
   aiRetryCount: number;
   rateLimit: RateLimitConfig;
@@ -157,6 +165,10 @@ carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(p
   vision: {
     modelConfidenceThreshold: Number(process.env.VISION_MODEL_CONFIDENCE_THRESHOLD) || 0.8,
     textConfidenceThreshold: Number(process.env.VISION_TEXT_CONFIDENCE_THRESHOLD) || 0.2
+  },
+  judge: {
+    minScore: process.env.JUDGE_MIN_SCORE !== undefined ? Number(process.env.JUDGE_MIN_SCORE) : 70,
+    maxReevaluations: process.env.JUDGE_MAX_REEVALUATIONS !== undefined ? Number(process.env.JUDGE_MAX_REEVALUATIONS) : 1
   },
   sequentialPromiseExecution: process.env.SEQUENTIAL_PROMISE_EXECUTION === 'true',
   // Environment-specific overrides
