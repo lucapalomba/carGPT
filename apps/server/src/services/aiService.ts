@@ -1,7 +1,6 @@
 import {
   SERVICE_IDENTIFIERS,
   IOllamaService,
-  ICacheService,
   IIntentService,
   ISuggestionService,
   IElaborationService,
@@ -25,7 +24,6 @@ export type { Car, SearchResponse };
 export class AIService implements IAIService {
   constructor(
     @inject(SERVICE_IDENTIFIERS.OLLAMA_SERVICE) private ollamaService: IOllamaService,
-    @inject(SERVICE_IDENTIFIERS.CACHE_SERVICE) private cache: ICacheService,
     @inject(SERVICE_IDENTIFIERS.INTENT_SERVICE) private intentService: IIntentService,
     @inject(SERVICE_IDENTIFIERS.SUGGESTION_SERVICE) private suggestionService: ISuggestionService,
     @inject(SERVICE_IDENTIFIERS.ELABORATION_SERVICE) private elaborationService: IElaborationService,
@@ -280,13 +278,5 @@ ${feedback}
 
   async verify(): Promise<boolean> {
     return await this.ollamaService.verifyOllama();
-  }
-
-  clearCache(): void {
-    this.cache.clear();
-  }
-
-  getCacheStats(): { size: number; keys: string[] } {
-    return this.cache.getCacheStats();
   }
 }
