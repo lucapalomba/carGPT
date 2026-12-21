@@ -31,10 +31,6 @@
     {
       "name": "System",
       "description": "System health and session management"
-    },
-    {
-      "name": "AI Services",
-      "description": "AI-powered services with structured output validation"
     }
   ],
   "paths": {
@@ -62,531 +58,286 @@
                 }
               }
             }
-          }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
     "/api/find-cars": {
       "post": {
         "tags": ["Cars"],
-        "summary": "Find cars based on requirements with structured AI analysis",
-        "description": "Analyzes user requirements and returns personalized car recommendations using structured AI output validation",
-        "operationId": "findCarsStructured",
+        "summary": "Find cars based on requirements",
+        "description": "Analyzes the user requirements and returns up to three personalized car recommendations with images. The conversation is stored under the session id (cookie) returned in conversationId.",
+        "operationId": "findCars",
         "parameters": [
           {
             "name": "Accept-Language",
             "in": "header",
-            "description": "Preferred language for response and market restriction (e.g., 'es-ES' for Spain)",
+            "description": "Preferred language for the response and the market restriction (e.g. 'it-IT' for Italy)",
             "required": false,
-            "schema": {
-              "type": "string",
-              "default": "en"
-            }
-          },
-          {
-            "name": "X-Use-Structured-Output",
-            "in": "header",
-            "description": "Enable structured output with Zod schema validation",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
-          },
-          {
-            "name": "requirements",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "type": "object",
-              "properties": {
-                "query": {
-                  "type": "string",
-                  "description": "Natural language car requirements",
-                  "example": "I need a family SUV with good fuel economy under $30,000, preferably hybrid"
-                },
-                "preferences": {
-                  "type": "object",
-                  "description": "Specific preferences and constraints",
-                  "properties": {
-                    "max_price": {
-                      "type": "number",
-                      "description": "Maximum price budget",
-                      "example": 30000
-                    },
-                    "min_price": {
-                      "type": "number", 
-                      "description": "Minimum price budget",
-                      "example": 20000
-                    },
-                    "fuel_type": {
-                      "type": "string",
-                      "enum": ["gasoline", "hybrid", "electric", "diesel"],
-                      "description": "Preferred fuel type"
-                    },
-                    "transmission": {
-                      "type": "string",
-                      "enum": ["manual", "automatic", "cvt"],
-                      "description": "Transmission preference"
-                    },
-                    "seats": {
-                      "type": "integer",
-                      "minimum": 2,
-                      "maximum": 8,
-                      "description": "Required number of seats"
-                    },
-                    "brands": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "description": "Preferred car brands",
-                      "example": ["Toyota", "Honda", "Ford"]
-                    },
-                    "exclude_brands": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "description": "Brands to exclude from results"
-                    }
+            "schema": { "type": "string", "default": "en" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["requirements"],
+                "properties": {
+                  "requirements": {
+                    "type": "string",
+                    "minLength": 10,
+                    "description": "Natural language description of the user's needs",
+                    "example": "I need a family SUV with good fuel economy under 30,000 EUR, preferably hybrid"
                   }
                 }
               }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "Car recommendations retrieved successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "Structured car recommendations with validation",
-                          "properties": {
-                            "response": {
-                              "type": "string",
-                              "description": "Natural language explanation of the recommendations"
-                            },
-                            "cars": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string",
-                                    "description": "Unique car identifier"
-                                  },
-                                  "make": {
-                                    "type": "string",
-                                    "description": "Car manufacturer"
-                                  },
-                                  "model": {
-                                    "type": "string",
-                                    "description": "Car model name"
-                                  },
-                                  "year": {
-                                    "type": "integer",
-                                    "description": "Model year"
-                                  },
-                                  "price": {
-                                    "type": "number",
-                                    "description": "Vehicle price in USD"
-                                  },
-                                  "fuel_type": {
-                                    "type": "string",
-                                    "description": "Fuel type: gasoline, hybrid, electric, or diesel"
-                                  },
-                                  "transmission": {
-                                    "type": "string",
-                                    "description": "Transmission type"
-                                  },
-                                  "seats": {
-                                    "type": "integer",
-                                    "description": "Number of seats"
-                                  },
-                                  "image_url": {
-                                    "type": "string",
-                                    "description": "URL to car image"
-                                  },
-                                  "confidence_score": {
-                                    "type": "number",
-                                    "minimum": 0,
-                                    "maximum": 1,
-                                    "description": "AI confidence in match accuracy"
-                                  },
-                                  "match_reasons": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string"
-                                    },
-                                    "description": "Reasons why this car matches the criteria"
-                                  },
-                                  "specifications": {
-                                    "type": "object",
-                                    "description": "Additional technical specifications"
-                                  }
-                                }
-                              }
-                            },
-                            "search_criteria": {
-                              "type": "object",
-                              "description": "Extracted search criteria used",
-                              "properties": {
-                                "budget_range": {
-                                  "type": "object",
-                                  "properties": {
-                                    "min": {"type": "number"},
-                                    "max": {"type": "number"}
-                                  }
-                                },
-                                "fuel_preference": {"type": "string"},
-                                "transmission_preference": {"type": "string"},
-                                "seats_required": {"type": "integer"},
-                                "primary_use_case": {"type": "string"}
-                              }
-                            },
-                            "confidence_score": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 1,
-                              "description": "Overall confidence in search results"
-                            },
-                            "total_results": {
-                              "type": "integer",
-                              "description": "Total number of cars found"
-                            },
-                            "search_metadata": {
-                              "type": "object",
-                              "properties": {
-                                "total_searched": {"type": "integer"},
-                                "filtered_count": {"type": "integer"},
-                                "search_time_ms": {"type": "integer"},
-                                "model_used": {"type": "string"}
-                              }
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "structured_output_validation": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SearchResponse" },
+                    {
                       "type": "object",
+                      "required": ["conversationId"],
                       "properties": {
-                        "schema_version": {
+                        "conversationId": {
                           "type": "string",
-                          "description": "Version of the structured output schema used"
-                        },
-                        "validation_passed": {
-                          "type": "boolean",
-                          "description": "Whether the structured output passed Zod validation"
-                        },
-                        "validation_errors": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "Any validation errors encountered"
-                        }
-                      }
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Natural language summary",
-                      "example": "Found 3 cars matching your criteria, with confidence score of 0.92"
-                    },
-                    "metadata": {
-                      "type": "object",
-                      "properties": {
-                        "processing_time_ms": {
-                          "type": "integer",
-                          "description": "Total processing time in milliseconds"
-                        },
-                        "ai_model_used": {
-                          "type": "string",
-                          "description": "AI model used for analysis"
-                        },
-                        "structured_output_enabled": {
-                          "type": "boolean",
-                          "description": "Whether structured output validation was enabled"
+                          "description": "Session id used to refine or reset this conversation",
+                          "example": "session-id-here"
                         }
                       }
                     }
-                  }
-                },
-                "examples": [
-                  {
-                    "success": true,
-                    "data": {
-                      "response": "I found 3 excellent family SUVs that match your criteria. All options offer great fuel economy with hybrid powertrains.",
-                      "cars": [
-                        {
-                          "id": "toyota_highlander_2024",
-                          "make": "Toyota",
-                          "model": "Highlander",
-                          "year": 2024,
-                          "price": 28450,
-                          "fuel_type": "hybrid",
-                          "transmission": "cvt",
-                          "seats": 8,
-                          "image_url": "https://example.com/toyota-highlander.jpg",
-                          "confidence_score": 0.95,
-                          "match_reasons": ["matches_budget", "hybrid_fuel_type", "family_sized"],
-                          "specifications": {
-                            "engine": "2.5L 4-cylinder hybrid",
-                            "horsepower": 243,
-                            "mpg_combined": 36
-                          }
-                        }
-                      ],
-                      "search_criteria": {
-                        "budget_range": {"min": 20000, "max": 30000},
-                        "fuel_preference": "hybrid",
-                        "transmission_preference": "automatic",
-                        "seats_required": 7,
-                        "primary_use_case": "family_commuting"
-                      },
-                      "confidence_score": 0.92,
-                      "total_results": 3,
-                      "search_metadata": {
-                        "total_searched": 150,
-                        "filtered_count": 3,
-                        "search_time_ms": 2500,
-                        "model_used": "mistral-large-3"
-                      }
-                    },
-                    "structured_output_validation": {
-                      "schema_version": "1.0.0",
-                      "validation_passed": true,
-                      "validation_errors": []
-                    },
-                    "message": "Found 3 cars matching your criteria with 92% confidence",
-                    "metadata": {
-                      "processing_time_ms": 2500,
-                      "ai_model_used": "mistral-large-3",
-                      "structured_output_enabled": true
-                    }
-                  }
-                ]
+                  ]
+                }
               }
             }
           },
-          "400": {
-            "description": "Invalid request parameters",
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" },
+          "503": { "$ref": "#/components/responses/QueueFull" },
+          "504": { "$ref": "#/components/responses/QueueTimeout" }
+        }
+      }
+    },
+    "/api/refine-search": {
+      "post": {
+        "tags": ["Cars"],
+        "summary": "Refine an existing search with feedback",
+        "description": "Updates the car suggestions for the current session using the user's feedback. Pinned cars are kept and re-elaborated together with the new suggestions. Requires an active conversation for the session (cookie) created by /api/find-cars.",
+        "operationId": "refineSearch",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Preferred language for the response and the market restriction (e.g. 'it-IT' for Italy)",
+            "required": false,
+            "schema": { "type": "string", "default": "en" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["feedback"],
+                "properties": {
+                  "feedback": {
+                    "type": "string",
+                    "description": "User feedback driving the refinement",
+                    "example": "Too expensive, I want something under 20,000 EUR"
+                  },
+                  "pinnedCars": {
+                    "type": "array",
+                    "description": "Cars from the previous result the user wants to keep",
+                    "items": { "$ref": "#/components/schemas/Car" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refined car recommendations",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SearchResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" },
+          "503": { "$ref": "#/components/responses/QueueFull" },
+          "504": { "$ref": "#/components/responses/QueueTimeout" }
+        }
+      }
+    },
+    "/api/reset-conversation": {
+      "post": {
+        "tags": ["System"],
+        "summary": "Reset the current conversation",
+        "description": "Deletes the conversation stored for the current session id (cookie).",
+        "operationId": "resetConversation",
+        "responses": {
+          "200": {
+            "description": "Conversation deleted",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": ["success", "message"],
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": false
-                    },
-                    "error": {
-                      "type": "string",
-                      "description": "Error message explaining what went wrong"
-                    },
-                    "structured_output_errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "description": "Array of structured output validation errors"
-                    },
-                    "validation_details": {
-                      "type": "object",
-                      "properties": {
-                        "schema_failed_at": {
-                          "type": "string",
-                          "description": "Which validation step failed"
-                        },
-                        "validation_time_ms": {
-                          "type": "integer",
-                          "description": "Time taken for validation in milliseconds"
-                        }
-                      }
-                    }
-                  }
-                },
-                "examples": [
-                  {
-                    "success": false,
-                    "error": "Invalid structured output format: missing required field 'cars'",
-                    "structured_output_errors": ["MISSING_REQUIRED_FIELD"],
-                    "validation_details": {
-                      "schema_failed_at": "REQUIRED_FIELDS_CHECK",
-                      "validation_time_ms": 15
-                    }
-                  }
-                ]
-              }
-            }
-          },
-"500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": false
-                    },
-                    "error": {
-                      "type": "string",
-                      "description": "Internal server error message"
-                    },
-                    "request_id": {
-                      "type": "string",
-                      "description": "Unique request identifier for troubleshooting"
-                    },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "Error timestamp"
-                    }
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Conversation reset" }
                   }
                 }
               }
             }
           },
-          "429": {
-            "description": "Rate limit exceeded - too many requests",
-            "headers": {
-              "RateLimit-Limit": {
-                "schema": { "type": "integer" },
-                "description": "Maximum number of requests allowed"
-              },
-              "RateLimit-Remaining": {
-                "schema": { "type": "integer" },
-                "description": "Number of requests remaining in the window"
-              },
-              "RateLimit-Reset": {
-                "schema": { "type": "string", "format": "date-time" },
-                "description": "Time when the rate limit resets"
-              },
-              "Retry-After": {
-                "schema": { "type": "integer" },
-                "description": "Seconds to wait before retrying"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": false
-                    },
-                    "error": {
-                      "type": "string",
-                      "description": "Error message explaining rate limit"
-                    },
-                    "retryAfter": {
-                      "type": "string",
-                      "description": "Human-readable retry time"
-                    },
-                    "tip": {
-                      "type": "string",
-                      "description": "Optional suggestion to avoid rate limits"
-                    }
-                  }
-                },
-                "examples": [
-                  {
-                    "success": false,
-                    "error": "Too many AI requests. Please wait before searching again.",
-                    "retryAfter": "15 minutes",
-                    "tip": "Try refining your existing results instead of starting new searches."
-                  }
-                ]
-              }
-            }
-          },
-          "503": {
-            "description": "Service unavailable - server queue full",
-            "headers": {
-              "Retry-After": {
-                "schema": { "type": "integer" },
-                "description": "Seconds to wait before retrying"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": false
-                    },
-                    "error": {
-                      "type": "string",
-                      "description": "Error message"
-                    },
-                    "retryAfter": {
-                      "type": "string",
-                      "description": "Human-readable retry time"
-                    }
-                  }
-                },
-                "examples": [
-                  {
-                    "success": false,
-                    "error": "Server is busy processing requests. Please try again in a moment.",
-                    "retryAfter": "30 seconds"
-                  }
-                ]
-              }
-            }
-          },
-          "504": {
-            "description": "Gateway timeout - request waited in the Ollama queue longer than OLLAMA_QUEUE_TIMEOUT before starting",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": false
-                    },
-                    "error": {
-                      "type": "string",
-                      "description": "Error message"
-                    },
-                    "retryAfter": {
-                      "type": "string",
-                      "description": "Human-readable retry time"
-                    }
-                  }
-                },
-                "examples": [
-                  {
-                    "success": false,
-                    "error": "Request timed out. The AI is taking too long to respond.",
-                    "retryAfter": "60 seconds"
-                  }
-                ]
-              }
-            }
-          }
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
         }
       }
     }
   },
   "components": {
+    "schemas": {
+      "Car": {
+        "type": "object",
+        "description": "An elaborated and translated car suggestion",
+        "required": ["make", "model", "year"],
+        "properties": {
+          "make": { "type": "string" },
+          "model": { "type": "string" },
+          "year": { "oneOf": [{ "type": "integer" }, { "type": "string" }] },
+          "type": { "type": "string" },
+          "price": { "type": "string", "description": "Price string as reported by the model (may be 'No information')" },
+          "price_when_new": { "type": "string" },
+          "market_availability": { "type": "string" },
+          "precise_model": { "type": "string" },
+          "configuration": { "type": "string" },
+          "percentage": { "type": "number", "minimum": 0, "maximum": 100, "description": "Match score" },
+          "pinned": { "type": "boolean" },
+          "constraints_satisfaction": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "vehicle_properties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "translatedLabel": { "type": "string" },
+                "value": { "type": "string" }
+              }
+            }
+          },
+          "strengths": { "type": "array", "items": { "type": "string" } },
+          "weaknesses": { "type": "array", "items": { "type": "string" } },
+          "reason": { "type": "string" },
+          "budgetCheck": {
+            "type": "string",
+            "enum": ["within", "unknown"],
+            "description": "Deterministic budget filter result; pinned cars returned by refine-search may omit it"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["url"],
+              "properties": {
+                "url": { "type": "string" },
+                "thumbnailUrl": { "type": "string" },
+                "source": { "type": "string" },
+                "sourceUrl": { "type": "string" }
+              }
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "SearchIntent": {
+        "type": "object",
+        "required": ["user_country", "primary_focus", "constraints"],
+        "properties": {
+          "user_country": { "type": "string" },
+          "user_country_reasoning": { "type": "string" },
+          "primary_focus": { "type": "string" },
+          "constraints": {
+            "type": "object",
+            "properties": {
+              "budget": { "type": "string" },
+              "must_have": { "type": "array", "items": { "type": "string" } },
+              "preferred": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "interesting_properties": {
+            "type": "array",
+            "items": { "type": "object" }
+          }
+        }
+      },
+      "CarSuggestions": {
+        "type": "object",
+        "required": ["analysis", "choices"],
+        "properties": {
+          "analysis": { "type": "string" },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "make": { "type": "string" },
+                "model": { "type": "string" },
+                "year": { "type": "integer" },
+                "configuration": { "type": "string" },
+                "precise_model": { "type": "string" },
+                "pinned": { "type": "boolean" },
+                "constraints_satisfaction": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                },
+                "percentage": { "type": "number" }
+              }
+            }
+          },
+          "pinned_cars": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "required": ["success", "cars"],
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "analysis": { "type": "string" },
+          "cars": { "type": "array", "items": { "$ref": "#/components/schemas/Car" } },
+          "searchIntent": { "$ref": "#/components/schemas/SearchIntent" },
+          "suggestions": { "$ref": "#/components/schemas/CarSuggestions" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["success", "error"],
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "error": { "type": "string" },
+          "retryAfter": { "type": "string" },
+          "tip": { "type": "string" }
+        }
+      }
+    },
     "headers": {
       "RateLimit-Limit": {
         "schema": { "type": "integer" },
@@ -603,6 +354,81 @@
       "Retry-After": {
         "schema": { "type": "integer" },
         "description": "Seconds to wait before making another request"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request parameters",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Describe your needs in more detail (at least 10 characters)"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Error analyzing requirements. Please try with a different description."
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Rate limit exceeded - too many requests",
+        "headers": {
+          "RateLimit-Limit": { "$ref": "#/components/headers/RateLimit-Limit" },
+          "RateLimit-Remaining": { "$ref": "#/components/headers/RateLimit-Remaining" },
+          "RateLimit-Reset": { "$ref": "#/components/headers/RateLimit-Reset" },
+          "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Too many AI requests. Please wait before searching again.",
+              "retryAfter": "15 minutes",
+              "tip": "Try refining your existing results instead of starting new searches."
+            }
+          }
+        }
+      },
+      "QueueFull": {
+        "description": "Service unavailable - server queue full",
+        "headers": {
+          "Retry-After": { "$ref": "#/components/headers/Retry-After" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Server is busy processing requests. Please try again in a moment.",
+              "retryAfter": "30 seconds"
+            }
+          }
+        }
+      },
+      "QueueTimeout": {
+        "description": "Gateway timeout - request waited in the Ollama queue longer than OLLAMA_QUEUE_TIMEOUT before starting",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Request timed out. The AI is taking too long to respond.",
+              "retryAfter": "60 seconds"
+            }
+          }
+        }
       }
     }
   }
