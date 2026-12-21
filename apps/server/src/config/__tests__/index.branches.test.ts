@@ -10,6 +10,15 @@ vi.mock('fs', () => ({
   readFileSync: vi.fn(),
 }));
 
+const mockLogger = vi.hoisted(() => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+  debug: vi.fn()
+}));
+
+vi.mock('../../utils/logger.js', () => ({ default: mockLogger }));
+
 const flushConfigEnv = () => {
   const keys = [
     'APP_ENV',
@@ -111,13 +120,13 @@ describe('config/index.ts branches', () => {
       vi.mocked(fs.readFileSync).mockImplementation(() => {
         throw new Error('ENOENT');
       });
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const { loadSwaggerDocument } = await import('../index.js');
       expect(loadSwaggerDocument()).toEqual({});
-      expect(warnSpy).toHaveBeenCalled();
-
-      warnSpy.mockRestore();
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        'Failed to load swagger document',
+        expect.objectContaining({ error: 'ENOENT' })
+      );
     });
   });
 });

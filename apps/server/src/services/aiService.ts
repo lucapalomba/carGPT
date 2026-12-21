@@ -106,7 +106,7 @@ export class AIService implements IAIService {
           trace
         );
       } catch (judgeError) {
-        console.warn('Judge evaluation failed silently:', judgeError);
+        logger.warn('Judge evaluation failed silently', { error: judgeError });
       }
 
       trace.update({
@@ -231,7 +231,7 @@ ${feedback}
           trace
         );
       } catch (judgeError) {
-        console.warn('Judge evaluation failed silently during refinement:', judgeError);
+        logger.warn('Judge evaluation failed silently during refinement', { error: judgeError });
       }
 
       trace.update({

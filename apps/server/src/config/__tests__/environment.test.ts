@@ -15,9 +15,16 @@ vi.mock('../index.js', () => ({
   }
 }));
 
-describe('environment', () => {
-  const mockConsoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+const mockLogger = vi.hoisted(() => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+  debug: vi.fn()
+}));
 
+vi.mock('../../utils/logger.js', () => ({ default: mockLogger }));
+
+describe('environment', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -33,7 +40,10 @@ describe('environment', () => {
       
       setupDevelopmentFeatures();
       
-      expect(mockConsoleInfo).toHaveBeenCalledWith(expect.stringContaining('Swagger docs available at /api-docs'));
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Development features enabled',
+        expect.objectContaining({ swaggerDocs: '/api-docs' })
+      );
     });
 
     it('should not log development features when in production', async () => {
@@ -42,7 +52,7 @@ describe('environment', () => {
       
       setupDevelopmentFeatures();
       
-      expect(mockConsoleInfo).not.toHaveBeenCalled();
+      expect(mockLogger.info).not.toHaveBeenCalled();
     });
   });
 
@@ -53,7 +63,10 @@ describe('environment', () => {
       
       setupProductionFeatures();
       
-      expect(mockConsoleInfo).toHaveBeenCalledWith(expect.stringContaining('Production mode detected:'));
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Production mode detected',
+        expect.objectContaining({ securityFeaturesActive: true })
+      );
     });
 
     it('should not log production features when not in production', async () => {
@@ -62,7 +75,7 @@ describe('environment', () => {
       
       setupProductionFeatures();
       
-      expect(mockConsoleInfo).not.toHaveBeenCalled();
+      expect(mockLogger.info).not.toHaveBeenCalled();
     });
   });
 

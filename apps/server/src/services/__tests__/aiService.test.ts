@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AIService } from '../aiService.js';
+import logger from '../../utils/logger.js';
 
 // Mock langfuse
 vi.mock('../../utils/langfuse.js', () => ({
@@ -243,7 +244,7 @@ describe('AIService', () => {
 
     it('continues when the judge evaluation throws', async () => {
       const cars = [{ make: 'Fiat', model: 'Panda', year: 2020, price: '10000' }];
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => logger);
       vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue({ constraints: {} });
       vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [], analysis: 'a' });
       vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(cars);

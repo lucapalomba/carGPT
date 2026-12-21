@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { readFileSync } from 'fs';
+import logger from '../utils/logger.js';
 
 dotenv.config();
 
@@ -260,7 +261,9 @@ export const loadSwaggerDocument = () => {
   try {
     return JSON.parse(readFileSync('./swagger.json', 'utf8'));
   } catch (error) {
-    console.warn('Failed to load swagger document:', error);
+    logger.warn('Failed to load swagger document', {
+      error: error instanceof Error ? error.message : String(error)
+    });
     return {};
   }
 };

@@ -3,6 +3,15 @@ import { StructuredOutputValidator, DEFAULT_VALIDATION_OPTIONS } from '../struct
 import * as z_module from 'zod';
 const { z } = z_module as any;
 
+const mockLogger = vi.hoisted(() => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+  debug: vi.fn()
+}));
+
+vi.mock('../logger.js', () => ({ default: mockLogger }));
+
 describe('StructuredOutputValidator', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -83,15 +92,11 @@ describe('StructuredOutputValidator', () => {
     });
 
     it('should wrap conversion failures with a descriptive error', () => {
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
       // A non-Zod value makes z.toJSONSchema throw, exercising the catch branch
       expect(() => StructuredOutputValidator.convertSchema({ not: 'a zod schema' })).toThrow(
         /Failed to convert schema/
       );
-      expect(errorSpy).toHaveBeenCalled();
-
-      errorSpy.mockRestore();
+      expect(mockLogger.error).toHaveBeenCalled();
     });
   });
 });
