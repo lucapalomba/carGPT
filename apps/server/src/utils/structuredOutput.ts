@@ -64,18 +64,3 @@ export class StructuredOutputValidator {
   }
 
 }
-
-/**
- * Common schema descriptions for prompts
- */
-
-
-/**
- * Default validation options
- */
-export const DEFAULT_VALIDATION_OPTIONS = {
-  enableStrictMode: false,
-  logValidationErrors: true,
-  maxRetries: 3,
-  fallbackToText: true
-};

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { StructuredOutputValidator, DEFAULT_VALIDATION_OPTIONS } from '../structuredOutput.js';
+import { StructuredOutputValidator } from '../structuredOutput.js';
 import * as z_module from 'zod';
 const { z } = z_module as any;
 
@@ -97,19 +97,6 @@ describe('StructuredOutputValidator', () => {
         /Failed to convert schema/
       );
       expect(mockLogger.error).toHaveBeenCalled();
-    });
-  });
-});
-
-
-
-describe('DEFAULT_VALIDATION_OPTIONS', () => {
-  it('should have correct default values', () => {
-    expect(DEFAULT_VALIDATION_OPTIONS).toEqual({
-      enableStrictMode: false,
-      logValidationErrors: true,
-      maxRetries: 3,
-      fallbackToText: true
     });
   });
 });

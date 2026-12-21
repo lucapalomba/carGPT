@@ -8,10 +8,6 @@ import { OllamaError } from '../utils/AppError.js';
 import { StructuredOutputValidator } from '../utils/structuredOutput.js';
 import * as z from 'zod';
 import {
-  CarSuggestionsSchema,
-  ElaborationSchema,
-  JudgeVerdictSchema,
-  SearchIntentSchema,
   DecisionQuestion,
   SystemOneResponse,
   SystemOneResponseSchema
@@ -110,13 +106,6 @@ export class OllamaService implements IOllamaService {
     return messages.map((message, index) =>
       index === messages.length - 1 ? { ...message, role: 'user' } : message
     );
-  }
-
-  private isCloudModel(modelName?: string): boolean {
-    // Logic to determine if a model is cloud-specific
-    // This can be extended with pattern matching or explicit lists
-    const cloudPrefixes = ['cloud:', 'remote:', 'api:'];
-    return cloudPrefixes.some(prefix => modelName?.startsWith(prefix)) || config.ollama.cloudEnabled;
   }
 
   private getOperationType(operationName?: string): string {
@@ -490,28 +479,6 @@ export class OllamaService implements IOllamaService {
     }
   }
 
-  /**
-   * Convenience method for intent analysis with structured output
-   */
-  async analyzeIntent(
-    query: string,
-    trace?: any,
-    modelOverride?: string
-  ): Promise<any> {
-    const messages: Message[] = [{
-      role: 'user',
-      content: `Analyze the user intent: ${query}`
-    }];
-
-    return this.callOllamaStructured(
-      messages,
-      SearchIntentSchema,
-      trace,
-      'intent_analysis',
-      modelOverride
-    );
-  }
-
   async verifyOllama(): Promise<boolean> {
     try {
       const isCloud = config.ollama.cloudEnabled;
@@ -725,73 +692,5 @@ export class OllamaService implements IOllamaService {
 
   closeConnections(): void {
     this.connectionPool.closeAll();
-  }
-
-  /**
-   * Generate suggestions with structured output
-   */
-  async generateSuggestions(
-    context: string,
-    trace?: any,
-    modelOverride?: string
-  ): Promise<any> {
-    const messages: Message[] = [{
-      role: 'user',
-      content: `Generate suggestions based on: ${context}`
-    }];
-
-    return this.callOllamaStructured(
-      messages,
-      CarSuggestionsSchema,
-      trace,
-      'suggestion_generation',
-      modelOverride
-    );
-  }
-
-  /**
-   * Elaborate content with structured output
-   */
-  async elaborateContent(
-    summary: string,
-    context: string,
-    trace?: any,
-    modelOverride?: string
-  ): Promise<any> {
-    const messages: Message[] = [{
-      role: 'user',
-      content: `Elaborate on this content with context: ${summary}. Context: ${context}`
-    }];
-
-    return this.callOllamaStructured(
-      messages,
-      ElaborationSchema,
-      trace,
-      'content_elaboration',
-      modelOverride
-    );
-  }
-
-  /**
-   * Evaluate decision with structured output
-   */
-  async evaluateDecision(
-    options: any,
-    criteria: any,
-    trace?: any,
-    modelOverride?: string
-  ): Promise<any> {
-    const messages: Message[] = [{
-      role: 'user',
-      content: `Evaluate this decision. Options: ${JSON.stringify(options)}. Criteria: ${JSON.stringify(criteria)}`
-    }];
-
-    return this.callOllamaStructured(
-      messages,
-      JudgeVerdictSchema,
-      trace,
-      'decision_evaluation',
-      modelOverride
-    );
   }
 }

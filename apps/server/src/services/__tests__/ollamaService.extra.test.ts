@@ -44,36 +44,6 @@ describe('OllamaService extra coverage', () => {
     vi.unstubAllGlobals();
   });
 
-  describe('convenience wrappers', () => {
-    it('analyzeIntent delegates to callOllamaStructured with a model override', async () => {
-      const service = buildService();
-      const spy = vi.spyOn(service, 'callOllamaStructured').mockResolvedValue({ ok: true });
-
-      await service.analyzeIntent('find a car', undefined, 'custom-model');
-
-      expect(spy).toHaveBeenCalledWith(
-        [{ role: 'user', content: 'Analyze the user intent: find a car' }],
-        expect.anything(),
-        undefined,
-        'intent_analysis',
-        'custom-model'
-      );
-    });
-
-    it('generateSuggestions, elaborateContent and evaluateDecision forward their inputs', async () => {
-      const service = buildService();
-      const spy = vi.spyOn(service, 'callOllamaStructured').mockResolvedValue({ ok: true });
-
-      await service.generateSuggestions('ctx');
-      await service.elaborateContent('summary', 'ctx');
-      await service.evaluateDecision({ a: 1 }, { c: 2 });
-
-      expect(spy).toHaveBeenNthCalledWith(1, expect.any(Array), expect.anything(), undefined, 'suggestion_generation', undefined);
-      expect(spy).toHaveBeenNthCalledWith(2, expect.any(Array), expect.anything(), undefined, 'content_elaboration', undefined);
-      expect(spy).toHaveBeenNthCalledWith(3, expect.any(Array), expect.anything(), undefined, 'decision_evaluation', undefined);
-    });
-  });
-
   describe('cloud configuration', () => {
     it('returns true when cloud is disabled', async () => {
       const service = buildService();
