@@ -28,4 +28,17 @@ describe('getSessionId (issues #225, #255)', () => {
     expect(first).toBeTruthy();
     expect(getSessionId()).toBe(first);
   });
+
+  it('builds the id from crypto.getRandomValues when randomUUID is unavailable', () => {
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array) => {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = i + 1;
+        return bytes;
+      }
+    });
+
+    const id = getSessionId();
+    expect(id).toBe('0102030405060708090a0b0c0d0e0f10');
+    vi.unstubAllGlobals();
+  });
 });
