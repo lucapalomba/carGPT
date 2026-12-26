@@ -157,7 +157,7 @@ export class AIService implements IAIService {
         const translatedCars = attachBudgetCheck(translatedResults.cars, budgetFilter.kept);
         // Marketplace deep links are deterministic and never come from the LLM:
         // attach them after translation so they are not localised or invented.
-        const linkedCars = attachSearchLinksToCars(translatedCars, {
+        const linkedCars = await attachSearchLinksToCars(translatedCars, {
           priceMax: budgetMax,
           country: searchIntent.user_country
         });
@@ -304,7 +304,7 @@ ${feedback}
         const translatedCars = attachBudgetCheck(translatedResults.cars, budgetCheckedCars);
         // Marketplace deep links for the suggested (and pinned) cars, built
         // deterministically from make/model, budget and country.
-        const linkedCars = attachSearchLinksToCars(translatedCars, {
+        const linkedCars = await attachSearchLinksToCars(translatedCars, {
           priceMax: budgetMax,
           country: searchIntent.user_country
         });

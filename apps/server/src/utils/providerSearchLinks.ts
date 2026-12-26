@@ -77,6 +77,15 @@ const AUTOSCOUT24_MODEL_OVERRIDES: Record<string, string> = {
   'bmw|3 series': '3er'
 };
 
+/**
+ * automobile.it uses its own model taxonomy: the Ioniq family is a single slug
+ * (`ioniq`), so `hyundai-ioniq-5-…` returns 404 — the slug is `hyundai-ioniq`.
+ */
+const AUTOMOBILE_IT_MODEL_OVERRIDES: Record<string, string> = {
+  'hyundai|ioniq 5': 'ioniq',
+  'hyundai|ioniq 6': 'ioniq'
+};
+
 const MIN_PRICE_FILTER = 500;
 
 /** Lower-case, accent-stripped, non-alphanumerics collapsed into single dashes. */
@@ -89,9 +98,43 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** Normalises the country code; defaults to Italy (the home market). */
+/** Country aliases the intent step really produces (ISO alpha-3, names) → ISO alpha-2 key. */
+const COUNTRY_ALIASES: Record<string, string> = {
+  ITA: 'IT',
+  ITALY: 'IT',
+  ITALIA: 'IT',
+  DEU: 'DE',
+  GERMANY: 'DE',
+  DEUTSCHLAND: 'DE',
+  AUT: 'AT',
+  AUSTRIA: 'AT',
+  CHE: 'CH',
+  SWITZERLAND: 'CH',
+  SVIZZERA: 'CH',
+  FRA: 'FR',
+  FRANCE: 'FR',
+  FRANCIA: 'FR',
+  ESP: 'ES',
+  SPAIN: 'ES',
+  SPAGNA: 'ES',
+  NLD: 'NL',
+  NETHERLANDS: 'NL',
+  'THE NETHERLANDS': 'NL',
+  'PAESI BASSI': 'NL',
+  BEL: 'BE',
+  BELGIUM: 'BE',
+  BELGIO: 'BE'
+};
+
+/**
+ * Normalises the country the search intent reports. The intent prompt returns
+ * ISO-3166 alpha-3 codes ("ITA", "DEU") or country names; the marketplace
+ * tables are keyed by alpha-2. Unknown values are returned upper-cased.
+ */
 function normaliseCountry(country: string | undefined): string {
-  return (country ?? 'IT').trim().toUpperCase();
+  const raw = (country ?? 'IT').trim().toUpperCase();
+  if (AUTOSCOUT24_COUNTRIES[raw]) return raw;
+  return COUNTRY_ALIASES[raw] ?? raw;
 }
 
 /**
@@ -105,7 +148,9 @@ export function stripGenerationToken(model: string): string {
   const cleaned = model.replace(/\s+[ivx\d]+\s+serie\s*$/i, '').trim();
   const tokens = cleaned.split(/\s+/).filter(Boolean);
   if (tokens.length <= 1) return tokens[0] ?? model.trim();
-  const generation = /^(?:mk\.?\s*\d+|m\s*\d+|gen\w*|[ivx]{1,4}|\d{1,2})$/i;
+  // Bare numbers are NOT generation tokens: "Ioniq 5", "Mazda 2" and "Series 3"
+  // keep their number (only roman numerals / Mk / M / Gen suffixes are dropped).
+  const generation = /^(?:mk\.?\s*\d+|m\s*\d+|gen\w*|[ivx]{1,4})$/i;
   while (tokens.length > 1 && generation.test(tokens[tokens.length - 1])) {
     tokens.pop();
   }
@@ -133,8 +178,10 @@ export function buildAutomobileItMakeSlug(make: string): string {
   return key.replace(/-/g, '_');
 }
 
-/** automobile.it model slug (plain slug, generation tokens dropped). */
+/** automobile.it model slug (plain slug, generation tokens dropped, site overrides applied). */
 export function buildAutomobileItModelSlug(make: string, model: string): string {
+  const override = AUTOMOBILE_IT_MODEL_OVERRIDES[`${make.trim().toLowerCase()}|${model.trim().toLowerCase()}`];
+  if (override) return override;
   return slugify(stripGenerationToken(model)) || slugify(model);
 }
 
@@ -209,20 +256,171 @@ export function buildAutomobileItSearchUrl(query: CarSearchQuery): string | null
 /**
  * All marketplace links for one car, in display order. Providers that cannot
  * serve the user's country are simply left out.
+ * These are the PRIMARY (deterministic) links: `resolveMarketplaceLinks` probes
+ * them and falls back to broader slugs when a model slug does not exist.
  */
 export function buildMarketplaceLinks(query: CarSearchQuery): MarketplaceLink[] {
   const links: MarketplaceLink[] = [];
   const as24 = buildAutoscout24SearchUrl(query);
-  if (as24) links.push({ provider: 'autoscout24', label: 'Vedi su AutoScout24', url: as24 });
+  if (as24) links.push({ provider: 'autoscout24', label: VEDI_AS24, url: as24 });
   const automobileIt = buildAutomobileItSearchUrl(query);
-  if (automobileIt) links.push({ provider: 'automobile-it', label: 'Vedi su automobile.it', url: automobileIt });
+  if (automobileIt) links.push({ provider: 'automobile-it', label: VEDI_AUTOMOBILE_IT, url: automobileIt });
+  return links;
+}
+
+const VEDI_AS24 = 'Vedi su AutoScout24';
+const VEDI_AUTOMOBILE_IT = 'Vedi su automobile.it';
+
+/** AS24 URL for an explicit model slug (null = make-level listing), sharing the filter logic. */
+function as24UrlFor(
+  country: { host: string; cy: string },
+  makeSlug: string,
+  modelSlug: string | null,
+  query: CarSearchQuery
+): string {
+  const params: Array<[string, string]> = [['atype', 'C'], ['cy', country.cy]];
+  const priceMax = normalisePriceMax(query.priceMax);
+  if (priceMax != null) params.push(['priceto', String(priceMax)]);
+  const [yearFrom, yearTo] = normaliseYears(query.yearFrom, query.yearTo);
+  if (yearFrom != null) params.push(['fregfrom', String(yearFrom)]);
+  if (yearTo != null) params.push(['fregto', String(yearTo)]);
+  params.push(['sort', 'price'], ['desc', '0']);
+  const path = modelSlug ? `/lst/${makeSlug}/${modelSlug}` : `/lst/${makeSlug}`;
+  return `${country.host}${path}?${toQueryString(params)}`;
+}
+
+/** automobile.it URL for an explicit model slug (null = make-level page). */
+function automobileItUrlFor(makeSlug: string, modelSlug: string | null, query: CarSearchQuery): string {
+  const priceMax = normalisePriceMax(query.priceMax);
+  const base = modelSlug && priceMax != null ? `${makeSlug}-${modelSlug}-${priceMax}` : modelSlug ? `${makeSlug}-${modelSlug}` : makeSlug;
+  const [yearFrom] = normaliseYears(query.yearFrom, query.yearTo);
+  const search = yearFrom != null ? `?${toQueryString([['immatricolazione', String(yearFrom)]])}` : '';
+  return `https://www.automobile.it/${base}${search}`;
+}
+
+/** First word slug of a model, the first broader fallback ("Corolla Touring" → `corolla`). */
+function firstWordSlug(make: string, model: string): string {
+  const first = stripGenerationToken(model).split(/\s+/)[0] ?? '';
+  return slugify(first);
+}
+
+/**
+ * AutoScout24 candidate URLs from most to least specific: full model slug,
+ * first-word slug, make-level listing. The first one that answers 200 wins.
+ */
+export function buildAutoscout24Candidates(query: CarSearchQuery): string[] {
+  const country = AUTOSCOUT24_COUNTRIES[normaliseCountry(query.country)];
+  if (!country) return [];
+  const makeSlug = buildAutoscout24MakeSlug(query.make ?? '');
+  if (!makeSlug) return [];
+  const full = buildAutoscout24ModelSlug(query.make ?? '', query.model ?? '');
+  const broad = firstWordSlug(query.make ?? '', query.model ?? '');
+  const slugs = Array.from(new Set([full, broad].filter(Boolean)));
+  const urls = slugs.map((slug) => as24UrlFor(country, makeSlug, slug, query));
+  urls.push(as24UrlFor(country, makeSlug, null, query));
+  return Array.from(new Set(urls));
+}
+
+/**
+ * automobile.it candidate URLs from most to least specific: full model slug,
+ * first-word slug, first-word slug without the price segment (some slugs reject
+ * it), make-level page. The first one that answers 200 wins.
+ */
+export function buildAutomobileItCandidates(query: CarSearchQuery): string[] {
+  if (normaliseCountry(query.country) !== 'IT') return [];
+  const makeSlug = buildAutomobileItMakeSlug(query.make ?? '');
+  if (!makeSlug) return [];
+  const full = buildAutomobileItModelSlug(query.make ?? '', query.model ?? '');
+  const broad = firstWordSlug(query.make ?? '', query.model ?? '');
+  const urls: string[] = [];
+  for (const slug of Array.from(new Set([full, broad].filter(Boolean)))) {
+    urls.push(automobileItUrlFor(makeSlug, slug, query));
+  }
+  if (broad) urls.push(automobileItUrlFor(makeSlug, broad, { ...query, priceMax: null }));
+  urls.push(automobileItUrlFor(makeSlug, null, query));
+  return Array.from(new Set(urls));
+}
+
+export interface ResolvedLinksOptions {
+  /** Network probe used to validate a candidate URL; injectable for tests. */
+  probe?: (url: string) => Promise<boolean>;
+  /** Timeout for the default HEAD probe. */
+  timeoutMs?: number;
+}
+
+const PROBE_TTL_MS = 6 * 60 * 60 * 1000;
+const probeCache = new Map<string, { ok: boolean; at: number }>();
+
+/** Clears the candidate probe cache (used by tests). */
+export function clearProviderLinkCache(): void {
+  probeCache.clear();
+}
+
+/**
+ * Default probe: HEAD request on the candidate URL. A non-2xx answer (the sites
+ * reply 404 for unknown slugs) means the candidate does not exist. Network
+ * errors are treated as "unknown" and leave the primary link in place.
+ */
+async function defaultProbe(url: string, timeoutMs = 4000): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; CarGPT-link-check)' }
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function probeCached(url: string, probe: (url: string) => Promise<boolean>): Promise<boolean> {
+  const now = Date.now();
+  const hit = probeCache.get(url);
+  if (hit && now - hit.at < PROBE_TTL_MS) return hit.ok;
+  const ok = await probe(url);
+  if (probeCache.size > 2000) probeCache.clear();
+  probeCache.set(url, { ok, at: now });
+  return ok;
+}
+
+async function pickFirstValid(candidates: string[], probe: (url: string) => Promise<boolean>): Promise<string | null> {
+  if (candidates.length === 0) return null;
+  const checks = await Promise.all(candidates.map((url) => probeCached(url, probe)));
+  const index = checks.findIndex(Boolean);
+  // Nothing answered 2xx (network down or site changed): keep the most specific link.
+  return candidates[index === -1 ? 0 : index];
+}
+
+/**
+ * Resolves the final marketplace links for one car by probing the candidate
+ * URLs in parallel and picking the most specific one that exists. Cached per
+ * URL, so repeated searches for the same model do not hit the networks again.
+ */
+export async function resolveMarketplaceLinks(
+  query: CarSearchQuery,
+  options: ResolvedLinksOptions = {}
+): Promise<MarketplaceLink[]> {
+  const probe = options.probe ?? ((url: string) => defaultProbe(url, options.timeoutMs));
+  const [as24, automobileIt] = await Promise.all([
+    pickFirstValid(buildAutoscout24Candidates(query), probe),
+    pickFirstValid(buildAutomobileItCandidates(query), probe)
+  ]);
+  const links: MarketplaceLink[] = [];
+  if (as24) links.push({ provider: 'autoscout24', label: VEDI_AS24, url: as24 });
+  if (automobileIt) links.push({ provider: 'automobile-it', label: VEDI_AUTOMOBILE_IT, url: automobileIt });
   return links;
 }
 
 export interface SearchLinksContext {
   /** User's budget ceiling in EUR (parsed from the search intent). */
   priceMax?: number | null;
-  /** User's country (ISO-3166 alpha-2, e.g. 'IT'). */
+  /** User's country (ISO-3166 alpha-2 or the alpha-3 the intent returns). */
   country?: string;
 }
 
@@ -232,19 +430,22 @@ export interface SearchLinksContext {
  * Runs after translation and re-attaches by the car objects themselves, so the
  * links never depend on the LLM output and are never translated.
  */
-export function attachSearchLinksToCars<T extends { make: string; model: string; year?: unknown }>(
+export async function attachSearchLinksToCars<T extends { make: string; model: string; year?: unknown }>(
   cars: T[],
-  context: SearchLinksContext
-): Array<T & { search_links: MarketplaceLink[] }> {
-  return cars.map((car) => {
-    const year = typeof car.year === 'number' ? car.year : Number(car.year);
-    const query: CarSearchQuery = {
-      make: car.make,
-      model: car.model,
-      yearFrom: Number.isInteger(year) ? year : undefined,
-      priceMax: context.priceMax,
-      country: context.country
-    };
-    return { ...car, search_links: buildMarketplaceLinks(query) };
-  });
+  context: SearchLinksContext,
+  options: ResolvedLinksOptions = {}
+): Promise<Array<T & { search_links: MarketplaceLink[] }>> {
+  return Promise.all(
+    cars.map(async (car) => {
+      const year = typeof car.year === 'number' ? car.year : Number(car.year);
+      const query: CarSearchQuery = {
+        make: car.make,
+        model: car.model,
+        yearFrom: Number.isInteger(year) ? year : undefined,
+        priceMax: context.priceMax,
+        country: context.country
+      };
+      return { ...car, search_links: await resolveMarketplaceLinks(query, options) };
+    })
+  );
 }

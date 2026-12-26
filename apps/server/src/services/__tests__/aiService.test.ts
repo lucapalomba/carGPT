@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AIService } from '../aiService.js';
 import { config } from '../../config/index.js';
 import logger from '../../utils/logger.js';
+import { clearProviderLinkCache } from '../../utils/providerSearchLinks.js';
 
 // Mock langfuse
 vi.mock('../../utils/langfuse.js', () => ({
@@ -27,6 +28,10 @@ describe('AIService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // Marketplace link resolution probes candidate URLs with HEAD; stub it so
+    // tests never touch the network and always accept the primary candidate.
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })));
+    clearProviderLinkCache();
     
     // Create mocked instances
     mockOllamaService = { verifyOllama: vi.fn() };
@@ -46,6 +51,11 @@ describe('AIService', () => {
       mockEnrichmentService,
       mockJudgeService
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearProviderLinkCache();
   });
 
   describe('findCarsWithImages', () => {
@@ -417,7 +427,8 @@ describe('AIService', () => {
 
     it('attaches deterministic provider links built from make/model, budget and country', async () => {
       const car = { make: 'Volkswagen', model: 'Golf', year: 2018, price: '16000 EUR' };
-      setup({ user_country: 'IT', constraints: { budget: '20.000 EUR' } }, [car]);
+      // The intent step returns ISO alpha-3 codes ("ITA") in practice
+      setup({ user_country: 'ITA', constraints: { budget: '20.000 EUR' } }, [car]);
 
       const result = await aiService.findCarsWithImages('req', 'it', 'sess');
 

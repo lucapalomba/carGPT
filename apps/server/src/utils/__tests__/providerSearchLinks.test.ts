@@ -1,10 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   buildAutoscout24SearchUrl,
   buildAutoscout24BrowseUrl,
   buildAutomobileItSearchUrl,
   buildMarketplaceLinks,
   attachSearchLinksToCars,
+  resolveMarketplaceLinks,
+  buildAutoscout24Candidates,
+  buildAutomobileItCandidates,
+  clearProviderLinkCache,
   stripGenerationToken,
   buildAutoscout24MakeSlug,
   buildAutomobileItMakeSlug
@@ -33,6 +37,8 @@ describe('stripGenerationToken', () => {
     expect(stripGenerationToken('Yaris')).toBe('Yaris');
     expect(stripGenerationToken('Golf GTI')).toBe('Golf GTI');
     expect(stripGenerationToken('C3')).toBe('C3');
+    expect(stripGenerationToken('Ioniq 5')).toBe('Ioniq 5');
+    expect(stripGenerationToken('Mazda 2')).toBe('Mazda 2');
   });
 });
 
@@ -93,6 +99,18 @@ describe('buildAutoscout24SearchUrl', () => {
     expect(buildAutoscout24SearchUrl({ make: 'Volkswagen', model: '', country: 'IT' })).toBeNull();
   });
 
+  it('accepts the alpha-3 codes and country names the intent prompt returns', () => {
+    expect(
+      buildAutoscout24SearchUrl({ make: 'Volkswagen', model: 'Golf', priceMax: 20000, country: 'ITA' })
+    ).toBe('https://www.autoscout24.it/lst/volkswagen/golf?atype=C&cy=I&priceto=20000&sort=price&desc=0');
+    expect(buildAutoscout24SearchUrl({ make: 'BMW', model: '3 Series', country: 'Germany' })).toContain(
+      'https://www.autoscout24.de/lst/bmw/3er?'
+    );
+    expect(buildAutomobileItSearchUrl({ make: 'Toyota', model: 'Yaris', country: 'ITA' })).toBe(
+      'https://www.automobile.it/toyota-yaris'
+    );
+  });
+
   it('ignores implausible years and too-small budgets', () => {
     const url = buildAutoscout24SearchUrl({ make: 'Fiat', model: 'Panda', priceMax: 100, yearFrom: 1200, country: 'IT' });
     expect(url).not.toContain('priceto');
@@ -131,6 +149,12 @@ describe('buildAutomobileItSearchUrl', () => {
     );
   });
 
+  it('applies the observed model slug overrides (Ioniq family)', () => {
+    expect(
+      buildAutomobileItSearchUrl({ make: 'Hyundai', model: 'Ioniq 5', yearFrom: 2022, priceMax: 35000, country: 'IT' })
+    ).toBe('https://www.automobile.it/hyundai-ioniq-35000?immatricolazione=2022');
+  });
+
   it('is Italy-only', () => {
     expect(buildAutomobileItSearchUrl({ make: 'Toyota', model: 'Yaris', country: 'DE' })).toBeNull();
   });
@@ -155,13 +179,15 @@ describe('buildMarketplaceLinks', () => {
 });
 
 describe('attachSearchLinksToCars', () => {
-  it('attaches links using the car year as from-year, the budget and the country', () => {
+  const acceptAll = { probe: async () => true };
+
+  it('attaches links using the car year as from-year, the budget and the country', async () => {
     const cars = [
       { make: 'Volkswagen', model: 'Golf', year: 2018, price: '16000 EUR' },
       { make: 'Alfa Romeo', model: 'Giulietta', year: '2019', price: '12000 EUR' }
     ];
 
-    const linked = attachSearchLinksToCars(cars, { priceMax: 20000, country: 'IT' });
+    const linked = await attachSearchLinksToCars(cars, { priceMax: 20000, country: 'IT' }, acceptAll);
 
     expect(linked[0].search_links.map(l => l.provider)).toEqual(['autoscout24', 'automobile-it']);
     expect(linked[0].search_links[0].url).toBe(
@@ -173,13 +199,59 @@ describe('attachSearchLinksToCars', () => {
     expect((cars[0] as Record<string, unknown>).search_links).toBeUndefined();
   });
 
-  it('omits the year filter when the car has no usable year and keeps other fields', () => {
-    const linked = attachSearchLinksToCars([{ make: 'Fiat', model: 'Panda', year: 'n/a', extra: 1 }], {
-      priceMax: 12000,
-      country: 'IT'
-    });
+  it('omits the year filter when the car has no usable year and keeps other fields', async () => {
+    const linked = await attachSearchLinksToCars(
+      [{ make: 'Fiat', model: 'Panda', year: 'n/a', extra: 1 }],
+      { priceMax: 12000, country: 'IT' },
+      acceptAll
+    );
 
     expect(linked[0].extra).toBe(1);
     expect(linked[0].search_links[0].url).not.toContain('fregfrom');
+  });
+});
+
+describe('candidate URLs and resolution', () => {
+  beforeEach(() => clearProviderLinkCache());
+
+  it('lists candidates from the exact model slug down to the make-level listing', () => {
+    const as24 = buildAutoscout24Candidates({ make: 'Toyota', model: 'Corolla Touring', yearFrom: 2024, priceMax: 35000, country: 'IT' });
+    expect(as24[0]).toContain('/lst/toyota/corolla-touring?');
+    expect(as24[1]).toContain('/lst/toyota/corolla?');
+    expect(as24[as24.length - 1]).toContain('/lst/toyota?');
+
+    const autoIt = buildAutomobileItCandidates({ make: 'Toyota', model: 'Corolla Touring', yearFrom: 2024, priceMax: 35000, country: 'IT' });
+    expect(autoIt[0]).toBe('https://www.automobile.it/toyota-corolla-touring-35000?immatricolazione=2024');
+    expect(autoIt).toContain('https://www.automobile.it/toyota-corolla-35000?immatricolazione=2024');
+    expect(autoIt[autoIt.length - 1]).toBe('https://www.automobile.it/toyota?immatricolazione=2024');
+  });
+
+  it('falls back to the broader slug when the exact model URL answers 404', async () => {
+    const probe = async (url: string) => !url.includes('corolla-touring');
+    const links = await resolveMarketplaceLinks(
+      { make: 'Toyota', model: 'Corolla Touring', yearFrom: 2024, priceMax: 35000, country: 'ITA' },
+      { probe }
+    );
+
+    expect(links[0].url).toContain('https://www.autoscout24.it/lst/toyota/corolla?');
+    expect(links[1].url).toBe('https://www.automobile.it/toyota-corolla-35000?immatricolazione=2024');
+  });
+
+  it('keeps the primary link when every probe fails (offline)', async () => {
+    const links = await resolveMarketplaceLinks(
+      { make: 'Fiat', model: 'Panda', country: 'IT' },
+      { probe: async () => false }
+    );
+
+    expect(links[0].url).toContain('https://www.autoscout24.it/lst/fiat/panda?');
+    expect(links[1].url).toBe('https://www.automobile.it/fiat-panda');
+  });
+
+  it('caches probe results so repeated calls do not hit the network again', async () => {
+    const probe = vi.fn(async () => true);
+    await resolveMarketplaceLinks({ make: 'Toyota', model: 'Yaris', country: 'IT' }, { probe });
+    const calls = probe.mock.calls.length;
+    await resolveMarketplaceLinks({ make: 'Toyota', model: 'Yaris', country: 'IT' }, { probe });
+    expect(probe.mock.calls.length).toBe(calls);
   });
 });
