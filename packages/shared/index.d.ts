@@ -3,6 +3,12 @@
  * Type-only package: consumers must use `import type`.
  */
 
+export interface CarSearchLink {
+  provider: 'autoscout24' | 'automobile-it';
+  label: string;
+  url: string;
+}
+
 export interface Car {
   make: string;
   model: string;
@@ -30,6 +36,8 @@ export interface Car {
     sourceUrl?: string;
   }>;
   budgetCheck?: 'within' | 'unknown';
+  /** Deep links to the live marketplace searches for this car, built deterministically by the server. */
+  search_links?: CarSearchLink[];
   [key: string]: unknown;
 }
 

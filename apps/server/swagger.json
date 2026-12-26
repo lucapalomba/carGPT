@@ -269,6 +269,19 @@
             }
           }
         },
+        "search_links": {
+          "type": "array",
+          "description": "Deterministic deep links to the live marketplace searches for this car (built by the server from make/model, the user's budget and the user's country)",
+          "items": {
+            "type": "object",
+            "required": ["provider", "label", "url"],
+            "properties": {
+              "provider": { "type": "string", "enum": ["autoscout24", "automobile-it"] },
+              "label": { "type": "string" },
+              "url": { "type": "string", "format": "uri" }
+            }
+          }
+        },
         "additionalProperties": true
       },
       "SearchIntent": {

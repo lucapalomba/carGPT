@@ -5,6 +5,11 @@ All notable changes to CarGPT will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 🚀 Features
+- **Verify-on-marketplace links**: each suggested car now carries deterministic `search_links` to the live AutoScout24 and automobile.it listing searches, prefilled with the car's make/model, the user's budget and the suggested registration year. The links are built server-side after translation (never by the LLM), and the web comparison table shows them under each car card.
+
 ## [v2.4] - 2026-03-07
 
 ### 📟 Agent Collaboration & Governance

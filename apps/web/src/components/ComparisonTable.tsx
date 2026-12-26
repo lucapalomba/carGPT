@@ -100,6 +100,25 @@ function ComparisonTableHeader() {
             <Text fontSize="xs" fontWeight="light" color="fg">{car.precise_model}</Text>
             <Text color="fg.muted" fontWeight="normal">{car.year}</Text>
             <ImageCarousel images={car.images || []} aria-label={`Images for ${car.make} ${car.model}`} />
+            {car.search_links && car.search_links.length > 0 && (
+              <Stack gap={2} mt={3}>
+                {car.search_links.map((link) => (
+                  <Button
+                    key={link.provider}
+                    asChild
+                    size="sm"
+                    variant="surface"
+                    colorPalette="brand"
+                    fontWeight="semibold"
+                    data-testid={`provider-link-${link.provider}`}
+                  >
+                    <a href={link.url} target="_blank" rel="noopener noreferrer">
+                      {link.label}
+                    </a>
+                  </Button>
+                ))}
+              </Stack>
+            )}
           </Table.ColumnHeader>
         ))}
       </Table.Row>

@@ -218,3 +218,33 @@ export function buildMarketplaceLinks(query: CarSearchQuery): MarketplaceLink[] 
   if (automobileIt) links.push({ provider: 'automobile-it', label: 'Vedi su automobile.it', url: automobileIt });
   return links;
 }
+
+export interface SearchLinksContext {
+  /** User's budget ceiling in EUR (parsed from the search intent). */
+  priceMax?: number | null;
+  /** User's country (ISO-3166 alpha-2, e.g. 'IT'). */
+  country?: string;
+}
+
+/**
+ * Attaches `search_links` to every car of a response (make/model from the car,
+ * year as the from-year filter, budget and country from the search intent).
+ * Runs after translation and re-attaches by the car objects themselves, so the
+ * links never depend on the LLM output and are never translated.
+ */
+export function attachSearchLinksToCars<T extends { make: string; model: string; year?: unknown }>(
+  cars: T[],
+  context: SearchLinksContext
+): Array<T & { search_links: MarketplaceLink[] }> {
+  return cars.map((car) => {
+    const year = typeof car.year === 'number' ? car.year : Number(car.year);
+    const query: CarSearchQuery = {
+      make: car.make,
+      model: car.model,
+      yearFrom: Number.isInteger(year) ? year : undefined,
+      priceMax: context.priceMax,
+      country: context.country
+    };
+    return { ...car, search_links: buildMarketplaceLinks(query) };
+  });
+}

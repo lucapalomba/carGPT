@@ -4,6 +4,7 @@ import {
   buildAutoscout24BrowseUrl,
   buildAutomobileItSearchUrl,
   buildMarketplaceLinks,
+  attachSearchLinksToCars,
   stripGenerationToken,
   buildAutoscout24MakeSlug,
   buildAutomobileItMakeSlug
@@ -150,5 +151,35 @@ describe('buildMarketplaceLinks', () => {
 
   it('returns an empty list when nothing can be built', () => {
     expect(buildMarketplaceLinks({ make: '', model: '', country: 'IT' })).toEqual([]);
+  });
+});
+
+describe('attachSearchLinksToCars', () => {
+  it('attaches links using the car year as from-year, the budget and the country', () => {
+    const cars = [
+      { make: 'Volkswagen', model: 'Golf', year: 2018, price: '16000 EUR' },
+      { make: 'Alfa Romeo', model: 'Giulietta', year: '2019', price: '12000 EUR' }
+    ];
+
+    const linked = attachSearchLinksToCars(cars, { priceMax: 20000, country: 'IT' });
+
+    expect(linked[0].search_links.map(l => l.provider)).toEqual(['autoscout24', 'automobile-it']);
+    expect(linked[0].search_links[0].url).toBe(
+      'https://www.autoscout24.it/lst/volkswagen/golf?atype=C&cy=I&priceto=20000&fregfrom=2018&sort=price&desc=0'
+    );
+    expect(linked[1].search_links[0].url).toContain('/lst/alfa-romeo/giulietta?');
+    expect(linked[1].search_links[0].url).toContain('fregfrom=2019');
+    // Original objects are not mutated
+    expect((cars[0] as Record<string, unknown>).search_links).toBeUndefined();
+  });
+
+  it('omits the year filter when the car has no usable year and keeps other fields', () => {
+    const linked = attachSearchLinksToCars([{ make: 'Fiat', model: 'Panda', year: 'n/a', extra: 1 }], {
+      priceMax: 12000,
+      country: 'IT'
+    });
+
+    expect(linked[0].extra).toBe(1);
+    expect(linked[0].search_links[0].url).not.toContain('fregfrom');
   });
 });

@@ -15,6 +15,7 @@ import { langfuse } from '../utils/langfuse.js';
 import { config } from '../config/index.js';
 import logger from '../utils/logger.js';
 import { parseBudgetMax, filterCarsWithinBudget, attachBudgetCheck } from '../utils/priceBudget.js';
+import { attachSearchLinksToCars } from '../utils/providerSearchLinks.js';
 
 // Export Shared Types for consumers
 export type { Car, JudgeResult, SearchResponse };
@@ -154,8 +155,14 @@ export class AIService implements IAIService {
         // Translation rebuilds each car from the model output; re-attach the
         // deterministic budgetCheck flag so the UI and Judge still receive it (#233).
         const translatedCars = attachBudgetCheck(translatedResults.cars, budgetFilter.kept);
+        // Marketplace deep links are deterministic and never come from the LLM:
+        // attach them after translation so they are not localised or invented.
+        const linkedCars = attachSearchLinksToCars(translatedCars, {
+          priceMax: budgetMax,
+          country: searchIntent.user_country
+        });
         const enrichedCars = await this.withRetry('enrichCarsWithImages', () =>
-          this.enrichmentService.enrichCarsWithImages(translatedCars, trace)
+          this.enrichmentService.enrichCarsWithImages(linkedCars, trace)
         );
 
         const result: SearchResponse = {
@@ -295,8 +302,14 @@ ${feedback}
         );
         // Re-attach the deterministic budgetCheck flag after translation (issue #233).
         const translatedCars = attachBudgetCheck(translatedResults.cars, budgetCheckedCars);
+        // Marketplace deep links for the suggested (and pinned) cars, built
+        // deterministically from make/model, budget and country.
+        const linkedCars = attachSearchLinksToCars(translatedCars, {
+          priceMax: budgetMax,
+          country: searchIntent.user_country
+        });
         const enrichedCars = await this.withRetry('enrichCarsWithImages', () =>
-          this.enrichmentService.enrichCarsWithImages(translatedCars, trace)
+          this.enrichmentService.enrichCarsWithImages(linkedCars, trace)
         );
 
         const result: SearchResponse = {

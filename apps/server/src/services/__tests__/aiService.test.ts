@@ -402,4 +402,55 @@ describe('AIService', () => {
       expect(makes).not.toContain('Jaguar');
     });
   });
+
+  describe('marketplace search links', () => {
+    const setup = (searchIntent: any, elaborated: any[]) => {
+      vi.mocked(mockIntentService.determineSearchIntent).mockResolvedValue(searchIntent);
+      vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [], analysis: 'a' });
+      vi.mocked(mockElaborationService.elaborateCars).mockResolvedValue(elaborated);
+      vi.mocked(mockTranslationService.translateResults).mockImplementation(
+        async (input: any) => ({ cars: input.cars, analysis: input.analysis }) as any
+      );
+      vi.mocked(mockEnrichmentService.enrichCarsWithImages).mockImplementation(async (cars: any) => cars);
+      vi.mocked(mockJudgeService.evaluateResponse).mockResolvedValue({ verdict: 'ok', vote: 80 });
+    };
+
+    it('attaches deterministic provider links built from make/model, budget and country', async () => {
+      const car = { make: 'Volkswagen', model: 'Golf', year: 2018, price: '16000 EUR' };
+      setup({ user_country: 'IT', constraints: { budget: '20.000 EUR' } }, [car]);
+
+      const result = await aiService.findCarsWithImages('req', 'it', 'sess');
+
+      expect(result.cars[0].search_links).toEqual([
+        {
+          provider: 'autoscout24',
+          label: 'Vedi su AutoScout24',
+          url: 'https://www.autoscout24.it/lst/volkswagen/golf?atype=C&cy=I&priceto=20000&fregfrom=2018&sort=price&desc=0'
+        },
+        {
+          provider: 'automobile-it',
+          label: 'Vedi su automobile.it',
+          url: 'https://www.automobile.it/vw-golf-20000?immatricolazione=2018'
+        }
+      ]);
+    });
+
+    it('only links AutoScout24 outside Italy and still links pinned cars on refine', async () => {
+      const pinned = { make: 'Fiat', model: 'Panda', year: 2019, price: '15000 EUR', pinned: true };
+      const car = { make: 'Toyota', model: 'Yaris', year: 2020, price: '16000 EUR' };
+      setup({ user_country: 'DE', constraints: { budget: '20000' } }, [car]);
+      // Refinement elaborates the pinned cars plus the new suggestions
+      vi.mocked(mockElaborationService.elaborateCars).mockImplementation(async (cars: any) => cars);
+      vi.mocked(mockSuggestionService.getCarSuggestions).mockResolvedValue({ choices: [car], analysis: 'a' });
+
+      const result = await aiService.refineCarsWithImages('feedback', 'de', 'sess', 'ctx', [pinned] as any);
+
+      const pinned_out = result.cars.find(c => c.make === 'Fiat');
+      const suggested = result.cars.find(c => c.make === 'Toyota');
+      expect(pinned_out?.search_links?.[0].provider).toBe('autoscout24');
+      expect(pinned_out?.search_links?.[0].url).toContain('https://www.autoscout24.de/lst/fiat/panda');
+      expect(suggested?.search_links?.every(l => l.provider === 'autoscout24')).toBe(true);
+      expect(suggested?.search_links?.[0].url).toContain('https://www.autoscout24.de/lst/toyota/yaris');
+    });
+  });
 });
