@@ -35,3 +35,55 @@ describe('ComparisonTable price row (issue #212)', () => {
     expect(screen.queryByText('No information')).toBeNull();
   });
 });
+
+describe('ComparisonTable header provider links', () => {
+  afterEach(() => cleanup());
+
+  const renderHeader = (list: Car[]) =>
+    render(
+      <Provider>
+        <ComparisonTable.Provider cars={list} pinnedIndices={new Set()} onTogglePin={() => {}}>
+          <ComparisonTable.Root>
+            <ComparisonTable.Header />
+          </ComparisonTable.Root>
+        </ComparisonTable.Provider>
+      </Provider>
+    );
+
+  it('renders the marketplace links under each car card', () => {
+    renderHeader([
+      {
+        make: 'Volkswagen',
+        model: 'Golf',
+        year: 2018,
+        search_links: [
+          {
+            provider: 'autoscout24',
+            label: 'Vedi su AutoScout24',
+            url: 'https://www.autoscout24.it/lst/volkswagen/golf?atype=C&cy=I&priceto=20000&fregfrom=2018&sort=price&desc=0'
+          },
+          {
+            provider: 'automobile-it',
+            label: 'Vedi su automobile.it',
+            url: 'https://www.automobile.it/vw-golf-20000?immatricolazione=2018'
+          }
+        ]
+      } as Car
+    ]);
+
+    const as24 = screen.getByText('Vedi su AutoScout24').closest('a');
+    expect(as24).toHaveAttribute('href', expect.stringContaining('autoscout24.it/lst/volkswagen/golf'));
+    expect(as24).toHaveAttribute('target', '_blank');
+    expect(as24).toHaveAttribute('rel', expect.stringContaining('noopener'));
+
+    const autoIt = screen.getByText('Vedi su automobile.it').closest('a');
+    expect(autoIt).toHaveAttribute('href', 'https://www.automobile.it/vw-golf-20000?immatricolazione=2018');
+  });
+
+  it('renders no provider links when the car has none', () => {
+    renderHeader([{ make: 'Fiat', model: 'Panda', year: 2020 } as Car]);
+
+    expect(screen.queryByText('Vedi su AutoScout24')).toBeNull();
+    expect(screen.queryByText('Vedi su automobile.it')).toBeNull();
+  });
+});
