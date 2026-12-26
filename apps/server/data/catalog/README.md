@@ -77,6 +77,11 @@ Notes on the aggregates:
   language (`Gasoline` → `Petrol`, `Benzin` → `Petrol`, `Schaltgetriebe` → `Manual`, `Limousine` → `Sedan`).
 - Specs keep only plausible values (outliers such as 0 s 0–100 km/h or 0.3 L/100km are discarded).
 
+## Licences
+
+See **`LICENSES.md`** (data licence = ODbL 1.0, obligations, attribution) and
+`ATTRIBUTION-VehiclesDB.md` (verbatim upstream register notices required by CC-BY 4.0).
+
 ## Sources, coverage and licences
 
 | Source | Rows | Licence | Notes |
