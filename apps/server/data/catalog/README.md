@@ -6,24 +6,68 @@ Derived, normalized dataset behind a worldwide car recommendation: **8,747 model
 official country availability, technical specs and **2.95M marketplace listings** aggregated into
 used/new price bands per market.
 
-Built by `scripts/catalog/` from pinned upstream revisions — regenerate it with:
+Built by `scripts/catalog/` from pinned upstream revisions. **The dataset and the database are generated, not committed**; only the pipeline, this README and the licence files are in git:
 
 ```bash
-npm run catalog:fetch     # downloads ~200 MB of raw files into apps/server/data/catalog/raw/ (git-ignored)
-npm run catalog:build     # rebuilds the files below (about 10 s)
-npm run catalog:test      # unit tests for the matching / normalization rules
+npm run catalog:all       # fetch → build → db (the one command that fills everything)
+npm run catalog:fetch     # downloads ~200 MB of raw files into apps/server/data/catalog/raw/
+npm run catalog:build     # builds models.json / makes.json / unmatched.json / manifest.json (~10 s)
+npm run catalog:db        # loads the JSON catalog into catalog.sqlite (~2 s)
+npm run catalog:test      # unit tests for the matching rules, the build and the SQLite loader
 ```
+
+All four scripts accept `--raw-dir=`, `--out-dir=` / `--catalog=`, `--out=`; fetch and build accept
+`--include-nc` for the non-commercial markets (see below).
 
 ## Files
 
+Generated (git-ignored, listed here for reference):
+
 | File | Content |
 |---|---|
-| `models.json` | Array of model records (see schema below). Machine-readable, minified. |
+| `catalog.sqlite` | **Queryable database** the server uses (schema below), 4.6 MB. |
+| `models.json` | Array of model records (see schema below). Machine-readable, minified, 5.4 MB. |
 | `makes.json` | One record per make: slug, name, kinds, countries, regions, markets with listings, model count, best popularity decile. |
 | `unmatched.json` | Marketplace make labels that could not be mapped to the taxonomy (top 200 by listings) — the coverage gaps. |
 | `manifest.json` | Sources with URL/revision/licence/rows, measured totals and match rates, `generatedAt`. |
+| `raw/` | Upstream files (vehiclesdb.csv, engines.csv, 5 parquet files) downloaded by `catalog:fetch`. |
 
-## Model record
+Committed: `README.md`, `LICENSES.md`, `ATTRIBUTION-VehiclesDB.md`.
+
+## SQLite database (`catalog.sqlite`)
+
+Built by `npm run catalog:db` with Node's built-in `node:sqlite` (no native dependency). Open it
+read-only from the server: `new DatabaseSync(path.join(process.cwd(), 'data', 'catalog', 'catalog.sqlite'), { readOnly: true })`.
+
+| Table | Rows | Key columns |
+|---|---|---|
+| `models` | 8,747 | `id` PK (`volkswagen/golf`), `taxonomy` (`register`/`market`), `kind`, `make_slug`, `make_name`, `model_slug`, `model_name`, `body_types`, `countries`, `regions`, `aliases` (JSON arrays), `popularity_decile`, `production_start/end/status` |
+| `model_specs` | 1,684 | `model_id` PK → `models.id`, `variants`, `generations` (JSON), `power_hp_min/median/max`, `torque_nm_min/median/max`, `displacement_cc_min/max`, `zero_to_100_s_min`, `top_speed_kmh_max`, `fuel_economy_l100_min/max`, `length_mm`, `width_mm`, `height_mm`, `wheelbase_mm`, `curb_weight_kg`, `fuel_types`, `transmissions`, `drivetrains` (JSON arrays) |
+| `model_markets` | 7,026 | PK (`model_id`, `market`, `condition`); `listings`, `currency`, `price_p25/median/p75`, `price_eur_p25/median/p75`, `year_median`, `mileage_km_median`, `power_hp_median`, `fuel_top`, `transmission_top`, `body_top` (JSON) |
+| `makes` | 450 | `slug` PK, `name`, `kinds`, `countries`, `regions`, `markets` (JSON), `model_count`, `popularity_decile` |
+| `markets` | 5 | `id` PK, `country`, `currency`, `licence`, `commercial_use`, `rows`, `priced_listings`, `matched_listings`, `match_rate`, `used_listings`, `new_listings`, `listing_only_models` |
+| `sources` | depends on `--include-nc` | `id` PK, `name`, `homepage`, `url`, `revision`, `version`, `licence`, `commercial_use`, `attribution`, `rows`, `matched`, `match_rate` |
+| `meta` | 5 | `schemaVersion`, `catalogSchemaVersion`, `catalogGeneratedAt`, `loadedAt`, `includeNc` |
+
+Indexes: `models(make_slug)`, `models(kind)`, `models(popularity_decile)`,
+`model_markets(market, condition, price_median)`, `model_markets(model_id)`.
+
+Example query — cheapest used UK hatchbacks with at least 50 listings and a 2020+ median year:
+
+```sql
+SELECT m.id, mm.price_median, mm.year_median
+FROM models m JOIN model_markets mm ON mm.model_id = m.id
+WHERE mm.market = 'uk' AND mm.condition = 'used' AND mm.listings >= 50
+  AND m.body_types LIKE '%hatchback%' AND mm.year_median >= 2020
+ORDER BY mm.price_median LIMIT 5;
+```
+
+The database is written to a `.tmp` file and renamed at the end, so a running server never reads a
+half-loaded catalog; re-running `catalog:db` replaces it atomically.
+
+## Model record (JSON intermediate, `models.json`)
+
+Same data as the SQLite tables, as plain JSON records:
 
 ```jsonc
 {

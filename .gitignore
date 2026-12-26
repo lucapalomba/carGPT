@@ -40,5 +40,11 @@ apps/server/logs/
 # Budget measurement output — regenerable via scripts/measure-budget/measure.mjs
 scripts/measure-budget/*.json
 
-# World car catalog — raw downloads, regenerable via npm run catalog:fetch
+# World car catalog — generated data, rebuilt via npm run catalog:all
 apps/server/data/catalog/raw/
+apps/server/data/catalog/models.json
+apps/server/data/catalog/makes.json
+apps/server/data/catalog/unmatched.json
+apps/server/data/catalog/manifest.json
+apps/server/data/catalog/catalog.sqlite
+apps/server/data/catalog/*.tmp
