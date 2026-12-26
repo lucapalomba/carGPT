@@ -40,11 +40,16 @@
     "test:unit": "npm run test -w server && npm run test -w web",
     "test:e2e": "npm run test:e2e -w web",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "catalog:fetch": "node scripts/catalog/fetch.mjs",
+    "catalog:build": "node --max-old-space-size=6144 scripts/catalog/build.mjs",
+    "catalog:test": "node --test scripts/catalog/",
     "prepare": "husky install"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
     "husky": "^9.1.7",
+    "hyparquet": "^1.35.3",
+    "hyparquet-compressors": "^1.1.5",
     "nodemon": "^3.1.14",
     "@vitest/coverage-v8": "~5.1.2",
     "vitest": "~5.1.2"

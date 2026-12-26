@@ -1,0 +1,3376 @@
+{
+ "makes": [
+  {
+   "market": "uk",
+   "make": "DS AUTOMOBILES",
+   "listings": 784,
+   "models": [
+    {
+     "model": "DS 3",
+     "listings": 284
+    },
+    {
+     "model": "DS 3 CROSSBACK",
+     "listings": 139
+    },
+    {
+     "model": "DS 4",
+     "listings": 112
+    },
+    {
+     "model": "DS 7 CROSSBACK",
+     "listings": 105
+    },
+    {
+     "model": "DS 7",
+     "listings": 45
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "DS Automobiles",
+   "listings": 252,
+   "models": [
+    {
+     "model": "DS 7 Crossback",
+     "listings": 79
+    },
+    {
+     "model": "DS 3 Crossback",
+     "listings": 30
+    },
+    {
+     "model": "Ds 3",
+     "listings": 27
+    },
+    {
+     "model": "Ds 4",
+     "listings": 21
+    },
+    {
+     "model": "7 Crossback",
+     "listings": 20
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "DS Automobiles",
+   "listings": 233,
+   "models": [
+    {
+     "model": "DS4",
+     "listings": 72
+    },
+    {
+     "model": "Ds3クロスバック",
+     "listings": 50
+    },
+    {
+     "model": "Ds7クロスバック",
+     "listings": 25
+    },
+    {
+     "model": "DS3",
+     "listings": 22
+    },
+    {
+     "model": "DS9",
+     "listings": 15
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "DS AUTOMOBILES",
+   "listings": 215,
+   "models": [
+    {
+     "model": "DS3",
+     "listings": 65
+    },
+    {
+     "model": "DS7",
+     "listings": 62
+    },
+    {
+     "model": "N°4",
+     "listings": 56
+    },
+    {
+     "model": "DS5",
+     "listings": 12
+    },
+    {
+     "model": "N°8",
+     "listings": 9
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Kabe",
+   "listings": 161,
+   "models": [
+    {
+     "model": "Royal",
+     "listings": 43
+    },
+    {
+     "model": "Travel Master",
+     "listings": 41
+    },
+    {
+     "model": "Imperial",
+     "listings": 26
+    },
+    {
+     "model": "Estate",
+     "listings": 15
+    },
+    {
+     "model": "Classic",
+     "listings": 8
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Cfmoto",
+   "listings": 150,
+   "models": [
+    {
+     "model": "C-Force",
+     "listings": 59
+    },
+    {
+     "model": "U-Force",
+     "listings": 22
+    },
+    {
+     "model": "1000 Mt-X",
+     "listings": 13
+    },
+    {
+     "model": "450 Cl-C",
+     "listings": 13
+    },
+    {
+     "model": "450 Mt",
+     "listings": 10
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Adria",
+   "listings": 130,
+   "models": [
+    {
+     "model": "Alpina",
+     "listings": 20
+    },
+    {
+     "model": "Twin",
+     "listings": 18
+    },
+    {
+     "model": "Matrix",
+     "listings": 18
+    },
+    {
+     "model": "Adora",
+     "listings": 17
+    },
+    {
+     "model": "Coral",
+     "listings": 15
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Övriga",
+   "listings": 106,
+   "models": [
+    {
+     "model": "300",
+     "listings": 18
+    },
+    {
+     "model": "Pro",
+     "listings": 7
+    },
+    {
+     "model": "Trialmaster",
+     "listings": 6
+    },
+    {
+     "model": "48",
+     "listings": 5
+    },
+    {
+     "model": "Fieldmaster",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Knaus",
+   "listings": 100,
+   "models": [
+    {
+     "model": "L!Ve",
+     "listings": 18
+    },
+    {
+     "model": "Van",
+     "listings": 16
+    },
+    {
+     "model": "Südwind",
+     "listings": 15
+    },
+    {
+     "model": "Sport",
+     "listings": 11
+    },
+    {
+     "model": "Sky",
+     "listings": 7
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Harley-Davidson",
+   "listings": 84,
+   "models": [
+    {
+     "model": "CVO Street Glide",
+     "listings": 11
+    },
+    {
+     "model": "Road Glide",
+     "listings": 10
+    },
+    {
+     "model": "Pan America",
+     "listings": 7
+    },
+    {
+     "model": "Super Glide",
+     "listings": 6
+    },
+    {
+     "model": "Sportster S",
+     "listings": 5
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "GWM",
+   "listings": 76,
+   "models": [
+    {
+     "model": "ORA 03",
+     "listings": 28
+    },
+    {
+     "model": "POER300",
+     "listings": 25
+    },
+    {
+     "model": "Haval Jolion Pro",
+     "listings": 14
+    },
+    {
+     "model": "Funky Cat",
+     "listings": 9
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Seres",
+   "listings": 59,
+   "models": [
+    {
+     "model": "5",
+     "listings": 57
+    },
+    {
+     "model": "3",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Segway",
+   "listings": 55,
+   "models": [
+    {
+     "model": "Snarler",
+     "listings": 42
+    },
+    {
+     "model": "Fugleman",
+     "listings": 11
+    },
+    {
+     "model": "Villain",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Husqvarna",
+   "listings": 50,
+   "models": [
+    {
+     "model": "Vitpilen",
+     "listings": 9
+    },
+    {
+     "model": "Norden 901",
+     "listings": 7
+    },
+    {
+     "model": "Tc 85",
+     "listings": 6
+    },
+    {
+     "model": "Fc 450",
+     "listings": 5
+    },
+    {
+     "model": "Svartpilen",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "WESTFALIA",
+   "listings": 47,
+   "models": [
+    {
+     "model": "Columbus",
+     "listings": 15
+    },
+    {
+     "model": "Sven Hedin",
+     "listings": 11
+    },
+    {
+     "model": "CLUB JOKER",
+     "listings": 6
+    },
+    {
+     "model": "Kelsey",
+     "listings": 5
+    },
+    {
+     "model": "James Cook",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Weinsberg",
+   "listings": 45,
+   "models": [
+    {
+     "model": "CaraBus",
+     "listings": 10
+    },
+    {
+     "model": "CaraSuite",
+     "listings": 10
+    },
+    {
+     "model": "CaraOne",
+     "listings": 8
+    },
+    {
+     "model": "CaraCompact",
+     "listings": 6
+    },
+    {
+     "model": "CaraLoft",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Carthago",
+   "listings": 35,
+   "models": [
+    {
+     "model": "Chic",
+     "listings": 14
+    },
+    {
+     "model": "Chic E-line",
+     "listings": 9
+    },
+    {
+     "model": "Chic C-line",
+     "listings": 4
+    },
+    {
+     "model": "Malibu",
+     "listings": 3
+    },
+    {
+     "model": "Liner For Two",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "TruckMasters",
+   "listings": 34,
+   "models": [
+    {
+     "model": "OX 4x4",
+     "listings": 18
+    },
+    {
+     "model": "Ox 4X4",
+     "listings": 13
+    },
+    {
+     "model": "OX",
+     "listings": 1
+    },
+    {
+     "model": "Hilux",
+     "listings": 1
+    },
+    {
+     "model": "Land Cruiser",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Hobby",
+   "listings": 32,
+   "models": [
+    {
+     "model": "560",
+     "listings": 9
+    },
+    {
+     "model": "545",
+     "listings": 5
+    },
+    {
+     "model": "540",
+     "listings": 2
+    },
+    {
+     "model": "Optima",
+     "listings": 2
+    },
+    {
+     "model": "650",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Sun living",
+   "listings": 31,
+   "models": [
+    {
+     "model": "V Serie",
+     "listings": 12
+    },
+    {
+     "model": "S Serie",
+     "listings": 10
+    },
+    {
+     "model": "C Serie",
+     "listings": 5
+    },
+    {
+     "model": "A Serie",
+     "listings": 2
+    },
+    {
+     "model": "Lido",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Pilote",
+   "listings": 30,
+   "models": [
+    {
+     "model": "G",
+     "listings": 9
+    },
+    {
+     "model": "P740",
+     "listings": 8
+    },
+    {
+     "model": "P650",
+     "listings": 3
+    },
+    {
+     "model": "Pacific",
+     "listings": 2
+    },
+    {
+     "model": "P726",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Rapido",
+   "listings": 28,
+   "models": [
+    {
+     "model": "C55",
+     "listings": 6
+    },
+    {
+     "model": "866",
+     "listings": 4
+    },
+    {
+     "model": "V62",
+     "listings": 2
+    },
+    {
+     "model": "M66",
+     "listings": 2
+    },
+    {
+     "model": "V43",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Bürstner",
+   "listings": 27,
+   "models": [
+    {
+     "model": "I",
+     "listings": 4
+    },
+    {
+     "model": "Ixeo",
+     "listings": 3
+    },
+    {
+     "model": "B66",
+     "listings": 3
+    },
+    {
+     "model": "Elegance",
+     "listings": 3
+    },
+    {
+     "model": "Argos",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ADRIA",
+   "listings": 27,
+   "models": [
+    {
+     "model": "TWIN",
+     "listings": 6
+    },
+    {
+     "model": "MATRIX",
+     "listings": 6
+    },
+    {
+     "model": "COMPACT",
+     "listings": 3
+    },
+    {
+     "model": "ADORA",
+     "listings": 2
+    },
+    {
+     "model": "SONIC",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Rieju",
+   "listings": 26,
+   "models": [
+    {
+     "model": "MRT",
+     "listings": 14
+    },
+    {
+     "model": "Drac",
+     "listings": 8
+    },
+    {
+     "model": "e-Tango",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "CHAUSSON",
+   "listings": 26,
+   "models": [
+    {
+     "model": "640",
+     "listings": 3
+    },
+    {
+     "model": "650",
+     "listings": 3
+    },
+    {
+     "model": "777",
+     "listings": 2
+    },
+    {
+     "model": "S697",
+     "listings": 2
+    },
+    {
+     "model": "630",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Exlantix",
+   "listings": 25,
+   "models": [
+    {
+     "model": "ET",
+     "listings": 17
+    },
+    {
+     "model": "ES",
+     "listings": 8
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Goes",
+   "listings": 24,
+   "models": [
+    {
+     "model": "Terrox",
+     "listings": 24
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Ci",
+   "listings": 23,
+   "models": [
+    {
+     "model": "Magis",
+     "listings": 21
+    },
+    {
+     "model": "Kyros",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Yamaha",
+   "listings": 21,
+   "models": [
+    {
+     "model": "MT",
+     "listings": 15
+    },
+    {
+     "model": "Tracer",
+     "listings": 2
+    },
+    {
+     "model": "Yxz1000R",
+     "listings": 1
+    },
+    {
+     "model": "Grizzly",
+     "listings": 1
+    },
+    {
+     "model": "XSR",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "RIMOR",
+   "listings": 21,
+   "models": [
+    {
+     "model": "Sarus",
+     "listings": 4
+    },
+    {
+     "model": "Rimorvan",
+     "listings": 3
+    },
+    {
+     "model": "Sailer",
+     "listings": 3
+    },
+    {
+     "model": "Killig",
+     "listings": 2
+    },
+    {
+     "model": "Horus",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Navor",
+   "listings": 20,
+   "models": [
+    {
+     "model": "E5",
+     "listings": 20
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Stark",
+   "listings": 20,
+   "models": [
+    {
+     "model": "Varg",
+     "listings": 20
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Voge",
+   "listings": 20,
+   "models": [
+    {
+     "model": "Ds900X",
+     "listings": 6
+    },
+    {
+     "model": "300Rally",
+     "listings": 4
+    },
+    {
+     "model": "Ds525X",
+     "listings": 4
+    },
+    {
+     "model": "DS800Rally",
+     "listings": 2
+    },
+    {
+     "model": "Ds625X",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "us",
+   "make": "AC",
+   "listings": 17,
+   "models": [
+    {
+     "model": "Shelby Cobra",
+     "listings": 17
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Micro",
+   "listings": 17,
+   "models": [
+    {
+     "model": "Microlino",
+     "listings": 17
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "BAW",
+   "listings": 17,
+   "models": [
+    {
+     "model": "212",
+     "listings": 11
+    },
+    {
+     "model": "Pony",
+     "listings": 6
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Linhai",
+   "listings": 16,
+   "models": [
+    {
+     "model": "Landforce",
+     "listings": 7
+    },
+    {
+     "model": "T-Boss",
+     "listings": 3
+    },
+    {
+     "model": "565L",
+     "listings": 2
+    },
+    {
+     "model": "Promax",
+     "listings": 2
+    },
+    {
+     "model": "F320",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "MICRO",
+   "listings": 16,
+   "models": [
+    {
+     "model": "MICROLINO",
+     "listings": 16
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ELARIS",
+   "listings": 15,
+   "models": [
+    {
+     "model": "BEO",
+     "listings": 15
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Loncin",
+   "listings": 14,
+   "models": [
+    {
+     "model": "XWolf",
+     "listings": 12
+    },
+    {
+     "model": "UWolf",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "BSA",
+   "listings": 14,
+   "models": [
+    {
+     "model": "Scrambler",
+     "listings": 6
+    },
+    {
+     "model": "Gold Star",
+     "listings": 4
+    },
+    {
+     "model": "Bantam",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "TGB",
+   "listings": 13,
+   "models": [
+    {
+     "model": "Blade",
+     "listings": 5
+    },
+    {
+     "model": "600X",
+     "listings": 4
+    },
+    {
+     "model": "600",
+     "listings": 2
+    },
+    {
+     "model": "1000",
+     "listings": 1
+    },
+    {
+     "model": "550",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Dethleffs",
+   "listings": 13,
+   "models": [
+    {
+     "model": "Trend",
+     "listings": 8
+    },
+    {
+     "model": "Camper",
+     "listings": 1
+    },
+    {
+     "model": "Esprit",
+     "listings": 1
+    },
+    {
+     "model": "A",
+     "listings": 1
+    },
+    {
+     "model": "Just",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "DETHLEFFS",
+   "listings": 13,
+   "models": [
+    {
+     "model": "Trend I 7057",
+     "listings": 1
+    },
+    {
+     "model": "Alpa I 6820-2",
+     "listings": 1
+    },
+    {
+     "model": "A6977",
+     "listings": 1
+    },
+    {
+     "model": "GLOBEBUS PERFORMANCE 4X4",
+     "listings": 1
+    },
+    {
+     "model": "GLOBETRAIL ADVANTAGE 640",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "AC",
+   "listings": 12,
+   "models": [
+    {
+     "model": "Cobra",
+     "listings": 11
+    },
+    {
+     "model": "Dax Cobra",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Sunlight",
+   "listings": 12,
+   "models": [
+    {
+     "model": "Cliff",
+     "listings": 3
+    },
+    {
+     "model": "T",
+     "listings": 3
+    },
+    {
+     "model": "T68",
+     "listings": 2
+    },
+    {
+     "model": "A68",
+     "listings": 1
+    },
+    {
+     "model": "T69",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "DALTEC",
+   "listings": 12,
+   "models": [
+    {
+     "model": "AGADOS",
+     "listings": 3
+    },
+    {
+     "model": "T3500T",
+     "listings": 2
+    },
+    {
+     "model": "T750 TOMMY MINI",
+     "listings": 1
+    },
+    {
+     "model": "STEMA",
+     "listings": 1
+    },
+    {
+     "model": "TEMARED MOTO-QUAD",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "SUNLIGHT",
+   "listings": 12,
+   "models": [
+    {
+     "model": "Adventure",
+     "listings": 5
+    },
+    {
+     "model": "T XX 68",
+     "listings": 1
+    },
+    {
+     "model": "T67 *** DAS",
+     "listings": 1
+    },
+    {
+     "model": "T67S ADVENTURE EDITION",
+     "listings": 1
+    },
+    {
+     "model": "T67",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Rimor",
+   "listings": 11,
+   "models": [
+    {
+     "model": "Sweden edition",
+     "listings": 5
+    },
+    {
+     "model": "Kilig",
+     "listings": 4
+    },
+    {
+     "model": "Sarus",
+     "listings": 1
+    },
+    {
+     "model": "Seal",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "LMC",
+   "listings": 11,
+   "models": [
+    {
+     "model": "Cruiser",
+     "listings": 6
+    },
+    {
+     "model": "Musica",
+     "listings": 1
+    },
+    {
+     "model": "Vivo",
+     "listings": 1
+    },
+    {
+     "model": "I",
+     "listings": 1
+    },
+    {
+     "model": "Style",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "SUN LIVING",
+   "listings": 11,
+   "models": [
+    {
+     "model": "A-SERIES",
+     "listings": 2
+    },
+    {
+     "model": "V65GX",
+     "listings": 2
+    },
+    {
+     "model": "V-SERIES",
+     "listings": 1
+    },
+    {
+     "model": "S 75SL 20ED",
+     "listings": 1
+    },
+    {
+     "model": "A 75SL 20ED",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "BÜRSTNER",
+   "listings": 11,
+   "models": [
+    {
+     "model": "BT 7441",
+     "listings": 5
+    },
+    {
+     "model": "NEXXO T620 G",
+     "listings": 1
+    },
+    {
+     "model": "Ixeo",
+     "listings": 1
+    },
+    {
+     "model": "CITY CAR 600",
+     "listings": 1
+    },
+    {
+     "model": "T-STAR 710*** DIE",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Micro",
+   "listings": 10,
+   "models": [
+    {
+     "model": "Microlino",
+     "listings": 9
+    },
+    {
+     "model": "Microlino Lite",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Ducati",
+   "listings": 10,
+   "models": [
+    {
+     "model": "Panigale",
+     "listings": 2
+    },
+    {
+     "model": "Xdiavel",
+     "listings": 1
+    },
+    {
+     "model": "DesertX",
+     "listings": 1
+    },
+    {
+     "model": "Multistrada",
+     "listings": 1
+    },
+    {
+     "model": "Hypermotard",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "WEINSBERG",
+   "listings": 10,
+   "models": [
+    {
+     "model": "CaraTour",
+     "listings": 6
+    },
+    {
+     "model": "R57",
+     "listings": 1
+    },
+    {
+     "model": "CARASUITE 700MEG 5",
+     "listings": 1
+    },
+    {
+     "model": "CARABUS 600MQ***DER WEINSBERG",
+     "listings": 1
+    },
+    {
+     "model": "PEPPER R57",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Andre",
+   "listings": 9,
+   "models": [
+    {
+     "model": "Swipp",
+     "listings": 2
+    },
+    {
+     "model": "1000",
+     "listings": 1
+    },
+    {
+     "model": "EL",
+     "listings": 1
+    },
+    {
+     "model": "Lojo",
+     "listings": 1
+    },
+    {
+     "model": "E-Tense/Aut/Navi/R-Kam/Dab/Skinn/Ccs/Eu-Ok",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Talaria",
+   "listings": 9,
+   "models": [
+    {
+     "model": "Sting R",
+     "listings": 5
+    },
+    {
+     "model": "Komodo",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Chausson",
+   "listings": 9,
+   "models": [
+    {
+     "model": "Welcome",
+     "listings": 2
+    },
+    {
+     "model": "757",
+     "listings": 2
+    },
+    {
+     "model": "720",
+     "listings": 1
+    },
+    {
+     "model": "777",
+     "listings": 1
+    },
+    {
+     "model": "788",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Muu merkki",
+   "listings": 9,
+   "models": [
+    {
+     "model": "Muu malli",
+     "listings": 9
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "AC",
+   "listings": 9,
+   "models": [
+    {
+     "model": "COBRA",
+     "listings": 6
+    },
+    {
+     "model": "AC COBRA 427",
+     "listings": 2
+    },
+    {
+     "model": "Greyhound",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "MCLOUIS",
+   "listings": 9,
+   "models": [
+    {
+     "model": "MENFYS",
+     "listings": 3
+    },
+    {
+     "model": "Glamy 220",
+     "listings": 1
+    },
+    {
+     "model": "NEVIS 881 25",
+     "listings": 1
+    },
+    {
+     "model": "YEARLING 70",
+     "listings": 1
+    },
+    {
+     "model": "YEARLING 81",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "HYMER",
+   "listings": 9,
+   "models": [
+    {
+     "model": "Grand Canyon S",
+     "listings": 1
+    },
+    {
+     "model": "EXSIS-T 580 PURE",
+     "listings": 1
+    },
+    {
+     "model": "YELLOWSTONE",
+     "listings": 1
+    },
+    {
+     "model": "B 704*** EIN",
+     "listings": 1
+    },
+    {
+     "model": "EXSIS-I 578 ***INTEGRIERTER",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "PÖSSL",
+   "listings": 9,
+   "models": [
+    {
+     "model": "SUMMIT SHINE 600",
+     "listings": 1
+    },
+    {
+     "model": "ROADSTAR 600L",
+     "listings": 1
+    },
+    {
+     "model": "Campster",
+     "listings": 1
+    },
+    {
+     "model": "2WIN",
+     "listings": 1
+    },
+    {
+     "model": "CAMPSCOUT ***DIE KöNIGSKLASSE",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "KNAUS",
+   "listings": 9,
+   "models": [
+    {
+     "model": "Box Life",
+     "listings": 3
+    },
+    {
+     "model": "LIVE I 700",
+     "listings": 1
+    },
+    {
+     "model": "VAN-TI PLUS PLATINIUM",
+     "listings": 1
+    },
+    {
+     "model": "SPORT 500",
+     "listings": 1
+    },
+    {
+     "model": "ALKOVEN",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Morelo",
+   "listings": 8,
+   "models": [
+    {
+     "model": "Palace",
+     "listings": 7
+    },
+    {
+     "model": "Home",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "SERES",
+   "listings": 8,
+   "models": [
+    {
+     "model": "Seres 5",
+     "listings": 4
+    },
+    {
+     "model": "SERES 5",
+     "listings": 3
+    },
+    {
+     "model": "SERES 5 80",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "FORTUNA",
+   "listings": 8,
+   "models": [
+    {
+     "model": "E",
+     "listings": 5
+    },
+    {
+     "model": "JIAJIJJ2000",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "BENIMAR",
+   "listings": 8,
+   "models": [
+    {
+     "model": "TRANSIT",
+     "listings": 6
+    },
+    {
+     "model": "DUCATO",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "firefly",
+   "listings": 7,
+   "models": [
+    {
+     "model": "firefly",
+     "listings": 7
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "KARMANN",
+   "listings": 7,
+   "models": [
+    {
+     "model": "Davis",
+     "listings": 5
+    },
+    {
+     "model": "CHIA COUPé",
+     "listings": 1
+    },
+    {
+     "model": "Duncan",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "LMC",
+   "listings": 7,
+   "models": [
+    {
+     "model": "Innovan 600 mit",
+     "listings": 1
+    },
+    {
+     "model": "Tandero",
+     "listings": 1
+    },
+    {
+     "model": "Lift 500 K",
+     "listings": 1
+    },
+    {
+     "model": "Tourer 690 Alkoven",
+     "listings": 1
+    },
+    {
+     "model": "e:dero",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "LAIKA",
+   "listings": 7,
+   "models": [
+    {
+     "model": "Ecovip 309",
+     "listings": 5
+    },
+    {
+     "model": "X 700***LAIKA X700",
+     "listings": 1
+    },
+    {
+     "model": "Ecovip",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Dax",
+   "listings": 6,
+   "models": [
+    {
+     "model": "Rush",
+     "listings": 4
+    },
+    {
+     "model": "Tojeiro",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "Birkin",
+   "listings": 6,
+   "models": [
+    {
+     "model": "バーキン7",
+     "listings": 6
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Dreamer",
+   "listings": 6,
+   "models": [
+    {
+     "model": "D62",
+     "listings": 3
+    },
+    {
+     "model": "D68",
+     "listings": 2
+    },
+    {
+     "model": "D43",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Swift",
+   "listings": 6,
+   "models": [
+    {
+     "model": "Toscane",
+     "listings": 5
+    },
+    {
+     "model": "Norden",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Viarelli",
+   "listings": 6,
+   "models": [
+    {
+     "model": "Hunter",
+     "listings": 4
+    },
+    {
+     "model": "Motard",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "CARTHAGO",
+   "listings": 6,
+   "models": [
+    {
+     "model": "145 QB ***WIE",
+     "listings": 2
+    },
+    {
+     "model": "C-TOURER",
+     "listings": 1
+    },
+    {
+     "model": "Chic C-Line I",
+     "listings": 1
+    },
+    {
+     "model": "141 LE*** DIE",
+     "listings": 1
+    },
+    {
+     "model": "CHIC HIGH-LINE I59***ABSOLUTE",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "GIOTTILINE",
+   "listings": 6,
+   "models": [
+    {
+     "model": "GIOTTIVAN 64G PREMIèRE",
+     "listings": 1
+    },
+    {
+     "model": "SIENA 397 PREMIèRE",
+     "listings": 1
+    },
+    {
+     "model": "SIENA 395 PREMIèRE",
+     "listings": 1
+    },
+    {
+     "model": "SIENA 422",
+     "listings": 1
+    },
+    {
+     "model": "GiottiVan 60B",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "RANDGER",
+   "listings": 6,
+   "models": [
+    {
+     "model": "R530",
+     "listings": 2
+    },
+    {
+     "model": "R540 POP-UP",
+     "listings": 1
+    },
+    {
+     "model": "R602",
+     "listings": 1
+    },
+    {
+     "model": "R560 4x4",
+     "listings": 1
+    },
+    {
+     "model": "R560",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "CHALLENGER",
+   "listings": 6,
+   "models": [
+    {
+     "model": "Graphite",
+     "listings": 3
+    },
+    {
+     "model": "Trigano",
+     "listings": 2
+    },
+    {
+     "model": "V114S STAR EDITION",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "us",
+   "make": "American Motors",
+   "listings": 5,
+   "models": [
+    {
+     "model": "Rambler",
+     "listings": 2
+    },
+    {
+     "model": "Javelin",
+     "listings": 2
+    },
+    {
+     "model": "Eagle",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "AK",
+   "listings": 5,
+   "models": [
+    {
+     "model": "Cobra",
+     "listings": 5
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Fiat Abarth",
+   "listings": 5,
+   "models": [
+    {
+     "model": "500",
+     "listings": 4
+    },
+    {
+     "model": "595 Turismo",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Hymer",
+   "listings": 5,
+   "models": [
+    {
+     "model": "Yellowstone",
+     "listings": 2
+    },
+    {
+     "model": "B",
+     "listings": 2
+    },
+    {
+     "model": "T",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Frankia",
+   "listings": 5,
+   "models": [
+    {
+     "model": "F-line",
+     "listings": 3
+    },
+    {
+     "model": "Platin",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Polar",
+   "listings": 5,
+   "models": [
+    {
+     "model": "650",
+     "listings": 2
+    },
+    {
+     "model": "680",
+     "listings": 2
+    },
+    {
+     "model": "590",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Itineo",
+   "listings": 5,
+   "models": [
+    {
+     "model": "CJ660",
+     "listings": 2
+    },
+    {
+     "model": "740",
+     "listings": 1
+    },
+    {
+     "model": "CM660",
+     "listings": 1
+    },
+    {
+     "model": "MC740",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "WINGAMM",
+   "listings": 5,
+   "models": [
+    {
+     "model": "Oasi 610 GL",
+     "listings": 2
+    },
+    {
+     "model": "Brownie 5.8",
+     "listings": 1
+    },
+    {
+     "model": "City Pro",
+     "listings": 1
+    },
+    {
+     "model": "Oasi 540.1",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "BUGGY",
+   "listings": 5,
+   "models": [
+    {
+     "model": "_ANDERE",
+     "listings": 3
+    },
+    {
+     "model": "Yamaha",
+     "listings": 1
+    },
+    {
+     "model": "APAL",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "DREAMER",
+   "listings": 5,
+   "models": [
+    {
+     "model": "CAMPER SPORT RIDER",
+     "listings": 1
+    },
+    {
+     "model": "D55 UP FUN+",
+     "listings": 1
+    },
+    {
+     "model": "D68 FUN+ 20",
+     "listings": 1
+    },
+    {
+     "model": "D55 SAPHIR 20",
+     "listings": 1
+    },
+    {
+     "model": "FORD CAP LAND",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "us",
+   "make": "Cord",
+   "listings": 4,
+   "models": [
+    {
+     "model": "810",
+     "listings": 3
+    },
+    {
+     "model": "812",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Ultima",
+   "listings": 4,
+   "models": [
+    {
+     "model": "RS",
+     "listings": 1
+    },
+    {
+     "model": "Evolution",
+     "listings": 1
+    },
+    {
+     "model": "GTR",
+     "listings": 1
+    },
+    {
+     "model": "Spyder",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "Brabus",
+   "listings": 4,
+   "models": [
+    {
+     "model": "S-B8",
+     "listings": 3
+    },
+    {
+     "model": "E-B9",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Challenger",
+   "listings": 4,
+   "models": [
+    {
+     "model": "337",
+     "listings": 2
+    },
+    {
+     "model": "S 217",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Mc Louis",
+   "listings": 4,
+   "models": [
+    {
+     "model": "MC4",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Dallara",
+   "listings": 4,
+   "models": [
+    {
+     "model": "Stradale",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "WIESMANN",
+   "listings": 4,
+   "models": [
+    {
+     "model": "ROADSTER",
+     "listings": 3
+    },
+    {
+     "model": "Roadster MF3",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "AUTOBIANCHI",
+   "listings": 4,
+   "models": [
+    {
+     "model": "Bianchina",
+     "listings": 3
+    },
+    {
+     "model": "A112",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "AGADOS",
+   "listings": 4,
+   "models": [
+    {
+     "model": "Jumbo",
+     "listings": 3
+    },
+    {
+     "model": "2700 LS",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "TABBERT",
+   "listings": 4,
+   "models": [
+    {
+     "model": "VIVALDI",
+     "listings": 1
+    },
+    {
+     "model": "BELLINI 620",
+     "listings": 1
+    },
+    {
+     "model": "W26 BELLINI",
+     "listings": 1
+    },
+    {
+     "model": "W24 DAVINCI 700",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ACI",
+   "listings": 4,
+   "models": [
+    {
+     "model": "Sieber",
+     "listings": 3
+    },
+    {
+     "model": "NHF MICRO 1.5",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "RAPIDO",
+   "listings": 4,
+   "models": [
+    {
+     "model": "850F",
+     "listings": 1
+    },
+    {
+     "model": "896F",
+     "listings": 1
+    },
+    {
+     "model": "C86I 65 ANS",
+     "listings": 1
+    },
+    {
+     "model": "854F",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ROLLER TEAM",
+   "listings": 4,
+   "models": [
+    {
+     "model": "***ROLLER TEAM ZUM",
+     "listings": 1
+    },
+    {
+     "model": "AUTO ROLLER",
+     "listings": 1
+    },
+    {
+     "model": "KRONOS 274 TL",
+     "listings": 1
+    },
+    {
+     "model": "PEGASO 288 MYTHOS",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ETRUSCO",
+   "listings": 4,
+   "models": [
+    {
+     "model": "CV600 COMPLETE EDITION",
+     "listings": 1
+    },
+    {
+     "model": "A6600 BB ***DIE",
+     "listings": 1
+    },
+    {
+     "model": "T6900 SB",
+     "listings": 1
+    },
+    {
+     "model": "600DB",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "MSG",
+   "listings": 4,
+   "models": [
+    {
+     "model": "PFERDETRANSPORT MSG SUPERLIGHT",
+     "listings": 4
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "London Taxis International",
+   "listings": 3,
+   "models": [
+    {
+     "model": "TXI",
+     "listings": 2
+    },
+    {
+     "model": "TX4",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "MOKE",
+   "listings": 3,
+   "models": [
+    {
+     "model": "56",
+     "listings": 1
+    },
+    {
+     "model": "Classic",
+     "listings": 1
+    },
+    {
+     "model": "Electric",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Noble",
+   "listings": 3,
+   "models": [
+    {
+     "model": "M12",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Pilgrim",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Sumo",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "AC",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Cobra",
+     "listings": 2
+    },
+    {
+     "model": "Andere",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Linktour",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Alumi Elite",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Radical",
+   "listings": 3,
+   "models": [
+    {
+     "model": "RXC",
+     "listings": 2
+    },
+    {
+     "model": "SR3",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Kymco",
+   "listings": 3,
+   "models": [
+    {
+     "model": "MXU",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Roller team",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Kronos",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Westfalia",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Columbus",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Aprilia",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Tuono",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ARTEGA",
+   "listings": 3,
+   "models": [
+    {
+     "model": "GT 3.6 V6",
+     "listings": 3
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "CARAVELAIR",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Alba 426 Style",
+     "listings": 1
+    },
+    {
+     "model": "410 Sport Line",
+     "listings": 1
+    },
+    {
+     "model": "492 Sport Line",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "PILOTE",
+   "listings": 3,
+   "models": [
+    {
+     "model": "FIAT DUCATO",
+     "listings": 1
+    },
+    {
+     "model": "G740 EXPRESSION ***DAS",
+     "listings": 1
+    },
+    {
+     "model": "EXPRESSION",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ROADCAR",
+   "listings": 3,
+   "models": [
+    {
+     "model": "R600",
+     "listings": 1
+    },
+    {
+     "model": "R601",
+     "listings": 1
+    },
+    {
+     "model": "R640 AT8",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "ITINEO",
+   "listings": 3,
+   "models": [
+    {
+     "model": "COZI PS740",
+     "listings": 1
+    },
+    {
+     "model": "FAMILI JC740",
+     "listings": 1
+    },
+    {
+     "model": "FAMILI MC740 ADVANCE",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "MALIBU",
+   "listings": 3,
+   "models": [
+    {
+     "model": "Van 640",
+     "listings": 2
+    },
+    {
+     "model": "Van 600 LE",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "us",
+   "make": "Panoz",
+   "listings": 2,
+   "models": [
+    {
+     "model": "AIV Roadster",
+     "listings": 1
+    },
+    {
+     "model": "Esperante",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Allard",
+   "listings": 2,
+   "models": [
+    {
+     "model": "K3",
+     "listings": 1
+    },
+    {
+     "model": "M Type Drophead",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "BAC",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Mono",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "JBA",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Falcon",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "Tommykaira",
+   "listings": 2,
+   "models": [
+    {
+     "model": "M13",
+     "listings": 1
+    },
+    {
+     "model": "ZZ",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "TD",
+   "listings": 2,
+   "models": [
+    {
+     "model": "TD2000",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "Saleen",
+   "listings": 2,
+   "models": [
+    {
+     "model": "S281クーペ",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Swipp",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Andre",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Karmann",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Davis",
+     "listings": 1
+    },
+    {
+     "model": "Dexter",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Laika",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Kosmo",
+     "listings": 1
+    },
+    {
+     "model": "Kreos",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Concorde",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Charisma",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Quadro",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Quadro 4",
+     "listings": 1
+    },
+    {
+     "model": "QV3",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "DKW",
+   "listings": 2,
+   "models": [
+    {
+     "model": "F11 Junior",
+     "listings": 1
+    },
+    {
+     "model": "Schnelllaster",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "BITTER",
+   "listings": 2,
+   "models": [
+    {
+     "model": "Diplomat",
+     "listings": 1
+    },
+    {
+     "model": "VERO",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "AIRSTREAM",
+   "listings": 2,
+   "models": [
+    {
+     "model": "INTERNATIONAL",
+     "listings": 2
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "WM MEYER",
+   "listings": 2,
+   "models": [
+    {
+     "model": "ANH",
+     "listings": 1
+    },
+    {
+     "model": "AZ 25/1",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "SAWIKO",
+   "listings": 2,
+   "models": [
+    {
+     "model": "WHEELY",
+     "listings": 1
+    },
+    {
+     "model": "TRAIGO",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "STYLEVAN",
+   "listings": 2,
+   "models": [
+    {
+     "model": "BELIZE AUTO 4",
+     "listings": 1
+    },
+    {
+     "model": "BELIZE 4X4 170",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "us",
+   "make": "Qvale",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Mangusta",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "CFMOTO",
+   "listings": 1,
+   "models": [
+    {
+     "model": "ZFORCE 1000 SPORT",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Chesil",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Speedster",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Coleman Milne",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Dorchester",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Corbin",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Sparrow",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Corvette",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Stingray",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "E-COBRA",
+   "listings": 1,
+   "models": [
+    {
+     "model": "E-COBRA 2200W",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Healey",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Enigma",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Gardner Douglas",
+   "listings": 1,
+   "models": [
+    {
+     "model": "MK4",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Lister",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Knobbly Continuation",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Microcar",
+   "listings": 1,
+   "models": [
+    {
+     "model": "M.GO",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Mills Extreme Vehicles (MEV)",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Exocet",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "NG",
+   "listings": 1,
+   "models": [
+    {
+     "model": "TF",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Nardini",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Flymobile",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Quantum",
+   "listings": 1,
+   "models": [
+    {
+     "model": "2+2",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Rimac",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Nevera",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Roadrunner",
+   "listings": 1,
+   "models": [
+    {
+     "model": "SR2",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Viscount",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Landaulet",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "VRS",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Gen 4",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Wiesmann",
+   "listings": 1,
+   "models": [
+    {
+     "model": "MF4",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "uk",
+   "make": "Locust",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Seven",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "Moke",
+   "listings": 1,
+   "models": [
+    {
+     "model": "ミニモーク",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "Marcos",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Miniマーコス",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "jp",
+   "make": "London Taxi",
+   "listings": 1,
+   "models": [
+    {
+     "model": "TX4",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Mhero",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Mhero 1",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Lindebjerg",
+   "listings": 1,
+   "models": [
+    {
+     "model": "S1",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "GWM",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Ora 03",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Jiangling",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Landwind",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Indian",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Scout",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Pembleton",
+   "listings": 1,
+   "models": [
+    {
+     "model": "T24",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Lynk",
+   "listings": 1,
+   "models": [
+    {
+     "model": "%26 Co 01",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Can",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Am Traxter",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Ski",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Doo Renegade Xrs 850 E Tec",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Giottiline",
+   "listings": 1,
+   "models": [
+    {
+     "model": "G-Line",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Miller",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Nevada",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Eura mobil",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Profila",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Caravelair",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Alba",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Mobilvetta",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Admiral",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Tabbert",
+   "listings": 1,
+   "models": [
+    {
+     "model": "T@b",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Yadea",
+   "listings": 1,
+   "models": [
+    {
+     "model": "C1S",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Etrusco",
+   "listings": 1,
+   "models": [
+    {
+     "model": "640 Sb",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Affinity",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Camper Van",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Camp-Let",
+   "listings": 1,
+   "models": [
+    {
+     "model": "North",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "VANTourer",
+   "listings": 1,
+   "models": [
+    {
+     "model": "600 D",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "T@B",
+   "listings": 1,
+   "models": [
+    {
+     "model": "400",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Businvest",
+   "listings": 1,
+   "models": [
+    {
+     "model": "MB Sprinter",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Microlino",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Andere",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "nordic",
+   "make": "Kalmar",
+   "listings": 1,
+   "models": [
+    {
+     "model": "797",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "BOMBARDIER",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Rally 2000",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "QVALE",
+   "listings": 1,
+   "models": [
+    {
+     "model": "MANGUSTA",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "RUF",
+   "listings": 1,
+   "models": [
+    {
+     "model": "RT 12",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "MESSERSCHMITT",
+   "listings": 1,
+   "models": [
+    {
+     "model": "KR 200",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "AGM",
+   "listings": 1,
+   "models": [
+    {
+     "model": "WLR",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "JIAYUAN",
+   "listings": 1,
+   "models": [
+    {
+     "model": "EIDOLA",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "SILVER",
+   "listings": 1,
+   "models": [
+    {
+     "model": "270 MINI FREESTYLE",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "JIA JI",
+   "listings": 1,
+   "models": [
+    {
+     "model": "Fortuna E",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "UMM",
+   "listings": 1,
+   "models": [
+    {
+     "model": "YD4000",
+     "listings": 1
+    }
+   ]
+  },
+  {
+   "market": "ch",
+   "make": "MOWAG",
+   "listings": 1,
+   "models": [
+    {
+     "model": "57 4X4 SGEPANZERTES",
+     "listings": 1
+    }
+   ]
+  }
+ ]
+}
