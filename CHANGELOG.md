@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### 🚀 Features
-- **Verify-on-marketplace links**: each suggested car now carries deterministic `search_links` to the live AutoScout24 and automobile.it listing searches, prefilled with the car's make/model, the user's budget and the suggested registration year. The links are built server-side after translation (never by the LLM), and the web comparison table shows them under each car card.
+- **Verify-on-marketplace links (#319)**: each suggested car now carries deterministic `search_links` to the live AutoScout24 and automobile.it listing searches, prefilled with the car's make/model, the user's budget and the suggested registration year. The links are built server-side after translation (never by the LLM), the price filter is the user's budget rather than the model's estimate, and the web comparison table shows one button per provider under each car card.
+  - **Slug resolution**: marketplace slugs are site-specific (`vw`, `alfa_romeo`, `Ioniq 5` → `ioniq`); candidates are probed with a cached HEAD check (exact model slug → first-word slug → make-level page) and fall back to the primary link when offline.
+  - **Country normalisation**: intent country codes are accepted as ISO alpha-3 (`ITA`), alpha-2 (`IT`) or country names.
+  - **Contract**: `search_links` added to the shared `Car` type and to `swagger.json`.
 
 ## [v2.4] - 2026-03-07
 
