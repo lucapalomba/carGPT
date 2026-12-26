@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { AbRunResult, renderAbReport, summarizeRun } from '../abEvaluation.js';
+import {
+  AbRunResult,
+  CatalogAbRunResult,
+  renderAbReport,
+  renderCatalogAbReport,
+  summarizeCatalogRun,
+  summarizeRun
+} from '../abEvaluation.js';
 
 const baseCar = {
   make: 'Toyota',
@@ -135,5 +142,69 @@ describe('abEvaluation', () => {
       expect(report).not.toContain('x'.repeat(401));
       expect(report).toContain('FAIL: budget \\| price \\\\ 50');
     });
+  });
+});
+
+
+const catalogRun = (overrides: Partial<CatalogAbRunResult> = {}): CatalogAbRunResult => ({
+  ...baseRun(),
+  arm: 'off',
+  searchCalls: 0,
+  verified: [{ make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla', matchRule: 'exact', priceMedian: 15000, currency: 'GBP', yearMedian: 2020 }],
+  ...overrides
+});
+
+describe('catalog A/B evaluation', () => {
+  it('summarizes grounding and judge for one catalog run', () => {
+    const run = catalogRun({
+      arm: 'tool',
+      searchCalls: 2,
+      verified: [
+        { make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla' },
+        { make: 'Tesla', model: 'Model Z', found: false }
+      ]
+    });
+    expect(summarizeCatalogRun(run)).toEqual({
+      arm: 'tool',
+      queryId: 'family',
+      latencyMs: 12346,
+      carCount: 1,
+      verifiedCount: 1,
+      notFound: ['Tesla Model Z'],
+      judgeVote: 80,
+      judgeVerdict: 'PASS (score 80/100)',
+      searchCalls: 2,
+      error: null
+    });
+  });
+
+  it('renders per-arm aggregates and per-run rows', () => {
+    const runs = [
+      catalogRun({ arm: 'off', judge: { verdict: 'PASS', vote: 70 } }),
+      catalogRun({ arm: 'off', judge: null, error: 'boom', result: null, verified: [] }),
+      catalogRun({
+        arm: 'tool',
+        searchCalls: 3,
+        judge: { verdict: 'PASS', vote: 90 },
+        verified: [{ make: 'Tesla', model: 'Model Z', found: false }]
+      })
+    ];
+    const report = renderCatalogAbReport(runs, { generatedAt: '2026-01-01T00:00:00.000Z', model: 'test-model' });
+
+    expect(report).toContain('# Catalog A/B comparison (off vs prompt vs tool)');
+    expect(report).toContain('Model: test-model');
+    // off arm: 2 runs, 1 error, 1 car in catalog, avg judge 70, avg searches 0
+    expect(report).toContain('| off | 2 | 1 | 1 | 100% (1/1) | 70/100 | 12.3 s | 0 |');
+    // tool arm: 1 run, 0 cars in catalog, avg judge 90, avg searches 3
+    expect(report).toContain('| tool | 1 | 0 | 1 | 0% (0/1) | 90/100 | 12.3 s | 3 |');
+    expect(report).toContain('| off | family | n/a | ERROR: boom | 12.3 s | 0 |');
+    expect(report).toContain('| tool | family | 90/100 | ✗ Tesla Model Z | 12.3 s | 3 |');
+    expect(report).toContain('## off — family');
+    expect(report).toContain('> Una buona scelta familiare.');
+  });
+
+  it('renders n/a when an arm has no cars or votes', () => {
+    const report = renderCatalogAbReport([catalogRun({ arm: 'prompt', judge: null, result: null, verified: [], error: 'failed' })]);
+    expect(report).toContain('| prompt | 1 | 1 | 0 | n/a | n/a | 12.3 s | 0 |');
   });
 });
