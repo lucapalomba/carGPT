@@ -32,7 +32,7 @@ export function parseArgs(argv) {
     includeNc: argv.includes('--include-nc'),
     force: argv.includes('--force'),
     only: onlyArg ? onlyArg.slice('--only='.length).split(',').filter(Boolean) : [],
-    rawDir: resolve(rawDirArg ? rawDirArg.slice('--raw-dir='.length) : join(ROOT, 'data', 'catalog', 'raw')),
+    rawDir: resolve(rawDirArg ? rawDirArg.slice('--raw-dir='.length) : join(ROOT, 'apps', 'server', 'data', 'catalog', 'raw')),
   };
 }
 

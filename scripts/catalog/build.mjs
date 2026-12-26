@@ -66,8 +66,8 @@ export function parseArgs(argv) {
   const outDirArg = argv.find((a) => a.startsWith('--out-dir='));
   return {
     includeNc: argv.includes('--include-nc'),
-    rawDir: resolve(rawDirArg ? rawDirArg.slice('--raw-dir='.length) : join(ROOT, 'data', 'catalog', 'raw')),
-    outDir: resolve(outDirArg ? outDirArg.slice('--out-dir='.length) : join(ROOT, 'data', 'catalog')),
+    rawDir: resolve(rawDirArg ? rawDirArg.slice('--raw-dir='.length) : join(ROOT, 'apps', 'server', 'data', 'catalog', 'raw')),
+    outDir: resolve(outDirArg ? outDirArg.slice('--out-dir='.length) : join(ROOT, 'apps', 'server', 'data', 'catalog')),
   };
 }
 

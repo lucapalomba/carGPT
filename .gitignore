@@ -41,4 +41,4 @@ apps/server/logs/
 scripts/measure-budget/*.json
 
 # World car catalog — raw downloads, regenerable via npm run catalog:fetch
-data/catalog/raw/
+apps/server/data/catalog/raw/

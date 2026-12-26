@@ -1,5 +1,7 @@
 # World car catalog
 
+Runtime data for the server: read it with `path.join(process.cwd(), 'data', 'catalog', ...)` from `apps/server` (same convention as `prompt-templates/`).
+
 Derived, normalized dataset behind a worldwide car recommendation: **8,747 models · 450 makes** with
 official country availability, technical specs and **2.95M marketplace listings** aggregated into
 used/new price bands per market.
@@ -7,7 +9,7 @@ used/new price bands per market.
 Built by `scripts/catalog/` from pinned upstream revisions — regenerate it with:
 
 ```bash
-npm run catalog:fetch     # downloads ~200 MB of raw files into data/catalog/raw/ (git-ignored)
+npm run catalog:fetch     # downloads ~200 MB of raw files into apps/server/data/catalog/raw/ (git-ignored)
 npm run catalog:build     # rebuilds the files below (about 10 s)
 npm run catalog:test      # unit tests for the matching / normalization rules
 ```
