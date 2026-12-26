@@ -36,7 +36,8 @@ describe('Container Configuration', () => {
         'TRANSLATION_SERVICE',
         'ENRICHMENT_SERVICE',
         'CONVERSATION_SERVICE',
-        'JUDGE_SERVICE'
+        'JUDGE_SERVICE',
+        'CATALOG_SERVICE'
       ];
 
       requiredIdentifiers.forEach(identifier => {

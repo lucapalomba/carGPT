@@ -17,6 +17,32 @@ export interface Message {
   role: string;
   content: string;
   images?: string[];
+  /** Present on assistant messages that request tool calls (Ollama chat format). */
+  tool_calls?: unknown[];
+  /** Name of the tool a `role: 'tool'` message answers. */
+  tool_name?: string;
+}
+
+/** Function tool definition passed to Ollama `/api/chat` `tools`. */
+export interface ToolDefinition {
+  type: 'function';
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
+/** One executed tool call, recorded on the trace/span and returned to the caller. */
+export interface ToolCallRecord {
+  name: string;
+  arguments: Record<string, unknown>;
+  resultBytes: number;
+}
+
+export interface ToolLoopResult<T> {
+  result: T;
+  toolCalls: ToolCallRecord[];
 }
 
 /**
@@ -30,6 +56,9 @@ export interface PooledConnection {
   id: number;
   controller: AbortController;
 }
+
+/** Maximum tool-calling rounds before the model is forced to answer. */
+const MAX_TOOL_ROUNDS = 4;
 
 export class OllamaConnectionPool {
   private connections = new Map<number, AbortController>();
@@ -358,6 +387,137 @@ export class OllamaService implements IOllamaService {
         this.connectionPool.releaseConnection(connectionId);
       }
     }
+  }
+
+  /**
+   * Runs a tool-calling loop and then a final structured-output call.
+   *
+   * Each round sends the conversation plus `tools` to `/api/chat`; when the
+   * model answers with `tool_calls`, every call is executed through
+   * `executeTool` and appended as a `role: 'tool'` message. Once the model stops
+   * calling tools (or the round budget is spent) the accumulated conversation is
+   * sent through `callOllamaStructured` so the answer still validates against
+   * the caller's Zod schema.
+   */
+  async callOllamaWithTools<T>(
+    messages: Message[],
+    schema: z.ZodType<T>,
+    tools: ToolDefinition[],
+    executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>,
+    trace?: any,
+    operationName?: string,
+    modelOverride?: string
+  ): Promise<ToolLoopResult<T>> {
+    const model = modelOverride || this.getModelForOperation(operationName);
+    const opName = operationName || `ollama_tools_${Date.now()}`;
+    const isCloud = config.ollama.cloudEnabled;
+    const apiUrl = isCloud ? `${config.ollama.cloudUrl}/api/chat` : `${config.ollama.url}/api/chat`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (isCloud && config.ollama.cloudApiKey) {
+      headers.Authorization = `Bearer ${config.ollama.cloudApiKey}`;
+    }
+
+    let options: any;
+    try {
+      options = JSON.parse(config.ollama.options ?? '');
+    } catch {
+      throw new OllamaError('Ollama API no configuration');
+    }
+
+    const convo: Message[] = [...messages];
+    const toolCalls: ToolCallRecord[] = [];
+    const started = performance.now();
+
+    const post = async (body: Record<string, unknown>): Promise<any> => {
+      const connection = await this.connectionPool.getConnection();
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          signal: connection.controller.signal
+        });
+        if (!response.ok) {
+          let details = '';
+          try {
+            details = await response.text();
+          } catch {
+            details = 'Unable to read error response body';
+          }
+          throw new OllamaError(`Ollama API error: ${response.status} ${response.statusText}. Details: ${details}`);
+        }
+        return await response.json();
+      } finally {
+        this.connectionPool.releaseConnection(connection.id);
+      }
+    };
+
+    for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+      const data = await post({
+        model,
+        messages: this.withUserTurnForCloudModel(model, convo),
+        options,
+        stream: false,
+        think: false,
+        keep_alive: config.ollama.keepAlive,
+        tools
+      });
+      const message = data?.message ?? {};
+      const calls: any[] = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+      if (calls.length === 0) break;
+
+      convo.push({ role: 'assistant', content: message.content ?? '', tool_calls: message.tool_calls });
+      for (const call of calls) {
+        const name = String(call?.function?.name ?? '');
+        let rawArgs = call?.function?.arguments ?? {};
+        if (typeof rawArgs === 'string') {
+          try {
+            rawArgs = JSON.parse(rawArgs);
+          } catch {
+            rawArgs = {};
+          }
+        }
+        const args = rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs)
+          ? (rawArgs as Record<string, unknown>)
+          : {};
+        let result: unknown;
+        try {
+          result = await executeTool(name, args);
+        } catch (error) {
+          result = { error: error instanceof Error ? error.message : String(error) };
+        }
+        const content = JSON.stringify(result ?? null);
+        toolCalls.push({ name, arguments: args, resultBytes: content.length });
+        convo.push({ role: 'tool', content, tool_name: name });
+      }
+    }
+
+    const finalMessages: Message[] = [
+      ...convo,
+      {
+        role: 'system',
+        content: 'Produce the final answer now as a single JSON object that follows the required schema. Do not call tools again.'
+      }
+    ];
+    const result = await this.callOllamaStructured<T>(finalMessages, schema, trace, operationName, model);
+    const durationMs = performance.now() - started;
+
+    langfuse.generation({
+      input: messages,
+      output: { toolCalls, result },
+      traceId: trace?.id,
+      name: `${opName}_tools`,
+      model,
+      startTime: new Date(Date.now() - durationMs),
+      endTime: new Date(),
+      metadata: {
+        operationType: this.getOperationType(operationName),
+        durationMs: Math.round(durationMs),
+        toolCalls: toolCalls.length
+      }
+    });
+
+    return { result, toolCalls };
   }
 
   /**

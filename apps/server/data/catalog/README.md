@@ -155,3 +155,18 @@ When using this catalog, keep the upstream notices:
 - "Vehicle data by VehiclesDB (https://vehiclesdb.com)" — CC-BY 4.0
 - "Vehicle data by gor3a/vehicle-makes-models" — ODbL 1.0
 - "Used/new car listings by AutoMarketAPI / KTHESAT Studio (Hugging Face: KTHESAT/*)" — CC-BY 4.0
+
+## Using the catalog from the server
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `CATALOG_MODE` | `off` | `off` = ignore the catalog (baseline), `prompt` = retrieve candidates and inject them in the suggestion prompt, `tool` = expose the `search_catalog` tool to the suggestion model |
+| `CATALOG_DB_PATH` | `data/catalog/catalog.sqlite` (relative to `apps/server`) | SQLite database opened read-only by `CatalogService` |
+
+`CatalogService` (DI singleton) opens the DB lazily, degrades gracefully when the file is missing,
+and offers `searchModels(filters)` (fallback ladder + country→market mapping), `getModel(id)` and
+`verifyCar(make, model, { country, budgetMaxEur })`. A/B comparison of the three modes:
+
+```bash
+cd apps/server && npm run ab:catalog -- --arms off,prompt,tool --queries family-budget-it
+```

@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { readFileSync } from 'fs';
+import path from 'path';
 import logger from '../utils/logger.js';
 
 dotenv.config();
@@ -81,6 +82,16 @@ interface RateLimitConfig {
   };
 }
 
+/** How the car catalog database is used by the suggestion step. */
+export type CatalogMode = 'off' | 'prompt' | 'tool';
+
+interface CatalogConfig {
+  /** SQLite catalog built by `npm run catalog:db` (relative to the server cwd). */
+  dbPath: string;
+  /** off = ignore the catalog, prompt = inject retrieved candidates, tool = LLM calls search_catalog. */
+  mode: CatalogMode;
+}
+
 interface AppConfig {
   port: number;
   ollama: OllamaConfig;
@@ -95,6 +106,7 @@ interface AppConfig {
   judge: JudgeConfig;
   sequentialPromiseExecution: boolean;
   aiRetryCount: number;
+  catalog: CatalogConfig;
   rateLimit: RateLimitConfig;
 }
 
@@ -174,6 +186,10 @@ carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(p
   // Environment-specific overrides
   ...loadEnvironmentConfig(),
   aiRetryCount: Number(process.env.AI_RETRY_COUNT) || 2,
+  catalog: {
+    dbPath: process.env.CATALOG_DB_PATH || path.join(process.cwd(), 'data', 'catalog', 'catalog.sqlite'),
+    mode: (process.env.CATALOG_MODE === 'prompt' || process.env.CATALOG_MODE === 'tool' ? process.env.CATALOG_MODE : 'off')
+  },
   rateLimit: {
     enabled: process.env.RATE_LIMIT_ENABLED !== 'false',
     global: {
