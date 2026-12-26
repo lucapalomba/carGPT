@@ -7,11 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.5] - 2026-12-26
+
 ### 🚀 Features
 - **Verify-on-marketplace links (#319)**: each suggested car now carries deterministic `search_links` to the live AutoScout24 and automobile.it listing searches, prefilled with the car's make/model, the user's budget and the suggested registration year. The links are built server-side after translation (never by the LLM), the price filter is the user's budget rather than the model's estimate, and the web comparison table shows one button per provider under each car card.
   - **Slug resolution**: marketplace slugs are site-specific (`vw`, `alfa_romeo`, `Ioniq 5` → `ioniq`); candidates are probed with a cached HEAD check (exact model slug → first-word slug → make-level page) and fall back to the primary link when offline.
   - **Country normalisation**: intent country codes are accepted as ISO alpha-3 (`ITA`), alpha-2 (`IT`) or country names.
   - **Contract**: `search_links` added to the shared `Car` type and to `swagger.json`.
+- **Judge feedback loop (#106)**: the judge can request a re-evaluation with improvement notes; the pipeline re-runs the workflow with them instead of returning the first answer.
+- **Local decision models by default**: judge and image verification default to `d3:2b` through the System One decision API, with `gpt-oss:120b-cloud` documented as the cloud base model.
+- **Price-only elaboration retry**: when elaboration returns an unparseable price, a cheaper follow-up pass asks for a numeric estimate instead of giving up.
+- **Deterministic budget enforcement (#76)**: suggestions above the parsed budget are excluded, and cars without a parseable price are kept and flagged in the UI.
+- **Local model A/B harness**: script to compare pipeline models and produce a markdown report.
+
+### 🛡️ Security & Hardening
+- Security headers via `helmet` (Swagger UI kept usable), restricted CORS origins and a capped JSON body size.
+- Request bodies validated with Zod, including an allowlist for pinned cars; matching scores normalised to numbers.
+- Stable session id persisted by the web client and resolved from `X-Session-Id`; secure random fallback.
+- Request queue replaced the polling connection pool (promise semaphore, concurrency/timeout honoured, aborts on client disconnect).
+- Conversation expiry by last update; Langfuse flushed on shutdown; dependency registration made idempotent.
+- Dependency security overrides (`shell-quote`, `esbuild`, `brace-expansion`).
+
+### 🧪 Testing & CI
+- Server and web unit suites with a coverage gate in CI, HTTP find→refine→reset session flow test, Swagger contract test guarding every routed endpoint, and Playwright e2e refinement flows.
 
 ## [v2.4] - 2026-03-07
 
