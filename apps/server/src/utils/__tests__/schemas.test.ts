@@ -78,6 +78,28 @@ describe('Schemas', () => {
 
       expect(result.success).toBe(true);
     });
+
+    it('defaults omitted item fields instead of failing the whole response', () => {
+      const result = CarSuggestionsSchema.safeParse({
+        analysis: 'ok',
+        choices: [{ make: 'Kia', model: 'EV3', year: '2026' }]
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.choices[0]).toMatchObject({
+          make: 'Kia',
+          model: 'EV3',
+          year: 2026,
+          configuration: '',
+          precise_model: '',
+          pinned: false,
+          constraints_satisfaction: {},
+          percentage: 0
+        });
+        expect(result.data.pinned_cars).toEqual([]);
+      }
+    });
   });
 
   describe('ElaborationSchema', () => {
