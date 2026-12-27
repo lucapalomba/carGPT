@@ -54,6 +54,77 @@ export function slugifyCatalogMake(value: unknown): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Deterministic keyword scan of free text into catalog filter values. */
+export interface TextConstraints {
+  bodyTypes: string[];
+  fuelTypes: string[];
+  transmission?: string;
+  minPowerHp?: number;
+  condition?: 'used' | 'new';
+}
+
+/**
+ * Scans free text (an intent's free-text constraints or a raw user request)
+ * for bilingual keywords and maps them onto catalog filter values.
+ */
+export function constraintsFromText(text: string): TextConstraints {
+  const lower = (text ?? '').toLowerCase();
+  const out: TextConstraints = { bodyTypes: [], fuelTypes: [] };
+
+  const bodies = new Set<string>();
+  const directBodies: Array<[RegExp, string]> = [
+    [/\bsuv\b/, 'suv'],
+    [/hatchback|\bhatch\b/, 'hatchback'],
+    [/sedan|saloon/, 'sedan'],
+    [/wagon|station wagon|\bestate\b/, 'wagon'],
+    [/\bvan\b/, 'van'],
+    [/pickup|pick-up/, 'pickup'],
+    [/coupe|coupé/, 'coupe'],
+    [/convertible|cabrio/, 'convertible'],
+    [/\bmpv\b|minivan/, 'mpv'],
+    [/city car/, 'city car'],
+  ];
+  for (const [pattern, body] of directBodies) {
+    if (pattern.test(lower)) bodies.add(body);
+  }
+  if (/family|famigli|famille|familia|children|bambini|\bkids?\b/.test(lower)) {
+    ['suv', 'wagon', 'mpv', 'van'].forEach((b) => bodies.add(b));
+  }
+  if (/city|urban|compact|compatt|first car|prima auto|neopatentat/.test(lower)) {
+    bodies.add('hatchback');
+    bodies.add('city car');
+  }
+  if (/sport|sportiv|weekend|fun car/.test(lower)) {
+    bodies.add('coupe');
+    bodies.add('convertible');
+  }
+  out.bodyTypes = [...bodies];
+
+  const fuels = new Set<string>();
+  if (/electric|elettric|\bev\b|zero emission/.test(lower)) {
+    fuels.add('Electric');
+  } else if (/hybrid|ibrid/.test(lower)) {
+    fuels.add('Hybrid');
+    fuels.add('Plug-in Hybrid');
+  }
+  if (/diesel/.test(lower)) fuels.add('Diesel');
+  if (/petrol|benzina|gasoline/.test(lower)) fuels.add('Petrol');
+  out.fuelTypes = [...fuels];
+
+  if (/automatic|automatica|automatik|auto gearbox/.test(lower)) out.transmission = 'Automatic';
+
+  const hp = /(\d{2,4})\s*(?:hp|cv)\b/.exec(lower);
+  if (hp) {
+    const value = Number(hp[1]);
+    if (value >= 30 && value <= 1500) out.minPowerHp = value;
+  }
+
+  if (/\bused\b|second hand|usat[ao]|di seconda mano|occasion/.test(lower)) out.condition = 'used';
+  else if (/brand new|new car|auto nuova|vettura nuova/.test(lower)) out.condition = 'new';
+
+  return out;
+}
+
 /**
  * Derive catalog filters from the structured search intent.
  *
@@ -76,46 +147,13 @@ export function filtersFromIntent(intent: Partial<SearchIntent> | null | undefin
     intent.primary_focus ?? '',
     ...(intent.constraints?.must_have ?? []),
     ...(intent.constraints?.preferred ?? []),
-  ]
-    .join(' ')
-    .toLowerCase();
-
-  const bodies = new Set<string>();
-  if (/\bsuv\b/.test(text)) bodies.add('suv');
-  if (/family|famigli|famille|familia|children|bambini|\bkids?\b/.test(text)) {
-    ['suv', 'wagon', 'mpv', 'van'].forEach((b) => bodies.add(b));
-  }
-  if (/city|urban|compact|compatt|first car|prima auto|neopatentat/.test(text)) {
-    bodies.add('hatchback');
-    bodies.add('city car');
-  }
-  if (/sport|sportiv|weekend|fun car/.test(text)) {
-    bodies.add('coupe');
-    bodies.add('convertible');
-  }
-  if (bodies.size > 0) filters.bodyTypes = [...bodies];
-
-  const fuels = new Set<string>();
-  if (/electric|elettric|\bev\b|zero emission/.test(text)) {
-    fuels.add('Electric');
-  } else if (/hybrid|ibrid/.test(text)) {
-    fuels.add('Hybrid');
-    fuels.add('Plug-in Hybrid');
-  }
-  if (/diesel/.test(text)) fuels.add('Diesel');
-  if (/petrol|benzina|gasoline/.test(text)) fuels.add('Petrol');
-  if (fuels.size > 0) filters.fuelTypes = [...fuels];
-
-  if (/automatic|automatica|automatik|auto gearbox/.test(text)) filters.transmission = 'Automatic';
-
-  const hp = /(\d{2,4})\s*(?:hp|cv)\b/.exec(text);
-  if (hp) {
-    const value = Number(hp[1]);
-    if (value >= 30 && value <= 1500) filters.minPowerHp = value;
-  }
-
-  if (/\bused\b|second hand|usat[ao]|di seconda mano|occasion/.test(text)) filters.condition = 'used';
-  else if (/brand new|new car|auto nuova|vettura nuova/.test(text)) filters.condition = 'new';
+  ].join(' ');
+  const parsed = constraintsFromText(text);
+  if (parsed.bodyTypes.length > 0) filters.bodyTypes = parsed.bodyTypes;
+  if (parsed.fuelTypes.length > 0) filters.fuelTypes = parsed.fuelTypes;
+  if (parsed.transmission) filters.transmission = parsed.transmission;
+  if (parsed.minPowerHp) filters.minPowerHp = parsed.minPowerHp;
+  if (parsed.condition) filters.condition = parsed.condition;
 
   return filters;
 }

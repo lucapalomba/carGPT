@@ -116,7 +116,12 @@ export interface CatalogVerification {
   listings?: number;
   priceMedian?: number | null;
   priceEurMedian?: number | null;
+  /** EUR price from the stored EUR column or an indicative currency conversion. */
+  priceEurEstimated?: number | null;
   yearMedian?: number | null;
+  /** Body types from the taxonomy (lowercase) and the market body mix (top values). */
+  bodyTypes?: string[];
+  fuelTop?: string[];
   /** True/false when a budget was provided and a price exists; null when it cannot be checked. */
   priceWithinBudget?: boolean | null;
 }
@@ -446,13 +451,14 @@ export class CatalogService {
     const resolved = this.resolveMarket(db, country, options.market);
     const condition: CatalogCondition = options.condition === 'new' ? 'new' : 'used';
     const out: CatalogVerification = { ...base, found: true, id: match.id, matchRule: match.rule };
+    out.bodyTypes = parseJsonArray(match.bodyTypes);
 
     if (resolved.market) {
       out.market = resolved.market;
       out.condition = condition;
       const row = db
         .prepare(
-          `SELECT currency, listings, price_median, price_eur_median, year_median FROM model_markets
+          `SELECT currency, listings, price_median, price_eur_median, year_median, fuel_top FROM model_markets
            WHERE model_id = ? AND market = ? AND condition = ?`,
         )
         .get(match.id, resolved.market, condition) as Record<string, any> | undefined;
@@ -462,8 +468,10 @@ export class CatalogService {
         out.priceMedian = row.price_median ?? null;
         out.priceEurMedian = row.price_eur_median ?? null;
         out.yearMedian = row.year_median ?? null;
+        out.fuelTop = parseJsonArray(row.fuel_top).map(topValue);
+        const eur = effectiveEur(row.price_median, row.price_eur_median, row.currency);
+        out.priceEurEstimated = eur == null ? null : Math.round(eur);
         if (options.budgetMaxEur && options.budgetMaxEur > 0) {
-          const eur = effectiveEur(row.price_median, row.price_eur_median, row.currency);
           out.priceWithinBudget = eur == null ? null : eur <= options.budgetMaxEur * 1.1;
         }
       }
@@ -621,34 +629,36 @@ export class CatalogService {
     db: DatabaseSync,
     make: string,
     model: string,
-  ): { id: string; rule: 'exact' | 'alias' | 'prefix' } | null {
+  ): { id: string; rule: 'exact' | 'alias' | 'prefix'; bodyTypes: string } | null {
     const makeSlug = slugifyCatalogMake(make);
-    let rows = db
-      .prepare('SELECT id, model_name, model_slug, aliases FROM models WHERE make_slug = ?')
-      .all(makeSlug) as Array<{ id: string; model_name: string; model_slug: string; aliases: string }>;
+    const select = 'SELECT id, model_name, model_slug, aliases, body_types FROM models WHERE make_slug = ?';
+    let rows = db.prepare(select).all(makeSlug) as Array<{
+      id: string; model_name: string; model_slug: string; aliases: string; body_types: string;
+    }>;
     if (rows.length === 0) {
       // Fall back to a make-name scan (e.g. "Mercedes Benz" vs slug mercedes-benz)
       const wanted = normalizeCatalogText(make);
       const makes = db.prepare('SELECT slug, name FROM makes').all() as Array<{ slug: string; name: string }>;
       const hit = makes.find((m) => normalizeCatalogText(m.name) === wanted || normalizeCatalogText(m.slug) === wanted);
       if (!hit) return null;
-      rows = db
-        .prepare('SELECT id, model_name, model_slug, aliases FROM models WHERE make_slug = ?')
-        .all(hit.slug) as Array<{ id: string; model_name: string; model_slug: string; aliases: string }>;
+      rows = db.prepare(select).all(hit.slug) as Array<{
+        id: string; model_name: string; model_slug: string; aliases: string; body_types: string;
+      }>;
     }
     if (rows.length === 0) return null;
 
     const wantedModel = normalizeCatalogText(model);
     if (!wantedModel) return null;
+    const bodyTypes = (row: { body_types: string }) => row.body_types ?? '[]';
 
     for (const row of rows) {
       if (normalizeCatalogText(row.model_name) === wantedModel || normalizeCatalogText(row.model_slug) === wantedModel) {
-        return { id: row.id, rule: 'exact' };
+        return { id: row.id, rule: 'exact', bodyTypes: bodyTypes(row) };
       }
     }
     for (const row of rows) {
       const aliases = parseJsonArray(row.aliases);
-      if (aliases.some((a) => normalizeCatalogText(a) === wantedModel)) return { id: row.id, rule: 'alias' };
+      if (aliases.some((a) => normalizeCatalogText(a) === wantedModel)) return { id: row.id, rule: 'alias', bodyTypes: bodyTypes(row) };
     }
     // Prefix containment ("Golf GTI" → "Golf"), longest model name wins.
     const prefix = rows
@@ -657,7 +667,7 @@ export class CatalogService {
         return name.length >= 3 && wantedModel.startsWith(name);
       })
       .sort((a, b) => b.model_name.length - a.model_name.length)[0];
-    if (prefix) return { id: prefix.id, rule: 'prefix' };
+    if (prefix) return { id: prefix.id, rule: 'prefix', bodyTypes: bodyTypes(prefix) };
     return null;
   }
 }

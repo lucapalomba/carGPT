@@ -159,6 +159,9 @@ export function renderAbReport(runs: AbRunResult[], options: { generatedAt?: str
  * as a tool the suggestion model can call.
  */
 
+export type CatalogAccuracyFlag = 'plausible' | 'mismatch' | 'unknown';
+export type CatalogMatchFlag = 'match' | 'mismatch' | 'unknown';
+
 /** Result of checking one suggested car against the catalog database. */
 export interface CatalogVerificationRecord {
   make: string;
@@ -169,6 +172,13 @@ export interface CatalogVerificationRecord {
   priceMedian?: number | null;
   currency?: string;
   yearMedian?: number | null;
+  /** Accuracy metrics (see utils/catalogMetrics.ts). */
+  suggestedPriceEur?: number | null;
+  priceAccuracy?: CatalogAccuracyFlag;
+  priceRatio?: number | null;
+  bodyMatch?: CatalogMatchFlag;
+  fuelMatch?: CatalogMatchFlag;
+  yearPlausible?: boolean | null;
 }
 
 export interface CatalogAbRunResult extends AbRunResult {
@@ -176,7 +186,7 @@ export interface CatalogAbRunResult extends AbRunResult {
   arm: string;
   /** Number of catalog searches triggered during the run. */
   searchCalls: number;
-  /** Per-car verification against the catalog. */
+  /** Per-car verification + accuracy against the catalog. */
   verified: CatalogVerificationRecord[];
 }
 
@@ -187,16 +197,38 @@ export interface CatalogAbSummary {
   carCount: number;
   verifiedCount: number;
   notFound: string[];
+  /** Cars whose suggested price is plausible vs the catalog median (known total). */
+  pricePlausible: number;
+  priceKnown: number;
+  /** Human-readable constraint issues (wrong fuel/body, implausible year, price far off). */
+  constraintViolations: string[];
   judgeVote: number | null;
   judgeVerdict: string | null;
   searchCalls: number;
   error: string | null;
 }
 
-/** Summarises one catalog-arm run: structure/judge from `summarizeRun` plus grounding. */
+function carIssues(record: CatalogVerificationRecord): string[] {
+  const issues: string[] = [];
+  if (record.priceAccuracy === 'mismatch') issues.push(`price ${record.priceRatio}x`);
+  if (record.fuelMatch === 'mismatch') issues.push('fuel');
+  if (record.bodyMatch === 'mismatch') issues.push('body');
+  if (record.yearPlausible === false) issues.push('year');
+  return issues;
+}
+
+/** Summarises one catalog-arm run: structure/judge from `summarizeRun` plus grounding and accuracy. */
 export function summarizeCatalogRun(run: CatalogAbRunResult): CatalogAbSummary {
   const base = summarizeRun(run);
   const verifiedCount = run.verified.filter((v) => v.found).length;
+  const priceKnown = run.verified.filter((v) => v.priceAccuracy && v.priceAccuracy !== 'unknown').length;
+  const pricePlausible = run.verified.filter((v) => v.priceAccuracy === 'plausible').length;
+  const constraintViolations = run.verified
+    .map((v) => {
+      const issues = carIssues(v);
+      return issues.length > 0 ? `${v.make} ${v.model}: ${issues.join('/')}` : null;
+    })
+    .filter((v): v is string => v !== null);
   return {
     arm: run.arm,
     queryId: run.queryId,
@@ -204,6 +236,9 @@ export function summarizeCatalogRun(run: CatalogAbRunResult): CatalogAbSummary {
     carCount: base.carCount,
     verifiedCount,
     notFound: run.verified.filter((v) => !v.found).map((v) => `${v.make} ${v.model}`),
+    pricePlausible,
+    priceKnown,
+    constraintViolations,
     judgeVote: base.judgeVote,
     judgeVerdict: base.judgeVerdict,
     searchCalls: run.searchCalls,
@@ -217,6 +252,9 @@ interface ArmAggregate {
   errors: number;
   cars: number;
   verified: number;
+  pricePlausible: number;
+  priceKnown: number;
+  violations: number;
   avgJudge: number | null;
   avgLatencyMs: number;
   avgSearchCalls: number;
@@ -238,6 +276,9 @@ function aggregateByArm(runs: CatalogAbRunResult[]): ArmAggregate[] {
       errors: summaries.filter((s) => s.error !== null).length,
       cars: summaries.reduce((sum, s) => sum + s.carCount, 0),
       verified: summaries.reduce((sum, s) => sum + s.verifiedCount, 0),
+      pricePlausible: summaries.reduce((sum, s) => sum + s.pricePlausible, 0),
+      priceKnown: summaries.reduce((sum, s) => sum + s.priceKnown, 0),
+      violations: summaries.reduce((sum, s) => sum + s.constraintViolations.length, 0),
       avgJudge: votes.length ? Math.round(votes.reduce((a, b) => a + b, 0) / votes.length) : null,
       avgLatencyMs: Math.round(summaries.reduce((sum, s) => sum + s.latencyMs, 0) / armRuns.length),
       avgSearchCalls: Number((summaries.reduce((sum, s) => sum + s.searchCalls, 0) / armRuns.length).toFixed(2))
@@ -248,8 +289,9 @@ function aggregateByArm(runs: CatalogAbRunResult[]): ArmAggregate[] {
 
 /**
  * Renders the catalog-arm comparison: per-arm aggregates (judge score,
- * percentage of suggested cars found in the catalog, latency, searches) and a
- * per-run table. `off` is the baseline to beat.
+ * percentage of suggested cars found in the catalog, price plausibility,
+ * constraint violations, latency, searches) and a per-run table. `off` is the
+ * baseline to beat.
  */
 export function renderCatalogAbReport(
   runs: CatalogAbRunResult[],
@@ -262,25 +304,29 @@ export function renderCatalogAbReport(
   lines.push(`Generated at: ${generatedAt}`);
   if (options.model) lines.push(`Model: ${options.model}`);
   lines.push('');
-  lines.push('| Arm | Runs | Errors | Cars | In catalog | Avg judge | Avg latency | Avg catalog searches |');
-  lines.push('| :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: |');
+  lines.push('| Arm | Runs | Errors | Cars | In catalog | Price plausible | Constraint issues | Avg judge | Avg latency | Avg catalog searches |');
+  lines.push('| :--- | ---: | ---: | ---: | :--- | :--- | ---: | ---: | ---: | ---: |');
   for (const agg of aggregateByArm(runs)) {
-    const pct = agg.cars > 0 ? `${Math.round((agg.verified / agg.cars) * 100)}% (${agg.verified}/${agg.cars})` : 'n/a';
+    const inCatalog = agg.cars > 0 ? `${Math.round((agg.verified / agg.cars) * 100)}% (${agg.verified}/${agg.cars})` : 'n/a';
+    const price = agg.priceKnown > 0 ? `${Math.round((agg.pricePlausible / agg.priceKnown) * 100)}% (${agg.pricePlausible}/${agg.priceKnown})` : 'n/a';
     const judge = agg.avgJudge == null ? 'n/a' : `${agg.avgJudge}/100`;
     lines.push(
-      `| ${escapeTableCell(agg.arm)} | ${agg.runs} | ${agg.errors} | ${agg.cars} | ${pct} | ${judge} | ${(
+      `| ${escapeTableCell(agg.arm)} | ${agg.runs} | ${agg.errors} | ${agg.cars} | ${inCatalog} | ${price} | ${agg.violations} | ${judge} | ${(
         agg.avgLatencyMs / 1000
       ).toFixed(1)} s | ${agg.avgSearchCalls} |`
     );
   }
   lines.push('');
-  lines.push('| Arm | Query | Judge | Cars (catalog ✓/✗) | Latency | Searches |');
+  lines.push('| Arm | Query | Judge | Cars (catalog ✓/✗ + issues) | Latency | Searches |');
   lines.push('| :--- | :--- | :--- | :--- | ---: | ---: |');
   for (const run of runs) {
     const s = summarizeCatalogRun(run);
     const judge = s.judgeVote == null ? 'n/a' : `${s.judgeVote}/100`;
     const carList = run.verified
-      .map((v) => `${v.found ? '✓' : '✗'} ${v.make} ${v.model}`)
+      .map((v) => {
+        const issues = carIssues(v);
+        return `${v.found ? '✓' : '✗'} ${v.make} ${v.model}${issues.length > 0 ? ` (${issues.join(', ')})` : ''}`;
+      })
       .join('; ') || (s.error ? `ERROR: ${s.error}` : 'none');
     lines.push(
       `| ${escapeTableCell(s.arm)} | ${escapeTableCell(s.queryId)} | ${judge} | ${escapeTableCell(carList)} | ${(

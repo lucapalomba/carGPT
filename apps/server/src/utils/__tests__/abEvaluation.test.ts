@@ -150,18 +150,44 @@ const catalogRun = (overrides: Partial<CatalogAbRunResult> = {}): CatalogAbRunRe
   ...baseRun(),
   arm: 'off',
   searchCalls: 0,
-  verified: [{ make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla', matchRule: 'exact', priceMedian: 15000, currency: 'GBP', yearMedian: 2020 }],
+  verified: [
+    {
+      make: 'Toyota',
+      model: 'Corolla',
+      found: true,
+      id: 'toyota/corolla',
+      matchRule: 'exact',
+      priceMedian: 15000,
+      currency: 'GBP',
+      yearMedian: 2020,
+      suggestedPriceEur: 15000,
+      priceAccuracy: 'plausible',
+      priceRatio: 1,
+      bodyMatch: 'match',
+      fuelMatch: 'match',
+      yearPlausible: true
+    }
+  ],
   ...overrides
 });
 
 describe('catalog A/B evaluation', () => {
-  it('summarizes grounding and judge for one catalog run', () => {
+  it('summarizes grounding, price plausibility and constraint issues', () => {
     const run = catalogRun({
       arm: 'tool',
       searchCalls: 2,
       verified: [
-        { make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla' },
-        { make: 'Tesla', model: 'Model Z', found: false }
+        { make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla', priceAccuracy: 'plausible', priceRatio: 1 },
+        {
+          make: 'Tesla',
+          model: 'Model Z',
+          found: false,
+          priceAccuracy: 'mismatch',
+          priceRatio: 2.4,
+          fuelMatch: 'mismatch',
+          bodyMatch: 'mismatch',
+          yearPlausible: false
+        }
       ]
     });
     expect(summarizeCatalogRun(run)).toEqual({
@@ -171,6 +197,9 @@ describe('catalog A/B evaluation', () => {
       carCount: 1,
       verifiedCount: 1,
       notFound: ['Tesla Model Z'],
+      pricePlausible: 1,
+      priceKnown: 2,
+      constraintViolations: ['Tesla Model Z: price 2.4x/fuel/body/year'],
       judgeVote: 80,
       judgeVerdict: 'PASS (score 80/100)',
       searchCalls: 2,
@@ -178,7 +207,7 @@ describe('catalog A/B evaluation', () => {
     });
   });
 
-  it('renders per-arm aggregates and per-run rows', () => {
+  it('renders per-arm aggregates with grounding, price and violations', () => {
     const runs = [
       catalogRun({ arm: 'off', judge: { verdict: 'PASS', vote: 70 } }),
       catalogRun({ arm: 'off', judge: null, error: 'boom', result: null, verified: [] }),
@@ -186,25 +215,34 @@ describe('catalog A/B evaluation', () => {
         arm: 'tool',
         searchCalls: 3,
         judge: { verdict: 'PASS', vote: 90 },
-        verified: [{ make: 'Tesla', model: 'Model Z', found: false }]
+        verified: [{ make: 'Tesla', model: 'Model Z', found: false, fuelMatch: 'mismatch' }]
       })
     ];
     const report = renderCatalogAbReport(runs, { generatedAt: '2026-01-01T00:00:00.000Z', model: 'test-model' });
 
     expect(report).toContain('# Catalog A/B comparison (off vs prompt vs tool)');
     expect(report).toContain('Model: test-model');
-    // off arm: 2 runs, 1 error, 1 car in catalog, avg judge 70, avg searches 0
-    expect(report).toContain('| off | 2 | 1 | 1 | 100% (1/1) | 70/100 | 12.3 s | 0 |');
-    // tool arm: 1 run, 0 cars in catalog, avg judge 90, avg searches 3
-    expect(report).toContain('| tool | 1 | 0 | 1 | 0% (0/1) | 90/100 | 12.3 s | 3 |');
+    expect(report).toContain('| Arm | Runs | Errors | Cars | In catalog | Price plausible | Constraint issues | Avg judge | Avg latency | Avg catalog searches |');
+    expect(report).toContain('| off | 2 | 1 | 1 | 100% (1/1) | 100% (1/1) | 0 | 70/100 | 12.3 s | 0 |');
+    expect(report).toContain('| tool | 1 | 0 | 1 | 0% (0/1) | n/a | 1 | 90/100 | 12.3 s | 3 |');
     expect(report).toContain('| off | family | n/a | ERROR: boom | 12.3 s | 0 |');
-    expect(report).toContain('| tool | family | 90/100 | ✗ Tesla Model Z | 12.3 s | 3 |');
+    expect(report).toContain('| tool | family | 90/100 | ✗ Tesla Model Z (fuel) | 12.3 s | 3 |');
     expect(report).toContain('## off — family');
     expect(report).toContain('> Una buona scelta familiare.');
   });
 
-  it('renders n/a when an arm has no cars or votes', () => {
-    const report = renderCatalogAbReport([catalogRun({ arm: 'prompt', judge: null, result: null, verified: [], error: 'failed' })]);
-    expect(report).toContain('| prompt | 1 | 1 | 0 | n/a | n/a | 12.3 s | 0 |');
+  it('shows price ratio and other issues inline and n/a for empty arms', () => {
+    const report = renderCatalogAbReport([
+      catalogRun({
+        arm: 'prompt',
+        judge: null,
+        verified: [{ make: 'Fiat', model: 'Panda', found: true, priceAccuracy: 'mismatch', priceRatio: 0.4, yearPlausible: false }]
+      }),
+      catalogRun({ arm: 'prompt', judge: null, result: null, verified: [], error: 'failed' })
+    ]);
+    expect(report).toContain('| prompt | 2 | 1 | 1 | 100% (1/1) | 0% (0/1) | 1 | n/a | 12.3 s | 0 |');
+    expect(report).toContain('✓ Fiat Panda (price 0.4x, year)');
+    const emptyReport = renderCatalogAbReport([catalogRun({ arm: 'tool', judge: null, result: null, verified: [], error: 'failed' })]);
+    expect(emptyReport).toContain('| tool | 1 | 1 | 0 | n/a | n/a | 0 | n/a | 12.3 s | 0 |');
   });
 });

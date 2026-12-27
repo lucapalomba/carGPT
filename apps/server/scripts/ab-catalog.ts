@@ -17,6 +17,7 @@ import {
   CatalogVerificationRecord,
   renderCatalogAbReport
 } from '../src/utils/abEvaluation.js';
+import { computeCarAccuracy } from '../src/utils/catalogMetrics.js';
 
 /**
  * Catalog A/B harness: runs the real `AIService.findCarsWithImages` pipeline
@@ -87,19 +88,38 @@ function findMissingModels(requested: string[], installed: string[]): string[] {
   });
 }
 
-function verifyCars(catalogService: ICatalogService, result: SearchResponse | null): CatalogVerificationRecord[] {
+function verifyCars(
+  catalogService: ICatalogService,
+  result: SearchResponse | null,
+  requestText: string
+): CatalogVerificationRecord[] {
   const cars = result?.cars ?? [];
   return cars.map((car) => {
-    const check = catalogService.verifyCar(String(car.make ?? ''), String(car.model ?? ''));
+    const make = String(car.make ?? '');
+    const model = String(car.model ?? '');
+    const check = catalogService.verifyCar(make, model);
+    const detail = check.found && check.id ? catalogService.getModel(check.id) : null;
+    const fuelTypes = [...(check.fuelTop ?? []), ...(detail?.specs?.fuelTypes ?? [])];
+    const accuracy = computeCarAccuracy(
+      car,
+      {
+        bodyTypes: check.bodyTypes?.length ? check.bodyTypes : detail?.bodyTypes,
+        fuelTypes,
+        priceEurEstimated: check.priceEurEstimated ?? null,
+        productionStart: detail?.production?.start ?? null
+      },
+      requestText
+    );
     return {
-      make: String(car.make ?? ''),
-      model: String(car.model ?? ''),
+      make,
+      model,
       found: check.found,
       ...(check.id ? { id: check.id } : {}),
       ...(check.matchRule ? { matchRule: check.matchRule } : {}),
       priceMedian: check.priceMedian ?? null,
       ...(check.currency ? { currency: check.currency } : {}),
-      yearMedian: check.yearMedian ?? null
+      yearMedian: check.yearMedian ?? null,
+      ...accuracy
     };
   });
 }
@@ -171,7 +191,7 @@ async function main(): Promise<void> {
         }
         const latencyMs = performance.now() - started;
         const searchCalls = catalogService.searchCalls;
-        const verified = verifyCars(catalogService, result);
+        const verified = verifyCars(catalogService, result, query.requirements);
 
         let judge: CatalogAbRunResult['judge'] = null;
         if (result) {
