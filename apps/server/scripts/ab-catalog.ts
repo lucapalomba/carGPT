@@ -154,7 +154,17 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (args.model) config.ollama.model = args.model;
+  if (args.model) {
+    // Per-operation model settings default to OLLAMA_MODEL_* or a fixed cloud
+    // model at import time, so overriding only config.ollama.model would leave
+    // the steps on the old model: switch every generative step explicitly.
+    config.ollama.model = args.model;
+    config.ollama.models.intent = args.model;
+    config.ollama.models.suggestion = args.model;
+    config.ollama.models.elaboration = args.model;
+    config.ollama.models.translation = args.model;
+    config.ollama.models.vision = args.model;
+  }
   config.ollama.decisionModels.judge = judgeModel;
 
   registerDependencies();
