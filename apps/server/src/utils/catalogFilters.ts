@@ -120,7 +120,7 @@ export function constraintsFromText(text: string): TextConstraints {
   }
 
   if (/\bused\b|second hand|usat[ao]|di seconda mano|occasion/.test(lower)) out.condition = 'used';
-  else if (/brand new|new car|auto nuova|vettura nuova/.test(lower)) out.condition = 'new';
+  else if (/brand new|new car|auto nuova|vettura nuova|\bnuov[oa]\b|appena uscit|\blatest\b/.test(lower)) out.condition = 'new';
 
   return out;
 }

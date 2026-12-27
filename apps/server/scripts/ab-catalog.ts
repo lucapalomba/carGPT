@@ -18,6 +18,7 @@ import {
   renderCatalogAbReport
 } from '../src/utils/abEvaluation.js';
 import { computeCarAccuracy } from '../src/utils/catalogMetrics.js';
+import { constraintsFromText } from '../src/utils/catalogFilters.js';
 
 /**
  * Catalog A/B harness: runs the real `AIService.findCarsWithImages` pipeline
@@ -97,7 +98,9 @@ function verifyCars(
   return cars.map((car) => {
     const make = String(car.make ?? '');
     const model = String(car.model ?? '');
-    const check = catalogService.verifyCar(make, model);
+    // New-car requests must be priced against the new-listing median, not used.
+    const condition = constraintsFromText(requestText).condition === 'new' ? 'new' : 'used';
+    const check = catalogService.verifyCar(make, model, { condition });
     const detail = check.found && check.id ? catalogService.getModel(check.id) : null;
     const fuelTypes = [...(check.fuelTop ?? []), ...(detail?.specs?.fuelTypes ?? [])];
     const accuracy = computeCarAccuracy(

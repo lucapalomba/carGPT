@@ -6,6 +6,7 @@ import {
   canonicalBodyTypes,
   canonicalFuelValues,
   compactCandidate,
+  constraintsFromText,
   filtersFromIntent,
   formatCatalogContext,
   normalizeCatalogText,
@@ -78,6 +79,13 @@ describe('catalogFilters', () => {
       });
       expect(diesel.fuelTypes).toEqual(['Diesel']);
       expect(diesel.bodyTypes).toEqual(expect.arrayContaining(['hatchback', 'city car']));
+    });
+
+    it('detects new-car wording in Italian and English', () => {
+      expect(constraintsFromText("Cerco un'auto elettrica nuova, un modello appena uscito nel 2025").condition).toBe('new');
+      expect(constraintsFromText('Un modello nuovo 2026 a benzina, economico').condition).toBe('new');
+      expect(constraintsFromText('I want the latest 2025 small SUV hybrid, new car').condition).toBe('new');
+      expect(constraintsFromText("Cerco un'auto usata economica").condition).toBe('used');
     });
 
     it('flags new condition when asked', () => {
