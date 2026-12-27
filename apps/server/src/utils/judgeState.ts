@@ -26,7 +26,7 @@ export interface JudgeStateLimits {
 }
 
 export const DEFAULT_JUDGE_STATE_LIMITS: JudgeStateLimits = {
-  maxChars: 7000,
+  maxChars: 4500,
   analysisChars: 600,
   reasonChars: 180,
   strengthChars: 80,
