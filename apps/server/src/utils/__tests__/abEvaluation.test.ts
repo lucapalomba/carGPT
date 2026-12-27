@@ -165,7 +165,9 @@ const catalogRun = (overrides: Partial<CatalogAbRunResult> = {}): CatalogAbRunRe
       priceRatio: 1,
       bodyMatch: 'match',
       fuelMatch: 'match',
-      yearPlausible: true
+      yearPlausible: true,
+      catalogLatestNewYear: 2025,
+      currentModel: true
     }
   ],
   ...overrides
@@ -177,7 +179,7 @@ describe('catalog A/B evaluation', () => {
       arm: 'tool',
       searchCalls: 2,
       verified: [
-        { make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla', priceAccuracy: 'plausible', priceRatio: 1 },
+        { make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla', priceAccuracy: 'plausible', priceRatio: 1, currentModel: true },
         {
           make: 'Tesla',
           model: 'Model Z',
@@ -200,6 +202,7 @@ describe('catalog A/B evaluation', () => {
       pricePlausible: 1,
       priceKnown: 2,
       constraintViolations: ['Tesla Model Z: price 2.4x/fuel/body/year'],
+      currentModels: 1,
       judgeVote: 80,
       judgeVerdict: 'PASS (score 80/100)',
       searchCalls: 2,
@@ -215,18 +218,18 @@ describe('catalog A/B evaluation', () => {
         arm: 'tool',
         searchCalls: 3,
         judge: { verdict: 'PASS', vote: 90 },
-        verified: [{ make: 'Tesla', model: 'Model Z', found: false, fuelMatch: 'mismatch' }]
+        verified: [{ make: 'Tesla', model: 'Model Z', found: false, fuelMatch: 'mismatch', currentModel: false }]
       })
     ];
     const report = renderCatalogAbReport(runs, { generatedAt: '2026-01-01T00:00:00.000Z', model: 'test-model' });
 
     expect(report).toContain('# Catalog A/B comparison (off vs prompt vs tool)');
     expect(report).toContain('Model: test-model');
-    expect(report).toContain('| Arm | Runs | Errors | Cars | In catalog | Price plausible | Constraint issues | Avg judge | Avg latency | Avg catalog searches |');
-    expect(report).toContain('| off | 2 | 1 | 1 | 100% (1/1) | 100% (1/1) | 0 | 70/100 | 12.3 s | 0 |');
-    expect(report).toContain('| tool | 1 | 0 | 1 | 0% (0/1) | n/a | 1 | 90/100 | 12.3 s | 3 |');
+    expect(report).toContain('| Arm | Runs | Errors | Cars | In catalog | Price plausible | Current models | Constraint issues | Avg judge | Avg latency | Avg catalog searches |');
+    expect(report).toContain('| off | 2 | 1 | 1 | 100% (1/1) | 100% (1/1) | 100% (1/1) | 0 | 70/100 | 12.3 s | 0 |');
+    expect(report).toContain('| tool | 1 | 0 | 1 | 0% (0/1) | n/a | 0% (0/1) | 1 | 90/100 | 12.3 s | 3 |');
     expect(report).toContain('| off | family | n/a | ERROR: boom | 12.3 s | 0 |');
-    expect(report).toContain('| tool | family | 90/100 | ✗ Tesla Model Z (fuel) | 12.3 s | 3 |');
+    expect(report).toContain('| tool | family | 90/100 | ✗ Tesla Model Z (fuel, old) | 12.3 s | 3 |');
     expect(report).toContain('## off — family');
     expect(report).toContain('> Una buona scelta familiare.');
   });
@@ -236,13 +239,13 @@ describe('catalog A/B evaluation', () => {
       catalogRun({
         arm: 'prompt',
         judge: null,
-        verified: [{ make: 'Fiat', model: 'Panda', found: true, priceAccuracy: 'mismatch', priceRatio: 0.4, yearPlausible: false }]
+        verified: [{ make: 'Fiat', model: 'Panda', found: true, priceAccuracy: 'mismatch', priceRatio: 0.4, yearPlausible: false, currentModel: false }]
       }),
       catalogRun({ arm: 'prompt', judge: null, result: null, verified: [], error: 'failed' })
     ]);
-    expect(report).toContain('| prompt | 2 | 1 | 1 | 100% (1/1) | 0% (0/1) | 1 | n/a | 12.3 s | 0 |');
-    expect(report).toContain('✓ Fiat Panda (price 0.4x, year)');
+    expect(report).toContain('| prompt | 2 | 1 | 1 | 100% (1/1) | 0% (0/1) | 0% (0/1) | 1 | n/a | 12.3 s | 0 |');
+    expect(report).toContain('✓ Fiat Panda (price 0.4x, year, old)');
     const emptyReport = renderCatalogAbReport([catalogRun({ arm: 'tool', judge: null, result: null, verified: [], error: 'failed' })]);
-    expect(emptyReport).toContain('| tool | 1 | 1 | 0 | n/a | n/a | 0 | n/a | 12.3 s | 0 |');
+    expect(emptyReport).toContain('| tool | 1 | 1 | 0 | n/a | n/a | n/a | 0 | n/a | 12.3 s | 0 |');
   });
 });

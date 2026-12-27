@@ -99,7 +99,8 @@ describe('catalogMetrics', () => {
         priceAccuracy: 'plausible',
         bodyMatch: 'match',
         fuelMatch: 'match',
-        yearPlausible: true
+        yearPlausible: true,
+        currentModel: false
       });
     });
 
@@ -112,6 +113,39 @@ describe('catalogMetrics', () => {
       expect(accuracy.fuelMatch).toBe('mismatch');
       expect(accuracy.priceAccuracy).toBe('plausible');
       expect(accuracy.yearPlausible).toBe(true);
+    });
+
+    it('marks a model as current when the catalog has 2025+ new listings', () => {
+      const foundCurrent = computeCarAccuracy(
+        { make: 'Kia', model: 'EV3', year: 2026, type: 'SUV', price: '€ 30.000' },
+        { found: true, latestNewYear: 2026, priceEurEstimated: 30000 },
+        'un SUV elettrico nuovo 2026'
+      );
+      expect(foundCurrent.currentModel).toBe(true);
+
+      const foundOld = computeCarAccuracy(
+        { make: 'Renault', model: 'Zoe', year: 2024, type: 'Hatchback', price: '€ 20.000' },
+        { found: true, latestNewYear: 2024, priceEurEstimated: 20000 },
+        'un\'auto elettrica'
+      );
+      expect(foundOld.currentModel).toBe(false);
+
+      const foundNoNew = computeCarAccuracy(
+        { make: 'Fiat', model: 'Panda', year: 2020, type: 'City car', price: '€ 9000' },
+        { found: true, latestNewYear: null, priceEurEstimated: 9000 },
+        'auto economica'
+      );
+      expect(foundNoNew.currentModel).toBe(false);
+
+      const unknownModel = computeCarAccuracy(
+        { make: 'BrandNew', model: 'X', year: 2026, type: 'SUV', price: '€ 30000' },
+        { found: false },
+        'modello nuovo 2026'
+      );
+      expect(unknownModel.currentModel).toBe(true);
+
+      const unknownNoYear = computeCarAccuracy({ make: 'X', model: 'Y' }, { found: false }, 'auto');
+      expect(unknownNoYear.currentModel).toBeNull();
     });
   });
 });

@@ -19,6 +19,9 @@ const CURRENCY_PATTERNS: Array<[RegExp, number]> = [
 ];
 
 export type AccuracyFlag = 'plausible' | 'mismatch' | 'unknown';
+
+/** A model counts as current when it has new-car listings from this year onward. */
+export const RECENCY_YEAR = 2025;
 export type MatchFlag = 'match' | 'mismatch' | 'unknown';
 
 /**
@@ -127,6 +130,8 @@ export interface CarAccuracy {
   bodyMatch: MatchFlag;
   fuelMatch: MatchFlag;
   yearPlausible: boolean | null;
+  /** True when the catalog evidences the model as a current (2025+) lineup; null when unverifiable. */
+  currentModel: boolean | null;
 }
 
 /**
@@ -136,22 +141,36 @@ export interface CarAccuracy {
 export function computeCarAccuracy(
   car: Partial<Car>,
   catalog: {
+    found?: boolean;
     bodyTypes?: string[];
     fuelTypes?: string[];
     priceEurEstimated?: number | null;
     productionStart?: number | null;
+    latestNewYear?: number | null;
   },
   requestText: string
 ): CarAccuracy {
   const requested = constraintsFromText(requestText);
   const suggestedPriceEur = parsePriceToEur(car.price);
   const { accuracy, ratio } = classifyPriceMatch(suggestedPriceEur, catalog.priceEurEstimated ?? null);
+  const suggestedYear = Number(String(car.year ?? '').trim().slice(0, 4));
+  // With catalog evidence, recency comes from the market's new-car listings;
+  // without it (unknown model) fall back to the year suggested by the model.
+  let currentModel: boolean | null;
+  if (catalog.found) {
+    currentModel = (catalog.latestNewYear ?? 0) >= RECENCY_YEAR;
+  } else if (Number.isFinite(suggestedYear) && suggestedYear >= 1950) {
+    currentModel = suggestedYear >= RECENCY_YEAR;
+  } else {
+    currentModel = null;
+  }
   return {
     suggestedPriceEur,
     priceRatio: ratio,
     priceAccuracy: accuracy,
     bodyMatch: computeBodyMatch(car.type, requested.bodyTypes, catalog.bodyTypes ?? []),
     fuelMatch: computeFuelMatch(car, requested.fuelTypes, catalog.fuelTypes ?? []),
-    yearPlausible: computeYearPlausible(car.year, catalog.productionStart ?? null)
+    yearPlausible: computeYearPlausible(car.year, catalog.productionStart ?? null),
+    currentModel
   };
 }

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "new-ev-2026-it",
+    "language": "it",
+    "requirements": "Cerco un'auto elettrica nuova, un modello appena uscito nel 2025 o 2026, compatta, budget massimo 35000 euro."
+  },
+  {
+    "id": "latest-suv-hybrid-en",
+    "language": "en",
+    "requirements": "I want the latest 2025 or 2026 small SUV hybrid, new car, budget up to 30000 euros."
+  },
+  {
+    "id": "new-cheap-petrol-it",
+    "language": "it",
+    "requirements": "Un modello nuovo 2026 a benzina, economico, budget massimo 20000 euro."
+  },
+  {
+    "id": "new-ev-400km-en",
+    "language": "en",
+    "requirements": "A brand new 2026 electric car with at least 400 km of range, budget 40000 euros."
+  }
+]

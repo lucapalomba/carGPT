@@ -122,6 +122,8 @@ export interface CatalogVerification {
   /** Body types from the taxonomy (lowercase) and the market body mix (top values). */
   bodyTypes?: string[];
   fuelTop?: string[];
+  /** Latest median year among the model's new-car listings (any market); >= 2025 means current lineup. */
+  latestNewYear?: number | null;
   /** True/false when a budget was provided and a price exists; null when it cannot be checked. */
   priceWithinBudget?: boolean | null;
 }
@@ -452,6 +454,10 @@ export class CatalogService {
     const condition: CatalogCondition = options.condition === 'new' ? 'new' : 'used';
     const out: CatalogVerification = { ...base, found: true, id: match.id, matchRule: match.rule };
     out.bodyTypes = parseJsonArray(match.bodyTypes);
+    const latestNew = db
+      .prepare("SELECT MAX(year_median) AS latest FROM model_markets WHERE model_id = ? AND condition = 'new'")
+      .get(match.id) as { latest: number | null } | undefined;
+    out.latestNewYear = latestNew?.latest != null ? Math.round(latestNew.latest) : null;
 
     if (resolved.market) {
       out.market = resolved.market;

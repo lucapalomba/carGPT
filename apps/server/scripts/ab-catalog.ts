@@ -103,10 +103,12 @@ function verifyCars(
     const accuracy = computeCarAccuracy(
       car,
       {
+        found: check.found,
         bodyTypes: check.bodyTypes?.length ? check.bodyTypes : detail?.bodyTypes,
         fuelTypes,
         priceEurEstimated: check.priceEurEstimated ?? null,
-        productionStart: detail?.production?.start ?? null
+        productionStart: detail?.production?.start ?? null,
+        latestNewYear: check.latestNewYear ?? null
       },
       requestText
     );
@@ -119,6 +121,7 @@ function verifyCars(
       priceMedian: check.priceMedian ?? null,
       ...(check.currency ? { currency: check.currency } : {}),
       yearMedian: check.yearMedian ?? null,
+      catalogLatestNewYear: check.latestNewYear ?? null,
       ...accuracy
     };
   });

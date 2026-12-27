@@ -252,6 +252,7 @@ describe('CatalogService', () => {
       expect(exact.market).toBe('uk');
       expect(exact.currency).toBe('GBP');
       expect(exact.priceEurMedian).toBe(15789);
+      expect(exact.latestNewYear).toBe(2025);
       expect(exact.priceWithinBudget).toBe(true);
 
       const overBudget = service.verifyCar('Volkswagen', 'Golf', { country: 'GBR', budgetMaxEur: 12000 });
