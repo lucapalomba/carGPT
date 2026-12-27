@@ -17,8 +17,15 @@ Switzerland, and more depending on the build).
 
 - Pass only filters you are confident about; omit the rest. The tool tolerates missing filters and
   will relax them automatically, reporting `applied` and `relaxed` in the response.
+- Pick the market from the user's country. If the country is not stated, infer it from language and
+  currency: a request in euros or with European nameplates → use `market: "uk"` (the closest
+  European market), not `us`.
 - The response lists `candidates` (a filtered sample, not the whole catalog), `market`, `condition`
-  and any `note` about the market used.
+  and any `note` about the market used. Each candidate's `fuel` mix carries the listing share, e.g.
+  `["Petrol 94%", "Hybrid 6%"]`: prefer models where the requested fuel has a meaningful share
+  (a 6% hybrid trim is not a real hybrid recommendation).
+- If `relaxed` is not empty (e.g. `["fuelTypes"]`), candidates that satisfy the original filters
+  come first; prefer them and state the compromise when you pick a relaxed match.
 - Prefer suggesting models that appear in the candidates, copying `make` and `model` exactly as
   written and using the median price as the reference price in the currency/euros shown.
 - **Always propose up to 3 cars.** When only one or two candidates match the request exactly,

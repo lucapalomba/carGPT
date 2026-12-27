@@ -203,6 +203,16 @@ describe('catalogFilters', () => {
       });
     });
 
+    it('compacts candidates with fuel/body shares when available', () => {
+      const compact = compactCandidate({
+        ...candidate,
+        fuelShares: ['Petrol 94%', 'Hybrid 6%'],
+        bodyShares: ['SUV 100%']
+      });
+      expect(compact.fuel).toEqual(['Petrol 94%', 'Hybrid 6%']);
+      expect(compact.bodyMix).toEqual(['SUV 100%']);
+    });
+
     it('builds the tool result payload with at most maxRows candidates', () => {
       const payload = toolResultPayload(result, 1);
       expect(payload.market).toBe('uk');

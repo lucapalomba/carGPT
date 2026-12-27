@@ -182,6 +182,23 @@ describe('CatalogService', () => {
       expect(currencyRate.candidates.map((c) => c.id)).toEqual(['toyota/hilux']);
     });
 
+    it('keeps strict matches first when the ladder relaxes a filter', () => {
+      const result = service.searchModels({ market: 'uk', condition: 'used', makes: ['Toyota'], limit: 15 });
+      expect(result.relaxed).toContain('makes/models');
+      expect(result.candidates).toHaveLength(4);
+      expect(result.candidates[0].id).toBe('toyota/hilux');
+      expect(result.candidates.filter((c) => c.id === 'toyota/hilux')).toHaveLength(1);
+    });
+
+    it('widens the price window before dropping other filters', () => {
+      // golf new is 28000 GBP (~32760 EUR): inside the +25% window of a 30k budget.
+      const result = service.searchModels({ market: 'uk', condition: 'new', priceMax: 30000, limit: 15 });
+      expect(result.relaxed[0]).toBe('priceWindow');
+      expect(result.candidates[0].id).toBe('volkswagen/golf');
+      const shares = result.candidates[0].bodyShares;
+      expect(shares).toEqual([]);
+    });
+
     it('relaxes body type when nothing matches', () => {
       const result = service.searchModels({ market: 'uk', bodyTypes: ['pickup'], limit: 2 });
       expect(result.candidates).toHaveLength(2);

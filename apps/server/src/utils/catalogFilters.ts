@@ -338,7 +338,10 @@ export function compactCandidate(candidate: CatalogCandidate): Record<string, un
     model: candidate.model,
     condition: candidate.condition,
     body: candidate.bodyTypes,
-    fuel: candidate.fuelTop.length > 0 ? candidate.fuelTop : undefined,
+    ...(candidate.bodyShares && candidate.bodyShares.length > 0 ? { bodyMix: candidate.bodyShares } : {}),
+    fuel: candidate.fuelShares && candidate.fuelShares.length > 0
+      ? candidate.fuelShares
+      : candidate.fuelTop.length > 0 ? candidate.fuelTop : undefined,
     powerHp: candidate.powerHpMedian ?? undefined,
     year: candidate.yearMedian ?? undefined,
     price: candidate.priceMedian,

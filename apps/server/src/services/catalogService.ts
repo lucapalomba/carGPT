@@ -55,8 +55,11 @@ export interface CatalogCandidate {
   powerHpMedian: number | null;
   popularityDecile: number | null;
   fuelTop: string[];
+  /** Same values with their listing share, e.g. "Petrol 94%", "Hybrid 6%". */
+  fuelShares?: string[];
   transmissionTop: string[];
   bodyTop: string[];
+  bodyShares?: string[];
 }
 
 export interface CatalogSearchResult {
@@ -314,17 +317,21 @@ export class CatalogService {
     const relaxed: string[] = [];
 
     let rows = this.runQuery(db, resolved.market, condition, active, limit);
+    // Rows that satisfy every requested filter: they stay at the top of the
+    // result even when the ladder relaxes a filter to reach the target size.
+    const strictRows = rows;
 
     const steps: Array<{ name: string; relax: () => boolean }> = [
       { name: 'transmission', relax: () => drop(active, 'transmission') },
-      { name: 'fuelTypes', relax: () => drop(active, 'fuelTypes') },
-      { name: 'bodyTypes', relax: () => drop(active, 'bodyTypes') },
       {
         name: 'year/mileage/power',
         relax: () =>
           drop(active, 'minYear') || drop(active, 'maxMileageKm') || drop(active, 'minPowerHp') || drop(active, 'maxPowerHp'),
       },
       {
+        // Prefer a slightly wider price window over dropping fuel/body: cars
+        // just above budget (e.g. a 30,000 EUR cap on a 30,080 EUR hybrid) are
+        // closer matches than a car with the wrong powertrain.
         name: 'priceWindow',
         relax: () => {
           if (active.priceMax === undefined && active.priceMin === undefined) return false;
@@ -333,6 +340,8 @@ export class CatalogService {
           return true;
         },
       },
+      { name: 'fuelTypes', relax: () => drop(active, 'fuelTypes') },
+      { name: 'bodyTypes', relax: () => drop(active, 'bodyTypes') },
       {
         name: 'budget',
         relax: () => drop(active, 'priceMax') || drop(active, 'priceMin'),
@@ -348,6 +357,12 @@ export class CatalogService {
       if (!step.relax()) continue;
       relaxed.push(step.name);
       rows = this.runQuery(db, resolved.market, condition, active, limit);
+    }
+
+    // Keep the strict matches first, then the relaxed matches by popularity.
+    if (strictRows.length > 0 && rows.length > strictRows.length) {
+      const strictIds = new Set(strictRows.map((row) => row.id));
+      rows = [...strictRows, ...rows.filter((row) => !strictIds.has(row.id))].slice(0, limit);
     }
 
     // Last resort: popularity-ranked list in the market/condition (query above
@@ -717,9 +732,33 @@ function toCandidate(row: CandidateRow): CatalogCandidate {
     powerHpMedian: row.power_hp_median ?? null,
     popularityDecile: row.popularity_decile ?? null,
     fuelTop: parseJsonArray(row.fuel_top).map(topValue),
+    fuelShares: shareValues(row.fuel_top),
     transmissionTop: parseJsonArray(row.transmission_top).map(topValue),
     bodyTop: parseJsonArray(row.body_top).map(topValue),
+    bodyShares: shareValues(row.body_top),
   };
+}
+
+/**
+ * Formats a stored `[{value, share}]` mix as readable strings ("Petrol 94%",
+ * "Hybrid 6%") so the suggestion model can see minority trims instead of
+ * treating any listed fuel as equally represented.
+ */
+function shareValues(json: string | null | undefined): string[] {
+  return parseJsonArray(json)
+    .map((entry) => {
+      if (typeof entry === 'string') return entry;
+      if (entry && typeof entry === 'object' && 'value' in entry) {
+        const value = String((entry as { value: unknown }).value);
+        const share = (entry as { share?: unknown }).share;
+        if (typeof share === 'number' && Number.isFinite(share)) {
+          return `${value} ${Math.round(share * 100)}%`;
+        }
+        return value;
+      }
+      return '';
+    })
+    .filter((entry) => entry.length > 0);
 }
 
 /** Extracts the `value` from a stored `[{value, share}]` JSON array (tolerates plain strings). */
