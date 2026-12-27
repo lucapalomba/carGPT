@@ -160,7 +160,7 @@ When using this catalog, keep the upstream notices:
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `CATALOG_MODE` | `off` | `off` = ignore the catalog (baseline), `prompt` = retrieve candidates and inject them in the suggestion prompt, `tool` = expose the `search_catalog` tool to the suggestion model |
+| `CATALOG_MODE` | `tool` | `off` = ignore the catalog (baseline), `prompt` = retrieve candidates and inject them in the suggestion prompt, `tool` = expose the `search_catalog` tool to the suggestion model |
 | `CATALOG_DB_PATH` | `data/catalog/catalog.sqlite` (relative to `apps/server`) | SQLite database opened read-only by `CatalogService` |
 
 `CatalogService` (DI singleton) opens the DB lazily, degrades gracefully when the file is missing,

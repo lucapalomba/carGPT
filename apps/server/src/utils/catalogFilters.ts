@@ -322,7 +322,7 @@ export const CATALOG_TOOL = {
         makes: { type: 'array', items: { type: 'string' } },
         excludeMakes: { type: 'array', items: { type: 'string' } },
         models: { type: 'array', items: { type: 'string' } },
-        limit: { type: 'integer', description: 'Max candidates (default 25)' },
+        limit: { type: 'integer', description: 'Max candidates (default 40)' },
       },
     },
   },
@@ -351,7 +351,7 @@ export function compactCandidate(candidate: CatalogCandidate): Record<string, un
 /**
  * Compact tool result: market, applied/relaxed filters and candidates.
  */
-export function toolResultPayload(result: CatalogSearchResult, maxRows = 25): Record<string, unknown> {
+export function toolResultPayload(result: CatalogSearchResult, maxRows = 40): Record<string, unknown> {
   return {
     market: result.market,
     condition: result.condition,
@@ -366,7 +366,7 @@ export function toolResultPayload(result: CatalogSearchResult, maxRows = 25): Re
  * Text block injected into the suggestion prompt (pre-retrieval arm) with the
  * candidates retrieved from the catalog and the grounding rules.
  */
-export function formatCatalogContext(result: CatalogSearchResult, maxRows = 25): string {
+export function formatCatalogContext(result: CatalogSearchResult, maxRows = 40): string {
   const lines: string[] = [];
   lines.push('## REFERENCE CATALOG (authoritative data from our database)');
   lines.push(

@@ -129,10 +129,10 @@ export interface CatalogVerification {
 }
 
 /** Minimum number of candidates the ladder tries to return before relaxing a filter. */
-const MIN_CANDIDATES = 10;
+const MIN_CANDIDATES = 15;
 const MIN_LISTINGS = 3;
 const MAX_LIMIT = 100;
-const DEFAULT_LIMIT = 25;
+const DEFAULT_LIMIT = 40;
 
 /** Indicative EUR rates, only used when a market publishes no EUR price column. */
 const EUR_PER_CURRENCY: Record<string, number> = {

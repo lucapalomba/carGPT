@@ -188,7 +188,7 @@ carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(p
   aiRetryCount: Number(process.env.AI_RETRY_COUNT) || 2,
   catalog: {
     dbPath: process.env.CATALOG_DB_PATH || path.join(process.cwd(), 'data', 'catalog', 'catalog.sqlite'),
-    mode: (process.env.CATALOG_MODE === 'prompt' || process.env.CATALOG_MODE === 'tool' ? process.env.CATALOG_MODE : 'off')
+    mode: (process.env.CATALOG_MODE === 'off' || process.env.CATALOG_MODE === 'prompt' || process.env.CATALOG_MODE === 'tool' ? process.env.CATALOG_MODE : 'tool')
   },
   rateLimit: {
     enabled: process.env.RATE_LIMIT_ENABLED !== 'false',
