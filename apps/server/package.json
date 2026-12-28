@@ -7,6 +7,7 @@
     "start": "node dist/server.js",
     "dev": "nodemon --exec tsx server.ts",
     "ab:models": "tsx scripts/ab-models.ts",
+    "ab:catalog": "tsx scripts/ab-catalog.ts",
     "build": "tsc",
     "lint": "eslint .",
     "test": "vitest run",

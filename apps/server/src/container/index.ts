@@ -13,7 +13,8 @@ import {
   IEnrichmentService,
   IImageSearchService,
   IConversationService,
-  IJudgeService
+  IJudgeService,
+  ICatalogService
 } from './interfaces.js';
 
 // Export SERVICE_IDENTIFIERS for use in tests
@@ -30,6 +31,7 @@ import { TranslationService } from '../services/ai/translationService.js';
 import { EnrichmentService } from '../services/ai/enrichmentService.js';
 import { ConversationService } from '../services/conversationService.js';
 import { JudgeService } from '../services/ai/judgeService.js';
+import { CatalogService } from '../services/catalogService.js';
 
 // Create and export DI container
 export const container = new Container();
@@ -48,6 +50,7 @@ export function registerDependencies(): void {
   bind<IPromptService>(SERVICE_IDENTIFIERS.PROMPT_SERVICE, PromptService);
   bind<IImageSearchService>(SERVICE_IDENTIFIERS.IMAGE_SEARCH_SERVICE, ImageSearchService);
   bind<IConversationService>(SERVICE_IDENTIFIERS.CONVERSATION_SERVICE, ConversationService);
+  bind<ICatalogService>(SERVICE_IDENTIFIERS.CATALOG_SERVICE, CatalogService);
 
   // Register AI sub-services
   bind<IIntentService>(SERVICE_IDENTIFIERS.INTENT_SERVICE, IntentService);

@@ -22,28 +22,27 @@ export const toPercentageNumber = (value: unknown): number => {
   return Math.min(100, Math.max(0, Math.round(raw)));
 };
 
+/**
+ * One suggested/pinned car. Fields the model may omit are defaulted so a
+ * response with incomplete items (e.g. missing constraints_satisfaction or
+ * percentage, seen with tool-calling cloud models) still parses instead of
+ * voiding the whole suggestion step.
+ */
+const carChoiceSchema = z.object({
+  make: z.string(),
+  model: z.string(),
+  year: z.coerce.number().default(0),
+  configuration: z.string().default(''),
+  precise_model: z.string().default(''),
+  pinned: z.boolean().default(false),
+  constraints_satisfaction: z.record(z.string(), z.string()).default({}),
+  percentage: percentageSchema.default(0)
+});
+
 export const CarSuggestionsSchema = z.object({
   analysis: z.string(),
-  choices: z.array(z.object({
-    make: z.string(),
-    model: z.string(),
-    year: z.number(),
-    configuration: z.string(),
-    precise_model: z.string(),
-    pinned: z.boolean(),
-    constraints_satisfaction: z.record(z.string(), z.string()),
-    percentage: percentageSchema
-  })),
-  pinned_cars: z.array(z.object({
-    make: z.string(),
-    model: z.string(),
-    year: z.number(),
-    configuration: z.string(),
-    precise_model: z.string(),
-    pinned: z.boolean(),
-    constraints_satisfaction: z.record(z.string(), z.string()),
-    percentage: percentageSchema
-  }))
+  choices: z.array(carChoiceSchema),
+  pinned_cars: z.array(carChoiceSchema).default([])
 });
 
 // Elaboration schema (based on elaborate_suggestion.md)

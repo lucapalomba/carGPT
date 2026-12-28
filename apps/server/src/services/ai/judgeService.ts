@@ -6,6 +6,7 @@ import logger from '../../utils/logger.js';
 import { DecisionQuestion, SystemOneAnswer } from '../../utils/schemas.js';
 import { parseBudgetMax, parsePriceMax } from '../../utils/priceBudget.js';
 import { evaluateCompleteness } from '../../utils/responseCompleteness.js';
+import { buildJudgeState } from '../../utils/judgeState.js';
 
 const JUDGE_SCORE_CRITERIA = [
   '0-10: unusable — wrong cars, ignores the request, or fabricated content',
@@ -56,18 +57,10 @@ export class JudgeService implements IJudgeService {
       ? fullResponse.cars.filter(c => parsePriceMax(c.price) == null).length
       : 0;
 
-    // Strip image metadata (URLs, thumbnails) from the judge state: the judge
-    // never evaluates images and keeping them bloats the prompt (Nimble's
-    // context is 8K tokens).
-    const carsForJudge = fullResponse.cars.map(({ images: _images, ...car }) => car);
-    const filteredResponse = {
-      analysis: fullResponse.analysis,
-      cars: carsForJudge,
-      ...(budgetMax != null ? {
-        userBudgetMax: budgetMax,
-        carsWithoutParseablePrice: carsWithoutPrice
-      } : {})
-    };
+    // The judge never evaluates images, and the local decision model has a ~4K
+    // token context: build a deterministic compact state (no images, truncated
+    // text, capped properties/lists) so long responses cannot overflow it.
+    const judgeState = buildJudgeState(requirements, language, fullResponse, { budgetMax, carsWithoutPrice });
 
     const questions: Record<string, DecisionQuestion> = {
       quality: {
@@ -97,7 +90,7 @@ export class JudgeService implements IJudgeService {
 
     try {
       const response = await this.ollamaService.callOllamaDecision(
-        { user_requirements: requirements, language, response: filteredResponse },
+        judgeState,
         questions,
         {
           model: config.ollama.decisionModels.judge,

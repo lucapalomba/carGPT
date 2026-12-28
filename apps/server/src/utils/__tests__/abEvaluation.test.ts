@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { AbRunResult, renderAbReport, summarizeRun } from '../abEvaluation.js';
+import {
+  AbRunResult,
+  CatalogAbRunResult,
+  renderAbReport,
+  renderCatalogAbReport,
+  summarizeCatalogRun,
+  summarizeRun
+} from '../abEvaluation.js';
 
 const baseCar = {
   make: 'Toyota',
@@ -135,5 +142,110 @@ describe('abEvaluation', () => {
       expect(report).not.toContain('x'.repeat(401));
       expect(report).toContain('FAIL: budget \\| price \\\\ 50');
     });
+  });
+});
+
+
+const catalogRun = (overrides: Partial<CatalogAbRunResult> = {}): CatalogAbRunResult => ({
+  ...baseRun(),
+  arm: 'off',
+  searchCalls: 0,
+  verified: [
+    {
+      make: 'Toyota',
+      model: 'Corolla',
+      found: true,
+      id: 'toyota/corolla',
+      matchRule: 'exact',
+      priceMedian: 15000,
+      currency: 'GBP',
+      yearMedian: 2020,
+      suggestedPriceEur: 15000,
+      priceAccuracy: 'plausible',
+      priceRatio: 1,
+      bodyMatch: 'match',
+      fuelMatch: 'match',
+      yearPlausible: true,
+      catalogLatestNewYear: 2025,
+      currentModel: true
+    }
+  ],
+  ...overrides
+});
+
+describe('catalog A/B evaluation', () => {
+  it('summarizes grounding, price plausibility and constraint issues', () => {
+    const run = catalogRun({
+      arm: 'tool',
+      searchCalls: 2,
+      verified: [
+        { make: 'Toyota', model: 'Corolla', found: true, id: 'toyota/corolla', priceAccuracy: 'plausible', priceRatio: 1, currentModel: true },
+        {
+          make: 'Tesla',
+          model: 'Model Z',
+          found: false,
+          priceAccuracy: 'mismatch',
+          priceRatio: 2.4,
+          fuelMatch: 'mismatch',
+          bodyMatch: 'mismatch',
+          yearPlausible: false
+        }
+      ]
+    });
+    expect(summarizeCatalogRun(run)).toEqual({
+      arm: 'tool',
+      queryId: 'family',
+      latencyMs: 12346,
+      carCount: 1,
+      verifiedCount: 1,
+      notFound: ['Tesla Model Z'],
+      pricePlausible: 1,
+      priceKnown: 2,
+      constraintViolations: ['Tesla Model Z: price 2.4x/fuel/body/year'],
+      currentModels: 1,
+      judgeVote: 80,
+      judgeVerdict: 'PASS (score 80/100)',
+      searchCalls: 2,
+      error: null
+    });
+  });
+
+  it('renders per-arm aggregates with grounding, price and violations', () => {
+    const runs = [
+      catalogRun({ arm: 'off', judge: { verdict: 'PASS', vote: 70 } }),
+      catalogRun({ arm: 'off', judge: null, error: 'boom', result: null, verified: [] }),
+      catalogRun({
+        arm: 'tool',
+        searchCalls: 3,
+        judge: { verdict: 'PASS', vote: 90 },
+        verified: [{ make: 'Tesla', model: 'Model Z', found: false, fuelMatch: 'mismatch', currentModel: false }]
+      })
+    ];
+    const report = renderCatalogAbReport(runs, { generatedAt: '2026-01-01T00:00:00.000Z', model: 'test-model' });
+
+    expect(report).toContain('# Catalog A/B comparison (off vs prompt vs tool)');
+    expect(report).toContain('Model: test-model');
+    expect(report).toContain('| Arm | Runs | Errors | Cars | In catalog | Price plausible | Current models | Constraint issues | Avg judge | Avg latency | Avg catalog searches |');
+    expect(report).toContain('| off | 2 | 1 | 1 | 100% (1/1) | 100% (1/1) | 100% (1/1) | 0 | 70/100 | 12.3 s | 0 |');
+    expect(report).toContain('| tool | 1 | 0 | 1 | 0% (0/1) | n/a | 0% (0/1) | 1 | 90/100 | 12.3 s | 3 |');
+    expect(report).toContain('| off | family | n/a | ERROR: boom | 12.3 s | 0 |');
+    expect(report).toContain('| tool | family | 90/100 | ✗ Tesla Model Z (fuel, old) | 12.3 s | 3 |');
+    expect(report).toContain('## off — family');
+    expect(report).toContain('> Una buona scelta familiare.');
+  });
+
+  it('shows price ratio and other issues inline and n/a for empty arms', () => {
+    const report = renderCatalogAbReport([
+      catalogRun({
+        arm: 'prompt',
+        judge: null,
+        verified: [{ make: 'Fiat', model: 'Panda', found: true, priceAccuracy: 'mismatch', priceRatio: 0.4, yearPlausible: false, currentModel: false }]
+      }),
+      catalogRun({ arm: 'prompt', judge: null, result: null, verified: [], error: 'failed' })
+    ]);
+    expect(report).toContain('| prompt | 2 | 1 | 1 | 100% (1/1) | 0% (0/1) | 0% (0/1) | 1 | n/a | 12.3 s | 0 |');
+    expect(report).toContain('✓ Fiat Panda (price 0.4x, year, old)');
+    const emptyReport = renderCatalogAbReport([catalogRun({ arm: 'tool', judge: null, result: null, verified: [], error: 'failed' })]);
+    expect(emptyReport).toContain('| tool | 1 | 1 | 0 | n/a | n/a | n/a | 0 | n/a | 12.3 s | 0 |');
   });
 });

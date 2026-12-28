@@ -1,6 +1,14 @@
 import { Car, JudgeResult, SearchResponse } from '../services/ai/types.js';
 import { Conversation } from '../services/conversationService.js';
 import { DecisionQuestion, SystemOneResponse } from '../utils/schemas.js';
+import type {
+  CatalogCondition,
+  CatalogFilters,
+  CatalogModelDetail,
+  CatalogSearchResult,
+  CatalogVerification
+} from '../services/catalogService.js';
+import type { ToolDefinition, ToolLoopResult } from '../services/ollamaService.js';
 
 // Core service interfaces
 export interface IConversationService {
@@ -42,6 +50,41 @@ export interface IOllamaService {
     questions: Record<string, DecisionQuestion>,
     options?: DecisionCallOptions
   ): Promise<SystemOneResponse>;
+  /**
+   * Runs a chat with tool calling: the model may call any tool in `tools`, the
+   * callback executes it and the loop repeats until the model stops calling
+   * tools, then the final answer is requested as structured output.
+   */
+  callOllamaWithTools<T>(
+    messages: any[],
+    schema: any,
+    tools: ToolDefinition[],
+    executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>,
+    trace?: any,
+    operationName?: string,
+    modelOverride?: string
+  ): Promise<ToolLoopResult<T>>;
+}
+
+export interface ICatalogService {
+  /** Number of catalog searches since the last reset (A/B harness metric). */
+  readonly searchCalls: number;
+  /** True when the SQLite catalog database is available. */
+  isAvailable(): boolean;
+  /** Table counts of the open catalog, or null when unavailable. */
+  stats(): { models: number; makes: number; specs: number; marketRows: number; markets: string[] } | null;
+  /** Filtered candidate models with a deterministic fallback ladder. */
+  searchModels(filters?: CatalogFilters): CatalogSearchResult;
+  /** Full record (specs + per-market aggregates) for one model id. */
+  getModel(id: string): CatalogModelDetail | null;
+  /** Checks an LLM-suggested make/model against the catalog (existence, price band). */
+  verifyCar(
+    make: string,
+    model: string,
+    options?: { country?: string; market?: string; condition?: CatalogCondition; budgetMaxEur?: number }
+  ): CatalogVerification;
+  resetMetrics(): void;
+  close(): void;
 }
 
 export interface IIntentService {
@@ -90,6 +133,7 @@ export const SERVICE_IDENTIFIERS = {
   PROMPT_SERVICE: Symbol.for('PromptService'),
   CONVERSATION_SERVICE: Symbol.for('CONVERSATION_SERVICE'),
   JUDGE_SERVICE: Symbol.for('JudgeService'),
+  CATALOG_SERVICE: Symbol.for('CatalogService'),
 } as const;
 
 export interface IJudgeService {

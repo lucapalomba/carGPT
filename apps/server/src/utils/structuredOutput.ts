@@ -53,7 +53,7 @@ export class StructuredOutputValidator {
     
     for (const [key, value] of Object.entries(schema)) {
       // Skip problematic properties
-      if (key === '$schema' || key === 'additionalProperties' && value === false) {
+      if (key === '$schema' || key === 'default' || key === 'additionalProperties' && value === false) {
         continue;
       }
       
