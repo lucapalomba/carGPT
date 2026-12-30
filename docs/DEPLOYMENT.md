@@ -6,9 +6,8 @@ This guide covers deploying CarGPT to various environments.
 
 1. [Local Development](#local-development)
 2. [Production Server (Linux)](#production-server-linux)
-3. [Docker Deployment](#docker-deployment)
-4. [Reverse Proxy Setup](#reverse-proxy-setup)
-5. [Security Considerations](#security-considerations)
+3. [Reverse Proxy Setup](#reverse-proxy-setup)
+4. [Security Considerations](#security-considerations)
 
 ---
 
@@ -17,8 +16,12 @@ This guide covers deploying CarGPT to various environments.
 Already covered in main README.md. Quick recap:
 
 ```bash
-# Install Ollama and model
-ollama pull ministral-3:3b
+# Install Ollama and sign in for the default cloud base model (gpt-oss:120b-cloud)
+ollama signin
+
+# Optional: fully local setup instead of the cloud default
+# Set OLLAMA_MODEL=ministral-3:3b in apps/server/.env and pull the model:
+# ollama pull ministral-3:3b
 
 # Start Ollama
 ollama serve
@@ -56,8 +59,11 @@ npm --version
 # Install Ollama
 curl -fsSL https://ollama.ai/install.sh | sh
 
-# Pull model
-ollama pull ministral-3:3b
+# Sign in for the default cloud base model (gpt-oss:120b-cloud)
+ollama signin
+
+# Optional: fully local fallback instead of the cloud default
+# ollama pull ministral-3:3b
 ```
 
 ### Step 2: Setup Application
@@ -67,22 +73,28 @@ ollama pull ministral-3:3b
 sudo mkdir -p /var/www/cargpt
 sudo chown $USER:$USER /var/www/cargpt
 
-# Clone or copy your application
+# Clone the repository
+git clone https://github.com/lucapalomba/CarGPT.git /var/www/cargpt
 cd /var/www/cargpt
-# ... copy your files here
 
-# Install dependencies
-npm install --production
+# Install dependencies and build the server (emits apps/server/dist/server.js)
+npm ci
+npm run build -w server
 
-# Create environment file
-cat > .env << EOF
+# Create environment file for the server
+cat > apps/server/.env << 'EOF'
 PORT=3000
 OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=ministral-3:3b
+OLLAMA_MODEL=gpt-oss:120b-cloud
 NODE_ENV=production
+ALLOWED_ORIGINS=https://cargpt.yourdomain.com
 SEQUENTIAL_PROMISE_EXECUTION=false
 EOF
 ```
+
+`ALLOWED_ORIGINS` is mandatory in production (when `APP_ENV` or `NODE_ENV` is `production`): the server fails at startup when it is unset, instead of silently falling back to `http://localhost:3000`. Replace it with the public origin of your SPA. For a fully local server, set `OLLAMA_MODEL=ministral-3:3b` and pull the model with `ollama pull ministral-3:3b`.
+
+The Express server only serves the REST API under `/api` (plus Swagger UI at `/api-docs` outside production). Build and host the SPA from `apps/web/dist` on a static host or via nginx, and point `ALLOWED_ORIGINS` at that SPA origin.
 
 ### Step 3: Setup Systemd Service
 
@@ -124,9 +136,9 @@ Requires=ollama.service
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/var/www/cargpt
-Environment=NODE_ENV=production
-ExecStart=/usr/bin/node server.js
+WorkingDirectory=/var/www/cargpt/apps/server
+EnvironmentFile=/var/www/cargpt/apps/server/.env
+ExecStart=/usr/bin/node dist/server.js
 Restart=always
 RestartSec=10
 StandardOutput=syslog
@@ -136,6 +148,8 @@ SyslogIdentifier=cargpt
 [Install]
 WantedBy=multi-user.target
 ```
+
+If Ollama runs under the `ollama` service user, sign in once as that user so the cloud credentials are visible to the service: `sudo -u ollama ollama signin`.
 
 Enable and start services:
 
@@ -149,123 +163,6 @@ sudo systemctl start cargpt
 # Check status
 sudo systemctl status ollama
 sudo systemctl status cargpt
-```
-
----
-
-## Docker Deployment
-
-### Dockerfile
-
-Create `Dockerfile`:
-
-```dockerfile
-FROM node:24-alpine
-
-# Install Ollama
-RUN apk add --no-cache curl bash
-RUN curl -fsSL https://ollama.ai/install.sh | sh
-
-WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
-RUN npm ci --only=production
-
-# Copy application
-COPY . .
-
-# Expose port
-EXPOSE 3000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s \
-  CMD node -e "require('http').get('http://localhost:3000/api/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
-
-# Start script
-COPY docker-entrypoint.sh /
-RUN chmod +x /docker-entrypoint.sh
-
-ENTRYPOINT ["/docker-entrypoint.sh"]
-```
-
-### Docker Entrypoint
-
-Create `docker-entrypoint.sh`:
-
-```bash
-#!/bin/bash
-set -e
-
-# Start Ollama in background
-ollama serve &
-
-# Wait for Ollama to be ready
-sleep 5
-
-# Pull model if not exists
-ollama pull ministral-3:3b
-
-# Start Node.js app
-exec npm run start -w server
-```
-
-### Docker Compose
-
-Create `docker-compose.yml`:
-
-```yaml
-version: '3.8'
-
-services:
-  cargpt:
-    build: .
-    ports:
-      - "3000:3000"
-    environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - SEQUENTIAL_PROMISE_EXECUTION=false
-      - SEQ_URL=http://seq:5341
-  
-  seq:
-    image: datalust/seq:latest
-    ports:
-      - "5341:80"
-    environment:
-      - ACCEPT_EULA=Y
-    restart: unless-stopped
-      - OLLAMA_URL=http://localhost:11434
-      - OLLAMA_MODEL=ministral-3:3b
-    volumes:
-      - ollama_data:/root/.ollama
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-volumes:
-  ollama_data:
-```
-
-### Build and Run
-
-```bash
-# Build
-docker-compose build
-
-# Run
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop
-docker-compose down
 ```
 
 ---
@@ -417,8 +314,9 @@ sudo systemctl reload caddy
 Never commit `.env` file. Use environment variables:
 
 ```bash
-# In production
+# In production (ALLOWED_ORIGINS is required; startup fails without it)
 export NODE_ENV=production
+export ALLOWED_ORIGINS=https://cargpt.yourdomain.com
 ```
 
 ### Firewall
@@ -431,30 +329,19 @@ sudo ufw allow 443   # HTTPS
 sudo ufw enable
 ```
 
-### Rate Limiting (Optional)
+### Rate Limiting
 
-Add to server.js:
-
-```javascript
-import rateLimit from 'express-rate-limit';
-
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100 // limit each IP to 100 requests per windowMs
-});
-
-app.use('/api/', limiter);
-```
+Rate limiting is built into the server (`apps/server/src/middleware/rateLimiter.ts`) using `express-rate-limit` and `express-slow-down`; there is nothing to add to `server.ts`. Limits are configured through the `RATE_LIMIT_*` environment variables (start from `apps/server/.env.example` or the configuration table in the [README](../README.md)), and `RATE_LIMIT_ENABLED=false` disables them entirely. AI requests are also serialized through the Ollama queue (`OLLAMA_QUEUE_*`). See [RATE_LIMITING.md](RATE_LIMITING.md) for the defaults.
 
 ### Monitoring
 
-Setup PM2 for process management:
+The systemd service above is the recommended process manager. If you prefer PM2:
 
 ```bash
 npm install -g pm2
 
-# Start with PM2
-pm2 start server.js --name cargpt
+# Start the built server from the apps/server directory
+pm2 start dist/server.js --name cargpt --cwd /var/www/cargpt/apps/server
 
 # Setup startup script
 pm2 startup
@@ -529,10 +416,7 @@ nvidia-smi
 
 ### Node.js Optimization
 
-```javascript
-// In server.js - increase limits if needed
-app.use(express.json({ limit: '10mb' }));
-```
+Request bodies are capped at `100kb` in `apps/server/server.ts`; raise that limit there if a deployment needs larger payloads.
 
 ### Nginx Caching (Optional)
 

@@ -20,11 +20,17 @@ CarGPT has transitioned to a powerful **Monorepo** architecture to separate conc
 │   │   │   └── main.tsx     # React entry point
 │   │   └── vite.config.ts  # Frontend build & proxy config
 │   └── server/             # Express Backend (TypeScript + MVC + Services)
-│       ├── server.ts       # API entry point
+│       ├── server.ts       # API entry point (middleware, DI, startup)
+│       ├── swagger.json    # OpenAPI document served at /api-docs in dev
 │       ├── src/
+│       │   ├── config/      # Environment config, CORS, swagger loader
+│       │   ├── container/   # Inversify DI bindings and interfaces
 │       │   ├── controllers/ # Request handlers (.ts)
+│       │   ├── middleware/  # Session, rate limiting, request queue, errors
 │       │   ├── routes/      # API route definitions (.ts)
-│       │   └── services/    # Business logic & Ollama integration (.ts)
+│       │   ├── services/    # Orchestrator, integrations & business logic
+│       │   │   └── ai/      # Pipeline step services (intent, suggestions, ...)
+│       │   └── utils/       # Zod schemas, budget, links, asset paths
 │       └── prompt-templates/ # LLM prompt definitions
 ├── packages/
 │   └── shared/             # API contract: Zod schemas + inferred TS types (@cargpt/shared)
@@ -36,27 +42,33 @@ CarGPT has transitioned to a powerful **Monorepo** architecture to separate conc
 
 ## 🔄 Data Flow
 
-1.  **Request**: The browser sends an HTTP request (e.g., `POST /api/find-cars`) with an `Accept-Language` header.
-2.  **Entry Point**: `server.ts` receives the request and passes it to the `api.ts` router.
-3.  **Router**: `api.ts` identifies the correct controller method.
-4.  **Controller**:
-    *   Extracts parameters from `req.body` and headers.
-    *   Calls `promptService` to load the appropriate template.
-    *   Calls `ollamaService` to interact with the LLM.
-    *   Parses the LLM response using `ollamaService.parseJsonResponse`.
-    *   Saves the interaction to `conversationService`.
-    *   **Observability**: All model interactions are traced using **Langfuse**.
-5.  **Response**: The controller sends the processed JSON back to the client.
+1.  **Request**: The browser sends an HTTP request (e.g., `POST /api/find-cars`) with an `Accept-Language` header and optional `X-Session-Id`.
+2.  **Entry Point**: `server.ts` runs the core middleware stack (helmet, `sessionIdMiddleware`, request id, request/response logging, CORS, JSON body parsing) and delegates to the `/api` router.
+3.  **Router**: `apps/server/src/routes/api.ts` applies the rate limiters, the Ollama request queue and the slow-down middleware, then dispatches to `carsController.findCars`, `carsController.refineSearch`, `carsController.resetConversation` (`POST /api/reset-conversation`) or `healthController.checkHealth` (`GET /api/health`).
+4.  **Controller**: `carsController` validates the body with the Zod request schemas, reads `req.sessionID` and `Accept-Language`, and fetches the `ConversationService` and `AIService` from the Inversify container. It does not call the LLM directly.
+5.  **AIService (Orchestrator)**: `findCarsWithImages` and `refineCarsWithImages` run the same ordered pipeline, wrapping AI steps in `withRetry`:
+    1.  **Intent** (`IntentService.determineSearchIntent`): extracts structured constraints and maps the market.
+    2.  **Suggestion** (`SuggestionService.getCarSuggestions`): proposes real-world cars, using catalog candidates by default (`CATALOG_MODE=tool`; `off` disables, `prompt` pre-injects candidates).
+    3.  **Elaboration** (`ElaborationService.elaborateCars`): enriches each car with technical specs and formatted properties.
+    4.  **Budget enforcement** (`filterCarsWithinBudget`, `attachBudgetCheck`): deterministically drops cars over budget and flags unknown prices.
+    5.  **Translation** (`TranslationService.translateResults`): localizes text while preserving identity fields (`make`, `model`, `year`).
+    6.  **Search links** (`attachSearchLinksToCars`): adds deterministic marketplace links (`search_links`).
+    7.  **Image enrichment** (`EnrichmentService.enrichCarsWithImages`): calls `ImageSearchService` (Google CSE) and verifies images with the vision decision model.
+    8.  **Judge** (`JudgeService.evaluateResponse`): scores the response with the local decision model; a failed result may be re-run with improvement notes up to `JUDGE_MAX_REEVALUATIONS` times.
+6.  **Conversation**: the controller appends the request/result pair to the `ConversationService` history for the session.
+7.  **Response**: the controller returns `{ success, conversationId, ...result }`; errors are normalized by the error middleware.
+8.  **Observability**: `AIService` owns the Langfuse trace for the request and each step service records a span (see below).
 
 ---
 
 ## 🔍 Observability (Langfuse)
 
 CarGPT uses **Langfuse** for end-to-end tracing of AI operations:
-- **Traces**: Created at the controller level (e.g., `search_cars_API`, `ask_about_car_API`) to track the entire user request.
-- **Spans**: Track specific operations like **Google Image Search** or **Ollama Generations**.
-- **Generations**: specifically track the input/output and token usage of the LLM.
-- **Scores**: (Future) Can be used to track user feedback (refinements).
+- **Traces**: created by `AIService` — `search_cars_API` for find-cars and `refine_cars_API` for refine-search — with `sessionId`, model and environment metadata.
+- **Spans**: e.g. `determine_search_intent`, `get_car_suggestions`, `elaborate_cars_parallel`, `translate_results`, `translate_analysis`, `enrich_with_images`, `filter_images_vision` and `verify_image_vision` (from `OllamaService`).
+- **Generations**: `OllamaService` records input/output and token usage for each structured LLM call, including the judge decision call as `judge_evaluation`.
+- **Scores**: the judge records a `judge-score` (0–1) with the verdict comment, and the final trace carries judge/budget metadata and `JUDGE_PASSED` / `JUDGE_FAILED` tags.
+- **Flushing**: buffered traces are flushed once during graceful shutdown (`flushLangfuse`).
 
 ---
 
@@ -78,10 +90,15 @@ The frontend is a modern **Single Page Application (SPA)**:
 
 ## ⚙️ Backend Architecture (apps/server)
 
-The backend is built with **TypeScript** and follows the **MVC** and **Service Layer** patterns:
-- **`ollamaService`**: Handles LLM communication and executes **Vision-Language Model (VLM)** tasks to verify that search results correctly match the requested car models.
-- **`aiService`**: Orchestrates the search flow, combining LLM analysis with Google Image search and vision-based filtering.
-- **`promptService`**: Manages Markdown-based prompt templates. It supports a **modular architecture** where reusable components (like `search-rules.md` and `car-response-schema.md`) are injected into specific task templates (`find-cars.md`, `refine-cars.md`) to ensure consistency and maintainability.
+The backend is built with **TypeScript** and follows the **MVC** and **Service Layer** patterns, with all services wired through the Inversify container in `src/container/`:
+- **`AIService`** (`services/aiService.ts`): Pipeline orchestrator used by the controllers; runs the intent → suggestion → elaboration → budget → translation → search links → enrichment → judge flow and owns the Langfuse trace.
+- **Step services** (`services/ai/`): `IntentService`, `SuggestionService`, `ElaborationService`, `TranslationService`, `EnrichmentService` and `JudgeService`, each handling one pipeline step (prompt templates where applicable, Zod schemas for structured LLM outputs).
+- **`OllamaService`** (`services/ollamaService.ts`): Handles LLM communication (structured outputs, decision models, request pool/queue) and executes **Vision-Language Model (VLM)** checks that verify images match the requested car.
+- **`ImageSearchService`** (`services/imageSearchService.ts`): Google Custom Search image lookup used by `EnrichmentService` (can be disabled with `CAROUSEL_IMAGES_LENGTH=0`).
+- **`PromptService`** (`services/promptService.ts`): Loads Markdown prompt templates from `prompt-templates/`, resolved from the module location so the server can be started from any working directory. Reusable fragments (like `json-guard.md`) are composed into task templates.
+- **`ConversationService`** (`services/conversationService.ts`): In-memory per-session conversation history and cleanup.
+- **`CatalogService`** (`services/catalogService.ts`): SQLite car catalog used by the suggestion step when `CATALOG_MODE` is `prompt` or `tool` (default `tool`; `off` disables it).
+- **Asset paths** (`utils/assetPaths.ts`): Resolves `swagger.json`, `prompt-templates/`, the server `.env` and the default catalog DB path from `import.meta.url` instead of `process.cwd()`.
 
 ---
 
@@ -97,7 +114,7 @@ To optimize performance, especially when using smaller, local LLMs, the applicat
 
 ### 🛡️ Resilience and Retries
 
-To improve robustness against transient failures (network issues, LLM timeouts, or resource contention), the **`aiService`** implements a **retry system** for its core processing steps:
+To improve robustness against transient failures (network issues, LLM timeouts, or resource contention), **`AIService`** implements a **retry system** for its core processing steps:
 
 - **Steps covered**: Intent extraction, car suggestions, car elaboration, translation, and image enrichment.
 - **Mechanism**: Each step is wrapped in a `withRetry` helper that attempts the operation multiple times before failing.
