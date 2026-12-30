@@ -1,6 +1,6 @@
 import { Car, JudgeResult, SearchResponse } from '../services/ai/types.js';
 import { Conversation } from '../services/conversationService.js';
-import { DecisionQuestion, SystemOneResponse } from '../utils/schemas.js';
+import { DecisionQuestion, SystemOneResponse, type TranslationServiceInput } from '../utils/schemas.js';
 import type {
   CatalogCondition,
   CatalogFilters,
@@ -100,7 +100,7 @@ export interface IElaborationService {
 }
 
 export interface ITranslationService {
-  translateResults(result: any, language: string, trace?: any): Promise<SearchResponse>;
+  translateResults(result: any, language: string, trace?: any): Promise<TranslationServiceInput>;
   translateSingleCar(car: any, targetLanguage: string, trace: any, index: number): Promise<any>;
   translateAnalysis(analysis: string, targetLanguage: string, trace: any): Promise<string>;
 }

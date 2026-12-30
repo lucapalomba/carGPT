@@ -99,8 +99,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "images": [
         {
           "url": "https://example.com/car.jpg",
-          "thumbnailUrl": "https://example.com/car-thumb.jpg",
-          "title": "Skoda Octavia Wagon"
+          "thumbnailUrl": "https://example.com/car-thumb.jpg"
         }
       ]
     }
@@ -173,7 +172,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "budget": "15000 - 20000",
       "must_have": ["low price"]
     },
-    "interesting_properties": ["trunk_volume", "fuel_consumption"]
+    "interesting_properties": [{"trunk_volume": "liters"}, {"fuel_consumption": "l/100km"}]
   },
   "suggestions": {
     "analysis": "User refined search to focus on budget...",
@@ -211,8 +210,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
       "images": [
         {
           "url": "https://example.com/fabia.jpg",
-          "thumbnailUrl": "https://example.com/fabia-thumb.jpg",
-          "title": "Skoda Fabia"
+          "thumbnailUrl": "https://example.com/fabia-thumb.jpg"
         }
       ]
     }

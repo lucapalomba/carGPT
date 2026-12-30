@@ -61,8 +61,7 @@ describe('carsController', () => {
           year: 2022,
           vehicle_properties: {},
           constraints_satisfaction: { budget: "100, ok" }
-        }], 
-        userLanguage: 'en' 
+        }]
       };
       mockAIService.findCarsWithImages.mockResolvedValue(mockResult);
       
@@ -81,24 +80,10 @@ describe('carsController', () => {
       expect(mockConversation.history).toHaveLength(1);
     });
 
-    it('should update the conversation language when the AI returns one', async () => {
-      req.body = { requirements: 'I need a family car with good safety features' };
-      const mockConversation = { history: [], userLanguage: '' };
-      mockConversationService.getOrInitialize.mockReturnValue(mockConversation as any);
-      mockAIService.findCarsWithImages.mockResolvedValue({
-        cars: [{ make: 'Fiat', model: 'Panda', year: 2021 }],
-        userLanguage: 'it'
-      });
-
-      await carsController.findCars(req, res, vi.fn());
-
-      expect(mockConversation.userLanguage).toBe('it');
-    });
-
     it('should reject when the AI response has no cars array', async () => {
       req.body = { requirements: 'I need a family car with good safety features' };
       mockConversationService.getOrInitialize.mockReturnValue({ history: [] } as any);
-      mockAIService.findCarsWithImages.mockResolvedValue({ userLanguage: 'en' } as any);
+      mockAIService.findCarsWithImages.mockResolvedValue({} as any);
 
       const next = vi.fn();
       await carsController.findCars(req, res, next);

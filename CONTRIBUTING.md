@@ -48,7 +48,7 @@ All new features and bug fixes should include tests. We maintain a comprehensive
 
 - **Unit & API Tests**: For individual functions, services and API endpoints (Supertest). Run with `npm run test:unit`.
 - **E2E Tests**: For user flows. Run with `npm run test:e2e`.
-- **Coverage**: Enforced by Vitest — **server**: 93% lines / 90% functions / 84% branches / 93% statements; **web**: 93% / 93% / 84% / 93%. Run `npm run test:coverage` to check; CI fails if these floors regress (the pre-push hook runs lint and unit tests only).
+- **Coverage**: Enforced by Vitest — **server**: 93% lines / 90% functions / 84% branches / 93% statements; **web**: 93% / 93% / 84% / 93%; **shared**: 93% / 93% / 84% / 93%. Run `npm run test:coverage` to check; CI fails if these floors regress (the pre-push hook runs lint and unit tests only).
 
 Before submitting a PR, ensure all tests pass and coverage is maintained.
 
@@ -90,11 +90,24 @@ CarGPT/
 ├── apps/
 │   ├── web/           # React Frontend (Vite + TS + Chakra UI)
 │   └── server/        # Express Backend (Node.js + TS)
+├── packages/
+│   └── shared/        # API contract: Zod schemas + inferred TS types (@cargpt/shared)
 ├── docs/              # Project documentation
 ├── scripts/           # Utility scripts (e.g., commit validation)
 ├── package.json       # Root configuration and workspace definitions
 └── .env               # Environment config (managed per app)
 ```
+
+### API contract (`packages/shared`)
+
+The Zod schemas in `packages/shared/index.ts` are the single source of truth for the
+API request/response contract; the TypeScript types are derived from them with
+`z.infer`. The package is compiled to `packages/shared/dist` — `npm install` builds it
+through the root `prepare` script, and after editing the schemas run
+`npm run build:shared` before starting the server, the web app or the tests. A contract
+test (`apps/server/src/routes/__tests__/swagger.test.ts`) fails when the `Car` or
+`SearchResponse` field lists or required fields in `swagger.json` drift from the shared
+schemas.
 
 ## Areas for Contribution
 

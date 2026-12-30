@@ -32,12 +32,14 @@
     "packages/*"
   ],
   "scripts": {
+    "build:shared": "npm run build -w @cargpt/shared",
+    "build": "npm run build:shared && npm run build -w server && npm run build -w web",
     "dev:web": "npm run dev -w web",
     "dev:server": "npm run dev -w server",
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "dev": "npm run build:shared && concurrently \"npm run dev:server\" \"npm run dev:web\"",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
-    "test:unit": "npm run test -w server && npm run test -w web",
+    "test:unit": "npm run test -w @cargpt/shared && npm run test -w server && npm run test -w web",
     "test:e2e": "npm run test:e2e -w web",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "catalog:fetch": "node scripts/catalog/fetch.mjs",
@@ -45,7 +47,7 @@
     "catalog:db": "node scripts/catalog/db.mjs",
     "catalog:all": "npm run catalog:fetch && npm run catalog:build && npm run catalog:db",
     "catalog:test": "node --test scripts/catalog/",
-    "prepare": "husky install"
+    "prepare": "husky install && npm run build:shared"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

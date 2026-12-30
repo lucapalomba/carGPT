@@ -3,8 +3,8 @@ import { injectable, inject } from 'inversify';
 import { ITranslationService, IOllamaService, IPromptService, SERVICE_IDENTIFIERS } from '../../container/interfaces.js';
 import logger from '../../utils/logger.js';
 import { z } from 'zod'; // Added import for Zod
-import { CarSchema, AnalysisTranslationSchema, TranslationServiceInputSchema, SearchResponseSchema } from '../../utils/schemas.js';
-import type { Car, SearchResponse } from '@cargpt/shared';
+import { CarOutputSchema, AnalysisTranslationSchema, TranslationServiceInputSchema, type TranslationServiceInput } from '../../utils/schemas.js';
+import type { Car } from '@cargpt/shared';
 import { config } from '../../config/index.js';
 
 @injectable()
@@ -21,7 +21,7 @@ export class TranslationService implements ITranslationService {
     results: any, // This 'any' will be validated against TranslationServiceInputSchema
     targetLanguage: string,
     trace: any
-  ): Promise<SearchResponse> { // Changed return type to SearchResponse
+  ): Promise<TranslationServiceInput> {
     const span = trace.span({
       name: "translate_results",
       metadata: { targetLanguage, carsCount: results.cars?.length }
@@ -67,7 +67,7 @@ export class TranslationService implements ITranslationService {
       
       // --- Output Validation ---
       logger.debug('Validating TranslationService output...');
-      const validatedOutput = SearchResponseSchema.parse(translatedResult); // Zod will throw if invalid
+      const validatedOutput = TranslationServiceInputSchema.parse(translatedResult); // Zod will throw if invalid
       logger.debug('TranslationService output validated.');
 
       span.end({ output: { carsTranslated: translatedCars.length } });
@@ -112,7 +112,7 @@ export class TranslationService implements ITranslationService {
 
       const translatedCar = await this.ollamaService.callOllamaStructured(
         messages, 
-        CarSchema, 
+        CarOutputSchema, 
         trace, 
         `translate_car_${car.make}_${car.model}`
       );      

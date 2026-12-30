@@ -32,6 +32,8 @@ CarGPT has transitioned to a powerful **Monorepo** architecture to separate conc
 │       │   │   └── ai/      # Pipeline step services (intent, suggestions, ...)
 │       │   └── utils/       # Zod schemas, budget, links, asset paths
 │       └── prompt-templates/ # LLM prompt definitions
+├── packages/
+│   └── shared/             # API contract: Zod schemas + inferred TS types (@cargpt/shared)
 ├── package.json            # Root configuration (Workspaces + Parallel Dev)
 └── .node-version           # Repository-wide Node version (v24.21.0)
 ```

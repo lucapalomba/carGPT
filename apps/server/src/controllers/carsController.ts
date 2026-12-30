@@ -48,11 +48,6 @@ export const carsController = {
       throw new Error('Invalid response structure from AI provider');
     }
 
-    // Update conversation language if provided
-    if (result.userLanguage) {
-      conversation.userLanguage = result.userLanguage;
-    }
-
     // Update conversation
     conversation.updatedAt = new Date();
     conversation.history.push({
@@ -68,14 +63,14 @@ export const carsController = {
     logger.info('Suggestions generated successfully', { 
       sessionId, 
       provider: config.aiProvider,
-      cars: result.cars.map((c: any) => `${c.make} ${c.model}`).join(', '),
-      imagesFound: result.cars.reduce((sum: number, c: any) => sum + ((c.images && Array.isArray(c.images)) ? c.images.length : 0), 0)
+      cars: result.cars.map((c) => `${c.make} ${c.model}`).join(', '),
+      imagesFound: result.cars.reduce((sum: number, c) => sum + ((c.images && Array.isArray(c.images)) ? c.images.length : 0), 0)
     });
 
     res.json({
-      success: true,
       conversationId: sessionId,
-      ...result
+      ...result,
+      success: true
     });
   }),
 
@@ -127,8 +122,8 @@ export const carsController = {
     });
 
     res.json({
-      success: true,
-      ...result
+      ...result,
+      success: true
     });
   }),
 

@@ -4,14 +4,10 @@ import { carSearchService } from '../services/CarSearchService';
 import { confirm } from '../components/ui/confirm-dialog';
 import { getSessionId } from '../utils/sessionId';
 import { conversationRepository } from '../repositories/ConversationRepository';
-import type { Car, SearchResponse as SharedSearchResponse } from '@cargpt/shared';
+import type { Car, SearchResponse } from '@cargpt/shared';
 
 // Legacy export for backward compatibility
-export type { Car };
-
-export interface SearchResponse extends SharedSearchResponse {
-  analysis: string;
-}
+export type { Car, SearchResponse };
 
 export const useCarSearch = () => {
   const [currentCars, setCurrentCars] = useState<Car[]>([]);

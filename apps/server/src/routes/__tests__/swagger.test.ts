@@ -1,11 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { CarSchema, SearchResponseSchema } from '@cargpt/shared';
 
 const readText = (relativePath: string) =>
   readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 
+interface SwaggerComponentSchema {
+  required?: string[];
+  properties: Record<string, unknown>;
+}
+
 const swagger = JSON.parse(readText('../../../swagger.json')) as {
   paths: Record<string, Record<string, unknown>>;
+  components: { schemas: Record<string, SwaggerComponentSchema> };
 };
 const apiSource = readText('../api.ts');
 const apiDocs = readText('../../../../../docs/API.md');
@@ -48,5 +55,34 @@ describe('API documentation sync (issue #243)', () => {
     for (const { method, path } of endpoints) {
       expect(apiDocs).toContain(`${method.toUpperCase()} ${path}`);
     }
+  });
+});
+
+type SchemaShape = Record<string, { safeParse: (value: unknown) => { success: boolean } }>;
+
+/** Keys a Zod object schema cannot be parsed without (= its required fields). */
+const requiredKeys = (shape: SchemaShape) =>
+  Object.entries(shape)
+    .filter(([, field]) => !field.safeParse(undefined).success)
+    .map(([key]) => key)
+    .sort();
+
+describe('API contract shape sync (issue #326)', () => {
+  const { schemas } = swagger.components;
+
+  it('documents exactly the Car fields declared by the shared contract schema', () => {
+    expect(Object.keys(schemas.Car.properties).sort()).toEqual(Object.keys(CarSchema.shape).sort());
+  });
+
+  it('marks the same Car fields as required in swagger and in the shared schema', () => {
+    expect([...(schemas.Car.required ?? [])].sort()).toEqual(requiredKeys(CarSchema.shape));
+  });
+
+  it('documents exactly the SearchResponse fields declared by the shared contract schema', () => {
+    expect(Object.keys(schemas.SearchResponse.properties).sort()).toEqual(Object.keys(SearchResponseSchema.shape).sort());
+  });
+
+  it('marks the same SearchResponse fields as required in swagger and in the shared schema', () => {
+    expect([...(schemas.SearchResponse.required ?? [])].sort()).toEqual(requiredKeys(SearchResponseSchema.shape));
   });
 });

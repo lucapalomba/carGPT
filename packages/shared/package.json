@@ -2,11 +2,28 @@
   "name": "@cargpt/shared",
   "version": "1.0.0",
   "private": true,
-  "description": "Shared TypeScript types for the CarGPT frontend and backend",
-  "types": "./index.d.ts",
+  "description": "Shared API contract for the CarGPT frontend and backend: Zod schemas and the types derived from them",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "~5.1.2",
+    "typescript": "~7.1.2",
+    "vitest": "~5.1.2"
   }
 }
