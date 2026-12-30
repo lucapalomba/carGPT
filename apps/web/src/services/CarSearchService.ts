@@ -214,7 +214,7 @@ export class CarSearchService {
    */
   async getSearchProgress(): Promise<SearchProgress | null> {
     try {
-      return parseSearchProgress(await api.get<unknown>('/api/search-progress'));
+      return parseSearchProgress(await api.getSilent<unknown>('/api/search-progress'));
     } catch (error) {
       console.error('CarSearchService: Error in getSearchProgress', error);
       return null;

@@ -90,7 +90,7 @@ function LoadingView({
     ) ?? '';
 
   const serverStage = progress?.active ? progress.stage : 'intent';
-  const isDone = progress?.stage === 'done';
+  const isDone = progress?.active === false && progress?.stage === 'done';
   const stageIndex = steps.findIndex((step) => step.key === serverStage);
   const activeIndex = isDone ? steps.length : Math.max(0, stageIndex);
   const progressPercent = isDone
@@ -185,6 +185,8 @@ function LoadingView({
         <Box display="flex" flexDirection="column" gap={2}>
           <Flex align="center" justify="space-between" gap={2} wrap="wrap">
             <Text
+              role="status"
+              aria-live="polite"
               fontFamily="body"
               fontSize="12px"
               lineHeight="16px"
@@ -214,6 +216,9 @@ function LoadingView({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progressPercent}
+            aria-valuetext={`${progressPercent}% — ${
+              isDone ? 'Done' : `Step ${Math.min(activeIndex + 1, steps.length)} of ${steps.length}: ${steps[Math.min(activeIndex, steps.length - 1)]?.label ?? ''}`
+            }`}
             w="full"
             h={2}
             rounded="full"

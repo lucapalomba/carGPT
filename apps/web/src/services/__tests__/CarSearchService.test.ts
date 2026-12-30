@@ -6,6 +6,7 @@ vi.mock('../../utils/api.js', () => ({
   api: {
     post: vi.fn(),
     get: vi.fn(),
+    getSilent: vi.fn(),
     put: vi.fn(),
     delete: vi.fn(),
   },
@@ -29,7 +30,7 @@ import { CarSearchService, parseSearchProgress, parseSearchResponse } from '../C
 import type { Car } from '../../hooks/useCarSearch.js';
 
 const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
-const apiGet = api.get as unknown as ReturnType<typeof vi.fn>;
+const apiGet = api.getSilent as unknown as ReturnType<typeof vi.fn>;
 
 describe('CarSearchService', () => {
   let service: CarSearchService;

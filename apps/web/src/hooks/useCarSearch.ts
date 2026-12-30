@@ -31,6 +31,8 @@ export const useCarSearch = () => {
   // Track pending requests to prevent memory leaks
   const pendingRequestsRef = useRef<Set<string>>(new Set());
   const pausePollingRef = useRef(false);
+  const requestStartedAtRef = useRef(0);
+  const pollingErrorLoggedRef = useRef(false);
 
   const finishRequest = useCallback((requestId: string) => {
     pendingRequestsRef.current.delete(requestId);
@@ -45,6 +47,8 @@ export const useCarSearch = () => {
     pendingRequestsRef.current.add(requestId);
 
     setSearchQuery(requirements);
+    requestStartedAtRef.current = Date.now();
+    pollingErrorLoggedRef.current = false;
     setProgress(null);
     setIsSearching(true);
     try {
@@ -108,6 +112,8 @@ export const useCarSearch = () => {
     pendingRequestsRef.current.add(requestId);
 
     setRefineQuery(feedback);
+    requestStartedAtRef.current = Date.now();
+    pollingErrorLoggedRef.current = false;
     setProgress(null);
     setIsSearching(true);
     try {
@@ -205,9 +211,20 @@ export const useCarSearch = () => {
       if (pausePollingRef.current) return;
       try {
         const next = await carSearchService.getSearchProgress();
-        if (!cancelled && next) setProgress(next);
+        // Ignore stale snapshots left over from the previous request while this
+        // request is still queued/waiting for the controller to start tracking it.
+        if (
+          !cancelled &&
+          next &&
+          (next.active || next.startedAt >= requestStartedAtRef.current)
+        ) {
+          setProgress(next);
+        }
       } catch (error) {
-        console.error('Progress polling error:', error);
+        if (!pollingErrorLoggedRef.current) {
+          pollingErrorLoggedRef.current = true;
+          console.error('Progress polling error:', error);
+        }
       }
     };
 

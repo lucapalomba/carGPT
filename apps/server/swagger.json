@@ -383,7 +383,7 @@
         "required": ["active", "mode", "stage", "startedAt", "updatedAt", "attempt", "maxAttempts", "details"],
         "properties": {
           "active": { "type": "boolean" },
-          "mode": { "type": "string", "nullable": true, "enum": ["search", "refine", null] },
+          "mode": { "type": "string", "nullable": true, "enum": ["search", "refine"] },
           "stage": {
             "type": "string",
             "enum": ["idle", "intent", "suggestion", "elaboration", "translation", "images", "judge", "done", "error"]

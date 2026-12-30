@@ -258,6 +258,62 @@ describe('useCarSearch', () => {
     unmount();
   });
 
+  it('ignores stale done progress snapshots from a previous request', async () => {
+    (carSearchService.validateSearchRequirements as any).mockReturnValue(true);
+    let resolveFind: ((value: unknown) => void) | undefined;
+    (carSearchService.findCars as any).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFind = resolve;
+        })
+    );
+    const staleDone = {
+      active: false,
+      mode: 'refine',
+      stage: 'done',
+      startedAt: 1,
+      updatedAt: 2,
+      attempt: 1,
+      maxAttempts: 1,
+      details: { carCount: 3 },
+    };
+    (carSearchService.getSearchProgress as any).mockResolvedValue(staleDone);
+
+    const { result, unmount } = renderHook(() => useCarSearch());
+    let searchPromise: Promise<void> | undefined;
+    act(() => {
+      searchPromise = result.current.handleSearch('I need a car');
+    });
+
+    await waitFor(() => expect(carSearchService.getSearchProgress).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.progress).toBeNull();
+
+    const freshProgress = {
+      ...staleDone,
+      active: true,
+      mode: 'search',
+      stage: 'intent',
+      startedAt: Date.now() + 1000,
+      updatedAt: Date.now() + 1000,
+    };
+    (carSearchService.getSearchProgress as any).mockResolvedValue(freshProgress);
+    await waitFor(() => expect(result.current.progress).toEqual(freshProgress), {
+      timeout: 10000,
+    });
+
+    act(() => {
+      result.current.cancelSearch();
+    });
+    await act(async () => {
+      resolveFind?.({ cars, analysis: 'done' });
+      await searchPromise;
+    });
+    unmount();
+  });
+
   it('logs progress polling failures without breaking the search', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     (carSearchService.validateSearchRequirements as any).mockReturnValue(true);

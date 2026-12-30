@@ -8,13 +8,12 @@ Rate limiting protects the API from abuse, prevents DDoS attacks, and ensures fa
 
 ## Rate Limits by Endpoint
 
-> **Note**: Some endpoints listed below are planned for future implementation. The rate limiters are pre-configured and will be applied when those endpoints are added.
-
 | Endpoint | Limit | Window | Description |
 |----------|-------|--------|-------------|
 | `/api/find-cars` | 10 | 15 min | Expensive AI operation |
 | `/api/refine-search` | 15 | 15 min | Expensive AI operation |
 | `/api/reset-conversation` | 50 | 15 min | Conversation management |
+| `/api/search-progress` | 180 | 1 min | Loading-screen progress polling (exempt from `apiSlowDown`) |
 | `/api/health` | 100 | 1 min | Health checks |
 | Global | 100 | 15 min | Overall API protection |
 

@@ -19,7 +19,8 @@ class ApiClient {
     url: string, 
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     body?: unknown,
-    headers?: Record<string, string>
+    headers?: Record<string, string>,
+    silent = false
   ): Promise<T | null> {
     try {
       const response = await fetch(url, {
@@ -35,7 +36,9 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        await errorHandler.handleResponseError(response, `${method} ${url}`);
+        if (!silent) {
+          await errorHandler.handleResponseError(response, `${method} ${url}`);
+        }
         return null;
       }
 
@@ -43,10 +46,12 @@ class ApiClient {
       const validatedResponse = errorHandler.validateResponse<T>(data);
       
       if (!validatedResponse.success) {
-        errorHandler.handleError(
-          validatedResponse.error || validatedResponse.message || 'Operation failed',
-          `${method} ${url}`
-        );
+        if (!silent) {
+          errorHandler.handleError(
+            validatedResponse.error || validatedResponse.message || 'Operation failed',
+            `${method} ${url}`
+          );
+        }
         return null;
       }
 
@@ -58,7 +63,9 @@ class ApiClient {
       
       return validatedResponse.data ?? (data as T);
     } catch (error) {
-      errorHandler.handleError(error, `${method} ${url}`);
+      if (!silent) {
+        errorHandler.handleError(error, `${method} ${url}`);
+      }
       return null;
     }
   }
@@ -69,6 +76,11 @@ class ApiClient {
 
   async get<T = unknown>(url: string): Promise<T | null> {
     return this.makeRequest<T>(url, 'GET');
+  }
+
+  /** GET without surfacing error toasts (used for background progress polling). */
+  async getSilent<T = unknown>(url: string): Promise<T | null> {
+    return this.makeRequest<T>(url, 'GET', undefined, undefined, true);
   }
 
   async put<T = unknown>(url: string, body: unknown): Promise<T | null> {

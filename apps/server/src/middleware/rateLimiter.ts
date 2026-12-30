@@ -115,6 +115,15 @@ export const conversationLimiter = createRateLimiter(
   { error: 'Too many conversation operations', retryAfter: '15 minutes' }
 );
 
+// Progress polling is intentionally exempt from apiSlowDown: the loading screen polls
+// every 700 ms, while apiSlowDown starts delaying after 5 hits per 15 minutes. A
+// generous dedicated limiter protects the endpoint without slowing the user's requests.
+export const searchProgressLimiter = createRateLimiter(
+  60_000,
+  180,
+  { error: 'Too many progress requests. Please slow down.' }
+);
+
 // Slow down middleware
 export const apiSlowDown = createSlowDown(
   config.rateLimit.slowDown.windowMs,

@@ -44,7 +44,7 @@ CarGPT has transitioned to a powerful **Monorepo** architecture to separate conc
 
 1.  **Request**: The browser sends an HTTP request (e.g., `POST /api/find-cars`) with an `Accept-Language` header and optional `X-Session-Id`.
 2.  **Entry Point**: `server.ts` runs the core middleware stack (helmet, `sessionIdMiddleware`, request id, request/response logging, CORS, JSON body parsing) and delegates to the `/api` router.
-3.  **Router**: `apps/server/src/routes/api.ts` applies the rate limiters, the Ollama request queue and the slow-down middleware, then dispatches to `carsController.findCars`, `carsController.refineSearch`, `carsController.resetConversation` (`POST /api/reset-conversation`) or `healthController.checkHealth` (`GET /api/health`).
+3.  **Router**: `apps/server/src/routes/api.ts` serves `carsController.getSearchProgress` (`GET /api/search-progress`, dedicated limiter, exempt from slow-down), then applies the rate limiters, the Ollama request queue and the slow-down middleware for `carsController.findCars`, `carsController.refineSearch`, `carsController.resetConversation` (`POST /api/reset-conversation`) or `healthController.checkHealth` (`GET /api/health`). Each pipeline stage in `AIService` reports progress snapshots (`utils/searchProgress.ts`) that the web loading screen polls every ~700 ms.
 4.  **Controller**: `carsController` validates the body with the Zod request schemas, reads `req.sessionID` and `Accept-Language`, and fetches the `ConversationService` and `AIService` from the Inversify container. It does not call the LLM directly.
 5.  **AIService (Orchestrator)**: `findCarsWithImages` and `refineCarsWithImages` run the same ordered pipeline, wrapping AI steps in `withRetry`:
     1.  **Intent** (`IntentService.determineSearchIntent`): extracts structured constraints and maps the market.
@@ -81,10 +81,13 @@ The frontend is a modern **Single Page Application (SPA)**:
 - **TypeScript**: Ensuring type safety across components and API interactions.
 
 ### Component Logic
-- **`App.tsx`**: Manages the global state (cars, history, views).
-- **`InitialForm.tsx`**: Handles requirements input.
-- **`ResultsContainer.tsx`**: Orchestrates the display of findings, Q&A, and comparisons.
-- **`ComparisonTable.tsx`**: Renders dynamic feature comparisons.
+- **`App.tsx`**: Manages the global state (cars, history, views) with the shared app shell (`AppHeader`) and confirmation modal (`NewSearchDialog`).
+- **`InitialForm.tsx`**: Handles requirements input and example scenario cards.
+- **`LoadingView.tsx`**: Renders live search/refinement progress (stage steps, progress bar, elapsed time and server details).
+- **`ResultsContainer.tsx`**: Orchestrates the analysis/refine card, car cards (`CarCard`, `RefinedCarCard`) and history.
+- **`ComparisonTable.tsx`**: Renders dynamic technical-specification comparisons with filter chips derived from searched properties.
+- **`RichText.tsx`**: Renders inline markdown bold markers safely as `<strong>`.
+- **`useCarSearch.ts`**: Owns search/refine/cancel/reset state, polls `GET /api/search-progress`, and keeps the final loading step visible for 2 seconds.
 
 ---
 
