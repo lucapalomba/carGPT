@@ -1,124 +1,176 @@
-import React, { createContext, useContext } from 'react';
-import { Box, Table, Text, Flex, Button, Stack, Badge } from '@chakra-ui/react';
-import type { Car } from '../hooks/useCarSearch';
-import ImageCarousel from './ImageCarousel';
+import { createContext, use, useState } from 'react';
+import { Box, Button, Flex, Table, Text } from '@chakra-ui/react';
+import type { Car, SearchIntent } from '@cargpt/shared';
+import {
+  buildPropertyFilters,
+  collectPropertyRows,
+  formatCarName,
+  type PropertyFilterOption,
+} from '../utils/carDisplay';
 
-// Context interface for compound components
+export type PropertyFilter = string;
+
 interface ComparisonTableContextValue {
   cars: Car[];
-  pinnedIndices: Set<number>;
-  onTogglePin: (index: number) => void;
-  allPropertyIds: string[];
+  propertyRows: ReturnType<typeof collectPropertyRows>;
+  filterOptions: PropertyFilterOption[];
+  activeFilter: PropertyFilter;
+  setActiveFilter: (filter: PropertyFilter) => void;
 }
 
 const ComparisonTableContext = createContext<ComparisonTableContextValue | null>(null);
 
-// Provider component
-interface ComparisonTableProviderProps {
-  children: React.ReactNode;
-  cars: Car[];
-  pinnedIndices: Set<number>;
-  onTogglePin: (index: number) => void;
-}
-
-function ComparisonTableProvider({ 
-  children, 
-  cars, 
-  pinnedIndices, 
-  onTogglePin 
-}: ComparisonTableProviderProps) {
-  const allPropertyIds = Array.from(new Set(
-    cars.flatMap(car => car.vehicle_properties ? Object.keys(car.vehicle_properties) : [])
-  ));
-
-  return (
-    <ComparisonTableContext.Provider value={{ 
-      cars, 
-      pinnedIndices, 
-      onTogglePin, 
-      allPropertyIds 
-    }}>
-      {children}
-    </ComparisonTableContext.Provider>
-  );
-}
-
-// Hook to use context
-function useComparisonTable() {
-  const context = useContext(ComparisonTableContext);
+function useComparisonTable(): ComparisonTableContextValue {
+  const context = use(ComparisonTableContext);
   if (!context) {
-    throw new Error('ComparisonTable components must be used within a ComparisonTableProvider');
+    throw new Error('ComparisonTable components must be used within a ComparisonTable.Provider');
   }
   return context;
 }
 
-// Root component
+interface ComparisonTableProviderProps {
+  children: React.ReactNode;
+  cars: Car[];
+  searchIntent?: SearchIntent | null;
+}
+
+function ComparisonTableProvider({ children, cars, searchIntent }: ComparisonTableProviderProps) {
+  const [activeFilter, setActiveFilter] = useState<PropertyFilter>('all');
+  const propertyRows = collectPropertyRows(cars);
+  const filterOptions = buildPropertyFilters(propertyRows, searchIntent);
+
+  return (
+    <ComparisonTableContext
+      value={{ cars, propertyRows, filterOptions, activeFilter, setActiveFilter }}
+    >
+      {children}
+    </ComparisonTableContext>
+  );
+}
+
+function ComparisonTableToolbar() {
+  const { activeFilter, setActiveFilter, filterOptions, propertyRows } = useComparisonTable();
+  const effectiveFilter =
+    activeFilter === 'all' || filterOptions.some((option) => option.id === activeFilter)
+      ? activeFilter
+      : 'all';
+  const filters: PropertyFilterOption[] = [
+    { id: 'all', label: 'All' },
+    ...filterOptions,
+  ];
+
+  return (
+    <Flex align="center" justify="space-between" gap={4} wrap="wrap">
+      <Text
+        as="h2"
+        fontFamily="heading"
+        fontSize="24px"
+        lineHeight="30px"
+        letterSpacing="-0.25px"
+        fontWeight={600}
+        color="onSurface"
+      >
+        Technical specifications comparison
+      </Text>
+      {propertyRows.length > 0 ? (
+      <Flex align="center" gap={2} role="group" aria-label="Filter specifications" wrap="wrap">
+        {filters.map((filter) => {
+          const active = effectiveFilter === filter.id;
+          return (
+            <Button
+              key={filter.id}
+              type="button"
+              variant="plain"
+              aria-pressed={active}
+              onClick={() => setActiveFilter(filter.id)}
+              rounded="full"
+              borderWidth="1px"
+              borderColor={active ? 'primary' : 'outlineVariant'}
+              bg={active ? 'secondaryContainer' : 'surfaceBright'}
+              color={active ? 'onSecondaryContainer' : 'onSurface'}
+              _hover={{ bg: active ? 'secondaryContainer' : 'surfaceLow' }}
+              _focusVisible={{
+                outline: '2px solid',
+                outlineColor: 'primary',
+                outlineOffset: '2px',
+              }}
+              px={4}
+              py={1.5}
+              fontFamily="body"
+              fontSize="13px"
+              lineHeight="18px"
+              letterSpacing="0.15px"
+              fontWeight={600}
+              cursor="pointer"
+              transition="background-color 120ms ease-out"
+            >
+              {filter.label}
+            </Button>
+          );
+        })}
+      </Flex>
+      ) : null}
+    </Flex>
+  );
+}
+
 function ComparisonTableRoot({ children }: { children: React.ReactNode }) {
   return (
-    <Box overflowX="auto" bg="bg.panel" borderRadius="xl" shadow="lg" borderWidth="1px" borderColor="border">
-      <Table.Root size="sm" variant="outline" showColumnBorder={false}>
+    <Box
+      w="full"
+      overflowX="auto"
+      rounded="lg"
+      bg="surfaceBright"
+      borderWidth="1px"
+      borderColor="outlineVariant"
+      shadow="sm"
+    >
+      <Table.Root size="sm" variant="line" showColumnBorder={false}>
         {children}
       </Table.Root>
     </Box>
   );
 }
 
-// Header component
 function ComparisonTableHeader() {
-  const { cars, pinnedIndices, onTogglePin } = useComparisonTable();
-
+  const { cars } = useComparisonTable();
   return (
     <Table.Header>
-      <Table.Row bg="bg.subtle">
-        <Table.ColumnHeader p={6} borderBottomWidth="1px" borderColor="border" bg="bg.subtle" position="sticky" left={0} zIndex={10} w="48" color="fg">
-          Feature
+      <Table.Row bg="surfaceLow">
+        <Table.ColumnHeader
+          scope="col"
+          px={{ base: 4, lg: 6 }}
+          py={3.5}
+          borderBottomWidth="1px"
+          borderColor="outlineVariant"
+          fontFamily="body"
+          fontSize="13px"
+          lineHeight="18px"
+          letterSpacing="0.15px"
+          fontWeight={600}
+          color="onSurfaceVariant"
+          textAlign="left"
+          verticalAlign="middle"
+        >
+          Specification
         </Table.ColumnHeader>
-        {cars.map((car, i) => (
-          <Table.ColumnHeader key={i} p={6} borderBottomWidth="1px" borderColor="border" minW="300px" data-testid="car-card">
-            <Flex justify="space-between" align="start" mb={4}>
-              <Badge variant="solid" size="lg" colorPalette={(car.percentage || 0) > 80 ? 'green' : (car.percentage || 0) > 50 ? 'orange' : 'red'}>
-                {car.percentage || 0}
-              </Badge>
-              <Button
-                onClick={() => onTogglePin(i)}
-                size="xs"
-                px={3}
-                py={1}
-                rounded="full"
-                colorPalette="brand"
-                variant={pinnedIndices.has(i) ? 'solid' : 'surface'}
-                _hover={{ bg: pinnedIndices.has(i) ? 'brand.emphasized' : 'brand.muted' }}
-                aria-label={pinnedIndices.has(i) ? 'Unpin car' : 'Pin car'}
-                touchAction="manipulation"
-              >
-                {pinnedIndices.has(i) ? '📌 Pinned' : '📌 Pin'}
-              </Button>
-            </Flex>
-            <Text fontSize="xl" fontWeight="bold" color="fg" data-testid="car-name">
-              {car.make} {car.model}
-            </Text>
-            <Text fontSize="xs" fontWeight="light" color="fg">{car.precise_model}</Text>
-            <Text color="fg.muted" fontWeight="normal">{car.year}</Text>
-            <ImageCarousel images={car.images || []} aria-label={`Images for ${car.make} ${car.model}`} />
-            {car.search_links && car.search_links.length > 0 && (
-              <Stack gap={2} mt={3}>
-                {car.search_links.map((link) => (
-                  <Button
-                    key={link.provider}
-                    asChild
-                    size="sm"
-                    variant="surface"
-                    colorPalette="brand"
-                    fontWeight="semibold"
-                    data-testid={`provider-link-${link.provider}`}
-                  >
-                    <a href={link.url} target="_blank" rel="noopener noreferrer">
-                      {link.label}
-                    </a>
-                  </Button>
-                ))}
-              </Stack>
-            )}
+        {cars.map((car, index) => (
+          <Table.ColumnHeader
+            key={`${car.make}-${car.model}-${index}`}
+            scope="col"
+            px={{ base: 4, lg: 6 }}
+            py={3.5}
+            borderBottomWidth="1px"
+            borderColor="outlineVariant"
+            fontFamily="heading"
+            fontSize="16px"
+            lineHeight="22px"
+            fontWeight={600}
+            color="onSurface"
+            textAlign="left"
+            verticalAlign="middle"
+          >
+            {formatCarName(car)}
           </Table.ColumnHeader>
         ))}
       </Table.Row>
@@ -126,176 +178,82 @@ function ComparisonTableHeader() {
   );
 }
 
-// Body component
-function ComparisonTableBody({ children }: { children: React.ReactNode }) {
-  return <Table.Body>{children}</Table.Body>;
-}
-
-// Row component
-function ComparisonTableRow({ 
-  feature, 
-  featureBg, 
-  children 
-}: { 
-  feature: string;
-  featureBg?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Table.Row bg={featureBg} _hover={{ bg: 'brand.muted' }}>
-      <Table.Cell p={6} fontWeight="bold" color="fg" bg={featureBg || 'bg.subtle'} position="sticky" left={0} zIndex={5}>
-        {feature}
-      </Table.Cell>
-      {children}
-    </Table.Row>
-  );
-}
-
-// Car cell component
-function ComparisonCarCell({ children }: { children: React.ReactNode }) {
-  return (
-    <Table.Cell p={6} color="fg">
-      {children}
-    </Table.Cell>
-  );
-}
-
-// Specific row components
-function ComparisonReasonRow() {
-  const { cars } = useComparisonTable();
+function ComparisonTableRows() {
+  const { cars, propertyRows, filterOptions, activeFilter } = useComparisonTable();
+  const effectiveFilter =
+    activeFilter === 'all' || filterOptions.some((option) => option.id === activeFilter)
+      ? activeFilter
+      : 'all';
+  const visibleRows =
+    effectiveFilter === 'all'
+      ? propertyRows
+      : propertyRows.filter((row) => row.id === effectiveFilter);
 
   return (
-    <ComparisonTableRow feature="Why choose it" featureBg="brand.subtle">
-      {cars.map((car, i) => (
-        <ComparisonCarCell key={i}>
-          <Text fontSize="sm" fontStyle="italic" color="fg.muted" lineHeight="relaxed">
-            {car.reason}
-          </Text>
-        </ComparisonCarCell>
-      ))}
-    </ComparisonTableRow>
-  );
-}
-
-function ComparisonTypeRow() {
-  const { cars } = useComparisonTable();
-
-  return (
-    <ComparisonTableRow feature="Type">
-      {cars.map((car, i) => (
-        <ComparisonCarCell key={i}>
-          {car.type}
-        </ComparisonCarCell>
-      ))}
-    </ComparisonTableRow>
-  );
-}
-
-function ComparisonPriceRow() {
-  const { cars } = useComparisonTable();
-
-  return (
-    <ComparisonTableRow feature="Price">
-      {cars.map((car, i) => {
-        const price = car.price?.trim();
-        const hasPrice = !!price && price.toLowerCase() !== 'no information';
-        return (
-          <ComparisonCarCell key={i}>
-            {hasPrice ? (
-              <Text color="brand.emphasized" fontWeight="bold" fontVariantNumeric="tabular-nums">{price}</Text>
-            ) : (
-              <Text fontSize="sm" color="fg.error" fontWeight="semibold">
-                Price unknown — may not fit your budget
-              </Text>
-            )}
-          </ComparisonCarCell>
-        );
-      })}
-    </ComparisonTableRow>
-  );
-}
-
-function ComparisonStrengthsRow() {
-  const { cars } = useComparisonTable();
-
-  return (
-    <ComparisonTableRow feature="Strengths">
-      {cars.map((car, i) => (
-        <ComparisonCarCell key={i}>
-          <Stack gap={1}>
-            {car && car.strengths && car.strengths.map((s: string, idx: number) => (
-              <Flex key={idx} fontSize="sm" color="fg.success" align="start" gap={2}>
-                <Text as="span" mt={0.5}>✅</Text>
-                <Text as="span">{s}</Text>
-              </Flex>
+    <Table.Body>
+      {visibleRows.length === 0 ? (
+        <Table.Row bg="surfaceBright">
+          <Table.Cell
+            colSpan={cars.length + 1}
+            px={{ base: 4, lg: 6 }}
+            py={6}
+            fontFamily="body"
+            fontSize="15px"
+            lineHeight="22px"
+            color="onSurfaceVariant"
+            textAlign="center"
+          >
+            No technical data available for this filter.
+          </Table.Cell>
+        </Table.Row>
+      ) : (
+        visibleRows.map((row) => (
+          <Table.Row key={row.id} bg="surfaceBright" _hover={{ bg: 'surfaceLow' }}>
+            <Table.Cell
+              px={{ base: 4, lg: 6 }}
+              py={3.5}
+              borderBottomWidth="1px"
+              borderColor="outlineVariant"
+              fontFamily="body"
+              fontSize="13px"
+              lineHeight="18px"
+              letterSpacing="0.15px"
+              fontWeight={600}
+              color="onSurfaceVariant"
+            >
+              {row.label}
+            </Table.Cell>
+            {row.values.map((value, index) => (
+              <Table.Cell
+                key={index}
+                px={{ base: 4, lg: 6 }}
+                py={3.5}
+                borderBottomWidth="1px"
+                borderColor="outlineVariant"
+                fontFamily="mono"
+                fontSize="14px"
+                lineHeight="20px"
+                fontWeight={500}
+                color="onSurface"
+                fontVariantNumeric="tabular-nums"
+              >
+                {value}
+              </Table.Cell>
             ))}
-          </Stack>
-        </ComparisonCarCell>
-      ))}
-    </ComparisonTableRow>
+          </Table.Row>
+        ))
+      )}
+    </Table.Body>
   );
 }
 
-function ComparisonWeaknessesRow() {
-  const { cars } = useComparisonTable();
-
-  return (
-    <ComparisonTableRow feature="Weaknesses">
-      {cars.map((car, i) => (
-        <ComparisonCarCell key={i}>
-          <Stack gap={1}>
-            {car && car.weaknesses && car.weaknesses.map((w: string, idx: number) => (
-              <Flex key={idx} fontSize="sm" color="fg.error" align="start" gap={2}>
-                <Text as="span" mt={0.5}>❌</Text>
-                <Text as="span">{w}</Text>
-              </Flex>
-            ))}
-          </Stack>
-        </ComparisonCarCell>
-      ))}
-    </ComparisonTableRow>
-  );
-}
-
-function ComparisonPropertiesRows() {
-  const { cars, allPropertyIds } = useComparisonTable();
-
-  return (
-    <>
-      {allPropertyIds.map(id => {
-        const label = cars.find(c => c.vehicle_properties?.[id])?.vehicle_properties?.[id]?.translatedLabel || id;
-        
-        return (
-          <ComparisonTableRow key={id} feature={label}>
-            {cars.map((car, i) => (
-              <ComparisonCarCell key={i}>
-                <Text fontVariantNumeric="tabular-nums">
-                  {car.vehicle_properties?.[id]?.value || '-'}
-                </Text>
-              </ComparisonCarCell>
-            ))}
-          </ComparisonTableRow>
-        );
-      })}
-    </>
-  );
-}
-
-// Export compound component
 const ComparisonTable = {
   Provider: ComparisonTableProvider,
+  Toolbar: ComparisonTableToolbar,
   Root: ComparisonTableRoot,
   Header: ComparisonTableHeader,
-  Body: ComparisonTableBody,
-  Row: ComparisonTableRow,
-  CarCell: ComparisonCarCell,
-  ReasonRow: ComparisonReasonRow,
-  TypeRow: ComparisonTypeRow,
-  PriceRow: ComparisonPriceRow,
-  StrengthsRow: ComparisonStrengthsRow,
-  WeaknessesRow: ComparisonWeaknessesRow,
-  PropertiesRows: ComparisonPropertiesRows,
+  Rows: ComparisonTableRows,
 };
 
 export default ComparisonTable;
-export { ComparisonTableProvider, ComparisonTableRoot };
+export { ComparisonTableProvider };

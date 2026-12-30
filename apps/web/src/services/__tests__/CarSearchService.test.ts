@@ -25,10 +25,11 @@ vi.mock('../../repositories/ConversationRepository.js', () => ({
 
 import { api } from '../../utils/api.js';
 import { conversationRepository } from '../../repositories/ConversationRepository.js';
-import { CarSearchService, parseSearchResponse } from '../CarSearchService.js';
+import { CarSearchService, parseSearchProgress, parseSearchResponse } from '../CarSearchService.js';
 import type { Car } from '../../hooks/useCarSearch.js';
 
 const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+const apiGet = api.get as unknown as ReturnType<typeof vi.fn>;
 
 describe('CarSearchService', () => {
   let service: CarSearchService;
@@ -260,6 +261,46 @@ describe('CarSearchService', () => {
       await expect(
         service.updateConversationData('session-1', [], [], new Set())
       ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('search progress', () => {
+    const progress = {
+      active: true,
+      mode: 'search' as const,
+      stage: 'elaboration' as const,
+      startedAt: 1,
+      updatedAt: 2,
+      attempt: 1,
+      maxAttempts: 2,
+      details: { country: 'ITA', candidates: 3 },
+    };
+
+    it('fetches and parses the live progress snapshot', async () => {
+      apiGet.mockResolvedValue(progress);
+
+      await expect(service.getSearchProgress()).resolves.toEqual(progress);
+      expect(apiGet).toHaveBeenCalledWith('/api/search-progress');
+    });
+
+    it('returns null when the API returns no payload', async () => {
+      apiGet.mockResolvedValue(null);
+      await expect(service.getSearchProgress()).resolves.toBeNull();
+    });
+
+    it('returns null and logs when the payload is invalid', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      apiGet.mockResolvedValue({ active: 'yes' });
+
+      await expect(service.getSearchProgress()).resolves.toBeNull();
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    it('parseSearchProgress handles null and rejects invalid shapes', () => {
+      expect(parseSearchProgress(null)).toBeNull();
+      expect(parseSearchProgress(progress)).toEqual(progress);
+      expect(() => parseSearchProgress({ active: true })).toThrow(/Invalid search progress/);
     });
   });
 });

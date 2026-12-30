@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { Box, Image, IconButton, Text, Flex } from '@chakra-ui/react';
+import { Box, Image, IconButton, Flex } from '@chakra-ui/react';
+import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 
 interface ImageCarouselProps {
   images: Array<{
@@ -8,9 +9,10 @@ interface ImageCarouselProps {
     source?: string;
     sourceUrl?: string;
   }>;
+  height?: string | Record<string, string>;
 }
 
-const ImageCarousel: React.FC<ImageCarouselProps> = ({ images }) => {
+const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, height = '44' }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // Read the length defensively: the hooks below run before the empty-state
@@ -40,10 +42,8 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({ images }) => {
       }
     };
 
-    // Add event listener when component mounts
     document.addEventListener('keydown', handleKeyDown);
 
-    // Clean up event listener when component unmounts
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -51,23 +51,33 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({ images }) => {
 
   if (!images || images.length === 0) {
     return (
-      <Flex w="full" h="48" bg="bg.subtle" borderRadius="lg" alignItems="center" justifyContent="center" color="fg.muted" role="img" aria-label="No images available">
+      <Flex
+        w="full"
+        h={height}
+        bg="surfaceLow"
+        borderRadius="md"
+        alignItems="center"
+        justifyContent="center"
+        color="onSurfaceVariant"
+        fontSize="sm"
+        role="img"
+        aria-label="No images available"
+      >
         No images available
       </Flex>
     );
   }
 
-return (
-    <Box 
-      position="relative" 
-      role="group" 
-      w="full" 
-      h="48" 
-      mt={4} 
-      overflow="hidden" 
-      borderRadius="lg" 
-      bg="bg.subtle"
-      tabIndex={0} // Make focusable for keyboard access
+  return (
+    <Box
+      position="relative"
+      role="group"
+      w="full"
+      h={height}
+      overflow="hidden"
+      borderRadius="md"
+      bg="surfaceLow"
+      tabIndex={0}
       touchAction="manipulation"
       aria-label={`Image carousel ${currentIndex + 1} of ${images.length}`}
       aria-roledescription="carousel"
@@ -81,7 +91,7 @@ return (
         objectFit="cover"
         transition="opacity 0.5s"
       />
-      
+
       {images.length > 1 && (
         <>
           <IconButton
@@ -98,15 +108,16 @@ return (
             top="50%"
             transform="translateY(-50%)"
             bg="bg.overlay"
-            color="fg.contrast"
+            color="onPrimary"
             size="sm"
             rounded="full"
             opacity={0}
             _hover={{ bg: 'bg.overlay' }}
             _groupHover={{ opacity: 1 }}
+            _focusVisible={{ opacity: 1 }}
             transition="opacity 0.2s"
           >
-            <Text fontSize="lg" aria-hidden="true">←</Text>
+            <LuChevronLeft size={18} aria-hidden="true" />
           </IconButton>
           <IconButton
             aria-label="Next image"
@@ -122,21 +133,22 @@ return (
             top="50%"
             transform="translateY(-50%)"
             bg="bg.overlay"
-            color="fg.contrast"
+            color="onPrimary"
             size="sm"
             rounded="full"
             opacity={0}
             _hover={{ bg: 'bg.overlay' }}
             _groupHover={{ opacity: 1 }}
+            _focusVisible={{ opacity: 1 }}
             transition="opacity 0.2s"
           >
-            <Text fontSize="lg" aria-hidden="true">→</Text>
+            <LuChevronRight size={18} aria-hidden="true" />
           </IconButton>
-<Flex 
-            position="absolute" 
-            bottom={2} 
-            left="50%" 
-            transform="translateX(-50%)" 
+          <Flex
+            position="absolute"
+            bottom={2}
+            left="50%"
+            transform="translateX(-50%)"
             gap={1}
             role="tablist"
             aria-label="Image navigation dots"
@@ -147,7 +159,7 @@ return (
                 w="1.5"
                 h="1.5"
                 rounded="full"
-                bg={idx === currentIndex ? 'fg.contrast' : 'fg.muted'}
+                bg={idx === currentIndex ? 'onPrimary' : 'outline'}
                 role="tab"
                 aria-selected={idx === currentIndex}
                 aria-label={`Go to image ${idx + 1}`}

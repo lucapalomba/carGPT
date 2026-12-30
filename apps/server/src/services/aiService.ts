@@ -16,6 +16,7 @@ import { config } from '../config/index.js';
 import logger from '../utils/logger.js';
 import { parseBudgetMax, filterCarsWithinBudget, attachBudgetCheck } from '../utils/priceBudget.js';
 import { attachSearchLinksToCars } from '../utils/providerSearchLinks.js';
+import { updateSearchProgress } from '../utils/searchProgress.js';
 
 // Export Shared Types for consumers
 export type { Car, JudgeResult, SearchResponse };
@@ -117,12 +118,26 @@ export class AIService implements IAIService {
         // whole workflow (intent and suggestions both receive them).
         const attemptInput = requirements + this.improvementSuffix(improvementNotes);
 
+        updateSearchProgress(sessionId, { stage: 'intent', attempt: attempts, maxAttempts });
         const searchIntent = await this.withRetry('determineSearchIntent', () =>
           this.intentService.determineSearchIntent(attemptInput, language, trace)
         );
+        updateSearchProgress(sessionId, {
+          stage: 'suggestion',
+          details: {
+            country: searchIntent?.user_country,
+            budget: searchIntent?.constraints?.budget
+          }
+        });
         const suggestions = await this.withRetry('getCarSuggestions', () =>
           this.suggestionService.getCarSuggestions(searchIntent, attemptInput, '', trace)
         );
+        updateSearchProgress(sessionId, {
+          stage: 'elaboration',
+          details: {
+            candidates: Array.isArray(suggestions?.choices) ? suggestions.choices.length : 0
+          }
+        });
         const elaboratedCars = await this.withRetry('elaborateCars', () =>
           this.elaborationService.elaborateCars(suggestions.choices, searchIntent, trace)
         );
@@ -145,6 +160,10 @@ export class AIService implements IAIService {
           budgetUnknownPrice: budgetFilter.kept.filter(c => c.budgetCheck === 'unknown').length
         };
 
+        updateSearchProgress(sessionId, {
+          stage: 'translation',
+          details: { carCount: budgetFilter.kept.length }
+        });
         const translatedResults = await this.withRetry('translateResults', () =>
           this.translationService.translateResults(
             { analysis: suggestions.analysis, cars: budgetFilter.kept },
@@ -161,9 +180,14 @@ export class AIService implements IAIService {
           priceMax: budgetMax,
           country: searchIntent.user_country
         });
+        updateSearchProgress(sessionId, { stage: 'images' });
         const enrichedCars = await this.withRetry('enrichCarsWithImages', () =>
           this.enrichmentService.enrichCarsWithImages(linkedCars, trace)
         );
+        updateSearchProgress(sessionId, {
+          stage: 'judge',
+          details: { carCount: enrichedCars.length }
+        });
 
         const result: SearchResponse = {
           success: true,
@@ -252,14 +276,28 @@ ${feedback}
         attempts = attempt + 1;
         const attemptContext = baseRefinementContext + this.improvementSuffix(improvementNotes);
 
+        updateSearchProgress(sessionId, { stage: 'intent', attempt: attempts, maxAttempts });
         const searchIntent = await this.withRetry('determineSearchIntent', () =>
           this.intentService.determineSearchIntent(attemptContext, language, trace)
         );
 
+        updateSearchProgress(sessionId, {
+          stage: 'suggestion',
+          details: {
+            country: searchIntent?.user_country,
+            budget: searchIntent?.constraints?.budget
+          }
+        });
         const suggestions = await this.withRetry('getCarSuggestions', () =>
           this.suggestionService.getCarSuggestions(searchIntent, attemptContext, pinnedCarsPrompt, trace)
         );
 
+        updateSearchProgress(sessionId, {
+          stage: 'elaboration',
+          details: {
+            candidates: Array.isArray(suggestions?.choices) ? suggestions.choices.length : 0
+          }
+        });
         // Combine pinned cars with new suggestions for elaboration
         const combinedCars = [
           ...pinnedCars.map(c => ({ ...c, pinned: true })),
@@ -293,6 +331,10 @@ ${feedback}
           ...budgetFilter.kept
         ];
 
+        updateSearchProgress(sessionId, {
+          stage: 'translation',
+          details: { carCount: budgetCheckedCars.length }
+        });
         const translatedResults = await this.withRetry('translateResults', () =>
           this.translationService.translateResults(
             { analysis: suggestions.analysis, cars: budgetCheckedCars },
@@ -308,9 +350,14 @@ ${feedback}
           priceMax: budgetMax,
           country: searchIntent.user_country
         });
+        updateSearchProgress(sessionId, { stage: 'images' });
         const enrichedCars = await this.withRetry('enrichCarsWithImages', () =>
           this.enrichmentService.enrichCarsWithImages(linkedCars, trace)
         );
+        updateSearchProgress(sessionId, {
+          stage: 'judge',
+          details: { carCount: enrichedCars.length }
+        });
 
         const result: SearchResponse = {
           success: true,

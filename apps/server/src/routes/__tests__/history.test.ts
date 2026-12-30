@@ -26,7 +26,8 @@ vi.mock('../../controllers/carsController.js', () => ({
       const sessionId = req.body.sessionId || 'test-session';
       mockConversationService.delete(sessionId);
       res.json({ success: true });
-    }
+    },
+    getSearchProgress: (req: any, res: any) => res.json({ active: false, mode: null, stage: 'idle', startedAt: 0, updatedAt: 0, attempt: 0, maxAttempts: 0, details: {} }),
   },
 }));
 

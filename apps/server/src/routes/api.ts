@@ -37,4 +37,6 @@ router.post('/reset-conversation',
 
 router.get('/health', healthLimiter, healthController.checkHealth);
 
+router.get('/search-progress', carsController.getSearchProgress);
+
 export default router;

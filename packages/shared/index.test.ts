@@ -8,6 +8,7 @@ import {
   FindCarsRequestSchema,
   PinnedCarSchema,
   RefineSearchRequestSchema,
+  SearchProgressSchema,
 } from './index.js';
 
 describe('CarSchema', () => {
@@ -285,5 +286,48 @@ describe('RefineSearchRequestSchema', () => {
       feedback: 'ok',
       pinnedCars: Array.from({ length: 21 }, () => ({ make: 'Toyota', model: 'Yaris' })),
     }).success).toBe(false);
+  });
+});
+
+describe('SearchProgressSchema', () => {
+  it('accepts a live progress snapshot with details', () => {
+    const result = SearchProgressSchema.safeParse({
+      active: true,
+      mode: 'search',
+      stage: 'elaboration',
+      startedAt: 1,
+      updatedAt: 2,
+      attempt: 1,
+      maxAttempts: 2,
+      details: { country: 'ITA', budget: '25000-35000 EUR', candidates: 3, carCount: 2 },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts idle and rejected stages/modes', () => {
+    expect(
+      SearchProgressSchema.safeParse({
+        active: false,
+        mode: null,
+        stage: 'idle',
+        startedAt: 0,
+        updatedAt: 0,
+        attempt: 0,
+        maxAttempts: 0,
+        details: {},
+      }).success
+    ).toBe(true);
+    expect(
+      SearchProgressSchema.safeParse({
+        active: true,
+        mode: 'other',
+        stage: 'unknown',
+        startedAt: 0,
+        updatedAt: 0,
+        attempt: 0,
+        maxAttempts: 0,
+        details: {},
+      }).success
+    ).toBe(false);
   });
 });

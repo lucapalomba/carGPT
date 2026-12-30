@@ -41,6 +41,7 @@ describe('API documentation sync (issue #243)', () => {
       'post /api/refine-search',
       'post /api/reset-conversation',
       'get /api/health',
+      'get /api/search-progress',
     ]);
   });
 

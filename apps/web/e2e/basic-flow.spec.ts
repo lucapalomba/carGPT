@@ -8,16 +8,14 @@ test.describe('CarGPT Basic Flow', () => {
 
   test('should load the home page with the initial form', async ({ page }) => {
     await expect(page).toHaveTitle(/CarGPT/);
-    await expect(page.locator('h1')).toContainText(/CarGPT/);
-    await expect(page.locator('textarea[placeholder*="Example: Looking for a family car"]')).toBeVisible();
+    await expect(page.locator('h1')).toContainText(/Describe the car you're looking for/i);
+    await expect(page.locator('textarea')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Find my perfect cars/i })).toBeVisible();
   });
 
-  test('should show alert when submitting short description', async ({ page }) => {
-    page.on('dialog', dialog => {
-      expect(dialog.message()).toContain('Please describe your requirements');
-      dialog.accept();
-    });
+  test('should show an inline alert when submitting short description', async ({ page }) => {
     await page.fill('textarea', 'too short');
     await page.click('button:has-text("Find my perfect cars")');
+    await expect(page.getByRole('alert')).toContainText(/Please describe your requirements/i);
   });
 });

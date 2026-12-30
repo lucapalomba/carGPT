@@ -243,7 +243,38 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 
 ---
 
-### 4. Health Check
+### 4. Search Progress
+
+**Endpoint**: `GET /api/search-progress`
+
+**Description**: Poll the live progress of the current session's search or refinement. The response is an in-memory snapshot keyed by the `X-Session-Id` header/session cookie and drives the dynamic loading screen.
+
+**Request**: None
+
+**Response** (Success - 200):
+```json
+{
+  "active": true,
+  "mode": "search",
+  "stage": "elaboration",
+  "startedAt": 1764500000000,
+  "updatedAt": 1764500001200,
+  "attempt": 1,
+  "maxAttempts": 2,
+  "details": {
+    "country": "ITA",
+    "budget": "25000 - 35000 EUR",
+    "candidates": 3,
+    "carCount": 3
+  }
+}
+```
+
+`stage` is one of `idle`, `intent`, `suggestion`, `elaboration`, `translation`, `images`, `judge`, `done`, `error`. When no request has run for the session, `active` is `false`, `mode` is `null` and `stage` is `idle`.
+
+---
+
+### 5. Health Check
 
 **Endpoint**: `GET /api/health`
 

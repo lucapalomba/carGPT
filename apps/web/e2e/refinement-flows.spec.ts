@@ -137,7 +137,9 @@ async function runSearch(page: Page) {
   await mockFindCars(page);
   await page.fill('textarea', VALID_REQUIREMENTS);
   await page.click('button:has-text("Find my perfect cars")');
-  await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+  ).toBeVisible();
 }
 
 test.describe('CarGPT refinement flows (#110)', () => {
@@ -152,9 +154,11 @@ test.describe('CarGPT refinement flows (#110)', () => {
     await page.click('button:has-text("Find my perfect cars")');
 
     // Results view.
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
     // Initial analysis block is rendered.
-    await expect(page.getByRole('heading', { name: /Initial Analysis/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Initial analysis/i })).toBeVisible();
     await expect(page.getByText(/Initial analysis for the search/i)).toBeVisible();
 
     // Both recommended cars appear.
@@ -186,9 +190,9 @@ test.describe('CarGPT refinement flows (#110)', () => {
     // First refinement.
     const refineInput = page.getByLabel('Enter feedback to refine search results');
     await refineInput.fill('I prefer something cheaper');
-    await page.getByRole('button', { name: /Submit feedback to refine search results/i }).click();
+    await page.getByRole('button', { name: /Update results/i }).click();
 
-    await expect(page.getByRole('heading', { name: /Refinement #1/i })).toBeVisible();
+    await expect(page.getByText(/Refinement #1/i).first()).toBeVisible();
     await expect(page.getByText(/Refinement 1 analysis/i)).toBeVisible();
     // Results were replaced with the first refined set.
     await expect(page.locator('[data-testid="car-name"]')).toHaveCount(2);
@@ -201,14 +205,17 @@ test.describe('CarGPT refinement flows (#110)', () => {
 
     // Second refinement.
     await refineInput.fill('I want a sedan only');
-    await page.getByRole('button', { name: /Submit feedback to refine search results/i }).click();
+    await page.getByRole('button', { name: /Update results/i }).click();
 
-    await expect(page.getByRole('heading', { name: /Refinement #2/i })).toBeVisible();
+    await expect(page.getByText(/Refinement #2/i).first()).toBeVisible();
     await expect(page.getByText(/Refinement 2 analysis/i)).toBeVisible();
     await expect(page.locator('[data-testid="car-name"]').first()).toContainText('BMW i4');
     await expect(page.locator('[data-testid="car-name"]').nth(1)).toContainText('Polestar 2');
-    // The initial analysis is still present in the history.
-    await expect(page.getByRole('heading', { name: /Initial Analysis/i })).toBeVisible();
+
+    // The initial analysis is kept in the collapsible history.
+    await page.getByRole('button', { name: /Show history · 2 previous steps/i }).click();
+    await expect(page.getByText('Initial analysis', { exact: true })).toBeVisible();
+    await expect(page.getByText('Initial analysis.')).toBeVisible();
   });
 
   test('multiple refinements with pinning keep the pinned car across updates', async ({ page }) => {
@@ -235,33 +242,33 @@ test.describe('CarGPT refinement flows (#110)', () => {
     await runSearch(page);
 
     // Pin the Tesla (first car).
-    const pinButtons = page.getByRole('button', { name: /Pin car/i });
+    const pinButtons = page.getByRole('button', { name: /Pin car:/i });
     await expect(pinButtons).toHaveCount(2);
     await pinButtons.first().click();
     // The button toggles to its pinned state.
-    await expect(page.getByRole('button', { name: /Unpin car/i })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /Unpin car:/i })).toHaveCount(1);
 
     // First refinement: pinned car is sent along and kept in the results.
     const refineInput = page.getByLabel('Enter feedback to refine search results');
     await refineInput.fill('keep the Tesla but find alternatives');
-    await page.getByRole('button', { name: /Submit feedback to refine search results/i }).click();
+    await page.getByRole('button', { name: /Update results/i }).click();
 
-    await expect(page.getByRole('heading', { name: /Refinement #1/i })).toBeVisible();
+    await expect(page.getByText(/Refinement #1/i).first()).toBeVisible();
     await expect(page.locator('[data-testid="car-name"]').first()).toContainText('Tesla Model 3');
     await expect(page.locator('[data-testid="car-name"]').nth(1)).toContainText('BMW i4');
     // The Tesla is rendered as pinned after the update.
-    await expect(page.getByRole('button', { name: /Unpin car/i })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /Unpin car:/i })).toHaveCount(1);
     expect(sentPinnedCars[0]).toHaveLength(1);
     expect(sentPinnedCars[0][0]).toMatchObject({ make: 'Tesla', model: 'Model 3' });
 
     // Second refinement while still pinned.
     await refineInput.fill('still prefer the Tesla');
-    await page.getByRole('button', { name: /Submit feedback to refine search results/i }).click();
+    await page.getByRole('button', { name: /Update results/i }).click();
 
-    await expect(page.getByRole('heading', { name: /Refinement #2/i })).toBeVisible();
+    await expect(page.getByText(/Refinement #2/i).first()).toBeVisible();
     await expect(page.locator('[data-testid="car-name"]').first()).toContainText('Tesla Model 3');
     await expect(page.locator('[data-testid="car-name"]').nth(1)).toContainText('Polestar 2');
-    await expect(page.getByRole('button', { name: /Unpin car/i })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /Unpin car:/i })).toHaveCount(1);
     expect(sentPinnedCars[1]).toHaveLength(1);
     expect(sentPinnedCars[1][0]).toMatchObject({ make: 'Tesla', model: 'Model 3' });
   });
@@ -280,9 +287,7 @@ test.describe('CarGPT refinement flows (#110)', () => {
 
     await expect(page.getByText(/The AI provider failed to generate a response/i)).toBeVisible();
     // Still on the form view.
-    await expect(
-      page.locator('textarea[placeholder*="Example: Looking for a family car"]')
-    ).toBeVisible();
+    await expect(page.locator('textarea')).toBeVisible();
   });
 
   test('a prompt that returns no cars renders the analysis with an empty results table', async ({ page }) => {
@@ -297,7 +302,9 @@ test.describe('CarGPT refinement flows (#110)', () => {
     await page.fill('textarea', VALID_REQUIREMENTS);
     await page.click('button:has-text("Find my perfect cars")');
 
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
     await expect(page.getByText(/No cars matched your requirements/i)).toBeVisible();
     // No car cards are rendered.
     await expect(page.locator('[data-testid="car-name"]')).toHaveCount(0);
@@ -308,7 +315,9 @@ test.describe('CarGPT refinement flows (#110)', () => {
     await mockFindCars(page);
     await page.fill('textarea', VALID_REQUIREMENTS);
     await page.click('button:has-text("Find my perfect cars")');
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
 
     // Simulate the server losing the conversation (e.g. expired session).
     await page.route('**/api/refine-search', async (route) => {
@@ -320,13 +329,15 @@ test.describe('CarGPT refinement flows (#110)', () => {
     });
 
     await page.getByLabel('Enter feedback to refine search results').fill('something cheaper');
-    await page.getByRole('button', { name: /Submit feedback to refine search results/i }).click();
+    await page.getByRole('button', { name: /Update results/i }).click();
 
     await expect(
       page.getByText(/No active conversation found. Start a new search first/i)
     ).toBeVisible();
     // We stay on the results view (the form is not shown again).
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
   });
 });
 
