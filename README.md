@@ -152,7 +152,8 @@ cp apps/server/.env.example apps/server/.env
 npm run dev
 
 # Production: build and start (Swagger/Debug APIs are disabled)
-# npm run build && NODE_ENV=production npm run start -w server
+# Build the server, then set APP_ENV=production (or NODE_ENV=production) and ALLOWED_ORIGINS in apps/server/.env
+# npm run build -w server && npm run start -w server
 
 # 7. Open your browser
 # Visit Frontend: http://localhost:5173

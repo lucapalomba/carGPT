@@ -19,14 +19,17 @@ brew install ollama
 curl -fsSL https://ollama.ai/install.sh | sh
 ```
 
-### 2️⃣ Download the Ministral model
+### 2️⃣ Sign in for the default model (or pull a local one)
 
-Open a terminal and run:
+The default base model is `gpt-oss:120b-cloud`, served through Ollama Cloud from the local Ollama daemon:
+```bash
+ollama signin
+```
+
+Prefer a fully local setup instead? Set `OLLAMA_MODEL=ministral-3:3b` in `apps/server/.env` and download it:
 ```bash
 ollama pull ministral-3:3b
 ```
-
-Wait for download (about 4GB). This will take a few minutes.
 
 ### 3️⃣ Start Ollama
 
@@ -90,12 +93,15 @@ For logs and monitoring, visit: **http://localhost:5341** (Seq)
 ollama serve
 ```
 
-### "Model ministral-3:3b not found"
+### "Model not found"
 ```bash
-# Download the model
+# Cloud default: authenticate Ollama Cloud
+ollama signin
+
+# Local fallback: set OLLAMA_MODEL=ministral-3:3b in apps/server/.env and download it
 ollama pull ministral-3:3b
 
-# Verify it's installed
+# Verify installed models
 ollama list
 ```
 

@@ -16,7 +16,7 @@ This document tracks the performance and quality of different AI models tested w
 
 ## A/B testing an alternative generative model
 
-The pipeline runs `ministral-3:3b` for intent, suggestion, elaboration and translation. To compare a candidate model end to end, use the local A/B harness: it runs the real `AIService.findCarsWithImages` pipeline once per model × query, scores every result with the decision-model judge and writes `docs/ab-models/<timestamp>/report.md` plus the raw `results.json`.
+The default pipeline runs `gpt-oss:120b-cloud` for intent, suggestion, elaboration and translation, while the local baseline recipe uses `ministral-3:3b`. To compare a candidate model end to end, use the local A/B harness: it runs the real `AIService.findCarsWithImages` pipeline once per model × query, scores every result with the decision-model judge and writes `docs/ab-models/<timestamp>/report.md` plus the raw `results.json`.
 
 ```bash
 cd apps/server

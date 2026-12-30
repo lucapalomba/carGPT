@@ -258,7 +258,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 {
   "status": "ok",
   "ollama": "connected",
-  "model": "ministral-3:3b",
+  "model": "gpt-oss:120b-cloud",
   "googleSearchConfigured": true,
   "active_conversations": 3
 }
@@ -269,7 +269,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 {
   "status": "degraded",
   "ollama": "disconnected",
-  "model": "ministral-3:3b",
+  "model": "gpt-oss:120b-cloud",
   "googleSearchConfigured": false,
   "active_conversations": 0
 }
@@ -296,9 +296,9 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
   - Ollama is not running
   - Solution: Run `ollama serve`
 
-- `"Model ministral-3:3b not found"`
-  - Model not installed
-  - Solution: Run `ollama pull ministral-3:3b`
+- `"Model gpt-oss:120b-cloud not found"`
+  - Model not installed or cloud not authenticated
+  - Solution: Run `ollama signin` for the cloud default, or set `OLLAMA_MODEL=ministral-3:3b` and run `ollama pull ministral-3:3b` for a fully local setup
 
 - `"Error analyzing requirements. Please try with a different description."`
   - AI returned invalid JSON
@@ -392,15 +392,7 @@ Currently not required. For production deployments with sensitive data, consider
 
 ## CORS
 
-CORS allows only explicitly listed origins (`ALLOWED_ORIGINS`, comma-separated, with credentials). In development the defaults are the local Vite dev server (`http://localhost:5173`, `http://127.0.0.1:5173`) and `http://localhost:3000`; in production set `ALLOWED_ORIGINS`:
-
-```javascript
-// Recommended production CORS config
-app.use(cors({
-  origin: process.env.ALLOWED_ORIGINS.split(','),
-  credentials: true
-}));
-```
+CORS allows only explicitly listed origins (`ALLOWED_ORIGINS`, comma-separated, with credentials). The server builds the CORS config itself in `apps/server/src/config/environment.ts`; there is nothing to add to `server.ts`. In development the defaults are the local Vite dev server (`http://localhost:5173`, `http://127.0.0.1:5173`) and `http://localhost:3000`. In production (when `APP_ENV` or `NODE_ENV` is `production`) `ALLOWED_ORIGINS` is required: the server fails at startup when it is unset instead of silently falling back to `http://localhost:3000`.
 
 Security headers (`helmet`), CORS and the 100kb JSON body limit are applied by the server.
 

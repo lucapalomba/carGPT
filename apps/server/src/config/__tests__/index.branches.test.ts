@@ -69,11 +69,59 @@ describe('config/index.ts branches', () => {
 
       expect(() => validateConfig()).toThrow(/AI_RETRY_COUNT/);
     });
+
+    it('requires ALLOWED_ORIGINS in production (issue #330)', async () => {
+      process.env.NODE_ENV = 'production';
+      const { validateConfig } = await import('../index.js');
+
+      expect(() => validateConfig()).toThrow(/ALLOWED_ORIGINS/);
+    });
+
+    it('accepts production with a non-empty ALLOWED_ORIGINS list', async () => {
+      process.env.NODE_ENV = 'production';
+      process.env.ALLOWED_ORIGINS = 'https://cargpt.example.com';
+      const { validateConfig } = await import('../index.js');
+
+      expect(() => validateConfig()).not.toThrow();
+    });
+
+    it('rejects production when ALLOWED_ORIGINS only contains separators', async () => {
+      process.env.NODE_ENV = 'production';
+      process.env.ALLOWED_ORIGINS = ' , , ';
+      const { validateConfig } = await import('../index.js');
+
+      expect(() => validateConfig()).toThrow(/ALLOWED_ORIGINS/);
+    });
+
+    it('requires ALLOWED_ORIGINS when APP_ENV=production without NODE_ENV', async () => {
+      process.env.APP_ENV = 'production';
+      const { validateConfig } = await import('../index.js');
+
+      expect(() => validateConfig()).toThrow(/ALLOWED_ORIGINS/);
+    });
+
+    it('treats NODE_ENV=production as production even when APP_ENV=development', async () => {
+      process.env.APP_ENV = 'development';
+      process.env.NODE_ENV = 'production';
+      const { config, validateConfig } = await import('../index.js');
+
+      expect(config.isProduction).toBe(true);
+      expect(config.mode).toBe('production');
+      expect(() => validateConfig()).toThrow(/ALLOWED_ORIGINS/);
+    });
   });
 
   describe('environment-specific loading', () => {
     it('marks production mode', async () => {
       process.env.APP_ENV = 'production';
+      const { config } = await import('../index.js');
+
+      expect(config.isProduction).toBe(true);
+      expect(config.mode).toBe('production');
+    });
+
+    it('marks production mode from NODE_ENV alone', async () => {
+      process.env.NODE_ENV = 'production';
       const { config } = await import('../index.js');
 
       expect(config.isProduction).toBe(true);
@@ -107,12 +155,17 @@ describe('config/index.ts branches', () => {
   });
 
   describe('loadSwaggerDocument', () => {
-    it('parses a valid swagger document', async () => {
+    it('parses a valid swagger document from a module-relative path', async () => {
       const fs = await import('fs');
+      const { fileURLToPath } = await import('node:url');
+      const path = await import('node:path');
+      const expectedPath = fileURLToPath(new URL('../../../swagger.json', import.meta.url));
       vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ openapi: '3.0.0' }));
 
       const { loadSwaggerDocument } = await import('../index.js');
       expect(loadSwaggerDocument()).toEqual({ openapi: '3.0.0' });
+      expect(fs.readFileSync).toHaveBeenCalledWith(expectedPath, 'utf8');
+      expect(path.isAbsolute(expectedPath)).toBe(true);
     });
 
     it('returns an empty object and warns when reading fails', async () => {

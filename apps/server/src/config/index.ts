@@ -1,9 +1,10 @@
 import dotenv from 'dotenv';
 import { readFileSync } from 'fs';
-import path from 'path';
 import logger from '../utils/logger.js';
+import { resolveServerPath } from '../utils/assetPaths.js';
+import { parseAllowedOrigins } from './allowedOrigins.js';
 
-dotenv.config();
+dotenv.config({ path: resolveServerPath('.env') });
 
 interface OllamaConfig {
   url: string;
@@ -111,12 +112,22 @@ interface AppConfig {
 }
 
 /**
+ * Production is detected when either APP_ENV or NODE_ENV is `production`, so
+ * `APP_ENV=development` copied from `.env.example` cannot mask
+ * `NODE_ENV=production` (and vice versa).
+ */
+const isProductionEnv = (): boolean =>
+  process.env.APP_ENV === 'production' || process.env.NODE_ENV === 'production';
+
+/**
  * Environment-specific configuration loaders
  * These only provide additional defaults for specific environments
  * Environment variables always take precedence
  */
 const loadEnvironmentConfig = (): Partial<AppConfig> => {
-  const env = process.env.APP_ENV || process.env.NODE_ENV || 'development';
+  const env = isProductionEnv()
+    ? 'production'
+    : (process.env.APP_ENV || process.env.NODE_ENV || 'development');
   
   switch (env) {
     case 'production':
@@ -165,8 +176,8 @@ ollama: {
     }
   },
   aiProvider: process.env.AI_PROVIDER || 'ollama',
-  mode: process.env.APP_ENV || process.env.NODE_ENV || 'development',
-  isProduction: (process.env.APP_ENV || process.env.NODE_ENV) === 'production',
+  mode: isProductionEnv() ? 'production' : (process.env.APP_ENV || process.env.NODE_ENV || 'development'),
+  isProduction: isProductionEnv(),
 
   googleSearch: {
     apiKey: process.env.GOOGLE_API_KEY,
@@ -187,7 +198,7 @@ carouselImageLength: process.env.CAROUSEL_IMAGES_LENGTH !== undefined ? Number(p
   ...loadEnvironmentConfig(),
   aiRetryCount: Number(process.env.AI_RETRY_COUNT) || 2,
   catalog: {
-    dbPath: process.env.CATALOG_DB_PATH || path.join(process.cwd(), 'data', 'catalog', 'catalog.sqlite'),
+    dbPath: process.env.CATALOG_DB_PATH || resolveServerPath('data', 'catalog', 'catalog.sqlite'),
     mode: (process.env.CATALOG_MODE === 'off' || process.env.CATALOG_MODE === 'prompt' || process.env.CATALOG_MODE === 'tool' ? process.env.CATALOG_MODE : 'tool')
   },
   rateLimit: {
@@ -251,6 +262,12 @@ export const validateConfig = (): void => {
   if (config.aiRetryCount < 0) {
     requiredEnvVars.push('AI_RETRY_COUNT (must be a non-negative number)');
   }
+
+  // Production must declare its public origins: falling back to localhost
+  // silently blocks every deployed SPA with an opaque CORS error.
+  if (config.isProduction && parseAllowedOrigins().length === 0) {
+    requiredEnvVars.push('ALLOWED_ORIGINS (required when APP_ENV or NODE_ENV is production)');
+  }
   
   if (requiredEnvVars.length > 0) {
     throw new Error(`Missing required environment variables: ${requiredEnvVars.join(', ')}`);
@@ -263,7 +280,7 @@ export const validateConfig = (): void => {
  */
 export const loadSwaggerDocument = () => {
   try {
-    return JSON.parse(readFileSync('./swagger.json', 'utf8'));
+    return JSON.parse(readFileSync(resolveServerPath('swagger.json'), 'utf8'));
   } catch (error) {
     logger.warn('Failed to load swagger document', {
       error: error instanceof Error ? error.message : String(error)

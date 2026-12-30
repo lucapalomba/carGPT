@@ -50,7 +50,7 @@
                   "properties": {
                     "status": { "type": "string", "enum": ["ok", "degraded"] },
                     "ollama": { "type": "string", "enum": ["connected", "disconnected"] },
-                    "model": { "type": "string", "example": "ministral-3:3b" },
+                    "model": { "type": "string", "example": "gpt-oss:120b-cloud" },
                     "googleSearchConfigured": { "type": "boolean" },
                     "active_conversations": { "type": "integer" }
                   },
