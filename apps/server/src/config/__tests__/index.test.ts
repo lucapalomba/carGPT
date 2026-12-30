@@ -135,9 +135,11 @@ describe('Configuration Module - Swagger Document', () => {
     expect(() => loadSwaggerDocument()).not.toThrow();
   });
 
-  it('should return object from swagger document', () => {
+  it('should return the real swagger document from the server package', () => {
     const swaggerDoc = loadSwaggerDocument();
     expect(typeof swaggerDoc).toBe('object');
+    expect(swaggerDoc).toHaveProperty('openapi');
+    expect(swaggerDoc).toHaveProperty('paths');
   });
 
   it('should handle swagger file errors gracefully', () => {

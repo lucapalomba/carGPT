@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Bug Fixes
+- **Docs and config drift (#330)**: removed the non-existent Docker deployment path from `docs/DEPLOYMENT.md` (systemd + nginx instructions now build `dist/server.js`, document the `gpt-oss:120b-cloud` default and the local `ministral-3:3b` fallback), rewrote `ARCHITECTURE.md` around `AIService` and the `services/ai/` step services, aligned model examples in `docs/API.md`, `docs/MODEL_REVIEWS.md`, `QUICKSTART.md`, `swagger.json` and the README production build command, made the server fail fast when `APP_ENV` or `NODE_ENV` is `production` and `ALLOWED_ORIGINS` is unset (including `getCorsConfig`) and documented it in `docs/API.md`, and resolved `swagger.json` and `prompt-templates/` from `import.meta.url` (`utils/assetPaths.ts`) so the server works from any working directory.
+
 ## [v2.6] - 2026-12-28
 
 ### 🚀 Features

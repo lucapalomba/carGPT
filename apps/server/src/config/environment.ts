@@ -1,5 +1,6 @@
 import { config } from '../config/index.js';
 import logger from '../utils/logger.js';
+import { parseAllowedOrigins } from './allowedOrigins.js';
 
 /**
  * Development-specific setup
@@ -40,7 +41,8 @@ export const configureLogging = () => {
 /**
  * CORS configuration based on environment
  * `ALLOWED_ORIGINS` (comma-separated) overrides the defaults in every mode;
- * development falls back to the local Vite dev server origins.
+ * development falls back to the local Vite dev server origins. Production
+ * requires `ALLOWED_ORIGINS` and throws instead of silently blocking the SPA.
  */
 const DEFAULT_DEV_ORIGINS = [
   'http://localhost:5173',
@@ -49,16 +51,15 @@ const DEFAULT_DEV_ORIGINS = [
 ];
 
 export const getCorsConfig = () => {
-  const configuredOrigins = process.env.ALLOWED_ORIGINS
-    ?.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const configuredOrigins = parseAllowedOrigins();
 
-  const origin = configuredOrigins?.length
+  if (config.isProduction && configuredOrigins.length === 0) {
+    throw new Error('ALLOWED_ORIGINS must be set when APP_ENV or NODE_ENV is production');
+  }
+
+  const origin = configuredOrigins.length > 0
     ? configuredOrigins
-    : config.isProduction
-      ? ['http://localhost:3000']
-      : DEFAULT_DEV_ORIGINS;
+    : DEFAULT_DEV_ORIGINS;
 
   return {
     origin,

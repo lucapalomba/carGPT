@@ -3,6 +3,7 @@ import { PromptService } from '../promptService.js';
 import { readFileSync } from 'fs';
 import path from 'path';
 import logger from '../../utils/logger.js';
+import { resolveServerPath } from '../../utils/assetPaths.js';
 
 vi.mock('fs');
 vi.mock('../../utils/logger.js');
@@ -23,9 +24,10 @@ describe('PromptService', () => {
 
     expect(result).toBe(mockContent);
     expect(readFileSync).toHaveBeenCalledWith(
-      expect.stringContaining(path.join('prompt-templates', 'test.md')),
+      resolveServerPath('prompt-templates', 'test.md'),
       'utf8'
     );
+    expect(path.isAbsolute(vi.mocked(readFileSync).mock.calls[0][0] as string)).toBe(true);
   });
 
   it('should throw an error and log if template loading fails', () => {

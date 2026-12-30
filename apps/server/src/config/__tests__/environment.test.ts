@@ -145,12 +145,19 @@ describe('environment', () => {
       expect(result.origin).toEqual(['https://example.com']);
     });
 
-    it('should use fallback origin in production when ALLOWED_ORIGINS is missing', async () => {
+    it('should throw in production when ALLOWED_ORIGINS is missing (issue #330)', async () => {
       const { config } = await import('../index.js');
       config.isProduction = true;
 
-      const result = getCorsConfig();
-      expect(result.origin).toEqual(['http://localhost:3000']);
+      expect(() => getCorsConfig()).toThrow(/ALLOWED_ORIGINS/);
+    });
+
+    it('should throw in production when ALLOWED_ORIGINS is blank', async () => {
+      const { config } = await import('../index.js');
+      config.isProduction = true;
+      process.env.ALLOWED_ORIGINS = ' , ';
+
+      expect(() => getCorsConfig()).toThrow(/ALLOWED_ORIGINS/);
     });
   });
 });
