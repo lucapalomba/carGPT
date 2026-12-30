@@ -360,7 +360,7 @@ CarGPT maintains a comprehensive automated testing suite to ensure reliability a
 
 ### Running Tests
 ```bash
-# Run the vitest suites (server + web, API endpoint tests included)
+# Run the vitest suites (shared contract + server + web, API endpoint tests included)
 npm run test
 
 # Run individual suites

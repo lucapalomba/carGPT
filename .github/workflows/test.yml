@@ -36,9 +36,7 @@ jobs:
           npm cache clean --force
 
       - name: Build
-        run: |
-          npm run build -w server
-          npm run build -w web
+        run: npm run build
 
   test:
     runs-on: ubuntu-latest
@@ -67,6 +65,9 @@ jobs:
 
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
+
+      - name: Build shared contract package
+        run: npm run build:shared
 
       - name: Lint
         run: npm run lint

@@ -25,7 +25,7 @@ vi.mock('../../repositories/ConversationRepository.js', () => ({
 
 import { api } from '../../utils/api.js';
 import { conversationRepository } from '../../repositories/ConversationRepository.js';
-import { CarSearchService } from '../CarSearchService.js';
+import { CarSearchService, parseSearchResponse } from '../CarSearchService.js';
 import type { Car } from '../../hooks/useCarSearch.js';
 
 const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
@@ -152,6 +152,54 @@ describe('CarSearchService', () => {
 
       await expect(service.findCars('I need a car', 'session-1')).rejects.toThrow(
         /Failed to search for cars/
+      );
+    });
+
+    it('rejects a payload that drifts from the shared contract schema', async () => {
+      apiPost.mockResolvedValue({ success: true, cars: 'not-an-array', analysis: 'a' });
+
+      await expect(service.findCars('I need a car', 'session-1')).rejects.toThrow(
+        /Failed to search for cars/
+      );
+    });
+
+    it('returns null when the API client returns no data', async () => {
+      apiPost.mockResolvedValue(null);
+
+      await expect(service.findCars('I need a car', 'session-1')).resolves.toBeNull();
+    });
+  });
+
+  describe('parseSearchResponse (issue #326)', () => {
+    it('returns null for null and undefined input', () => {
+      expect(parseSearchResponse(null)).toBeNull();
+      expect(parseSearchResponse(undefined)).toBeNull();
+    });
+
+    it('parses a valid response and strips unknown fields', () => {
+      const result = parseSearchResponse({
+        success: true,
+        analysis: 'a',
+        cars: [{ make: 'Tesla', model: '3', year: 2023 }],
+        legacyField: 'dropped',
+      });
+
+      expect(result).toEqual({
+        success: true,
+        analysis: 'a',
+        cars: [{ make: 'Tesla', model: '3', year: 2023 }],
+      });
+    });
+
+    it('throws a descriptive error when the payload breaks the contract', () => {
+      expect(() => parseSearchResponse({ success: true, cars: [], analysis: 42 })).toThrow(
+        /Invalid search response: analysis:/
+      );
+      expect(() => parseSearchResponse({ success: 'yes', cars: [], analysis: 'a' })).toThrow(
+        /Invalid search response: success:/
+      );
+      expect(() => parseSearchResponse({ cars: [], analysis: 'a' })).toThrow(
+        /Invalid search response: success:/
       );
     });
   });

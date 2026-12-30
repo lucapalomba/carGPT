@@ -1,7 +1,28 @@
 import { api } from '../utils/api';
 import { conversationRepository } from '../repositories/ConversationRepository';
-import type { Car, SearchResponse } from '../hooks/useCarSearch';
+import { SearchResponseSchema } from '@cargpt/shared';
+import type { Car, FindCarsRequest, RefineSearchRequest, SearchResponse } from '@cargpt/shared';
 import type { ConversationMessage } from '../repositories/ConversationRepository';
+
+/**
+ * Validates a response body against the shared API contract (issue #326).
+ * Returns null when the caller sent no data; throws when the payload does not
+ * match the contract so a drifted server fails loudly instead of surfacing
+ * `undefined` in the UI.
+ */
+export const parseSearchResponse = (data: unknown): SearchResponse | null => {
+  if (data === null || data === undefined) {
+    return null;
+  }
+  const parsed = SearchResponseSchema.safeParse(data);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid search response: ${issues}`);
+  }
+  return parsed.data;
+};
 
 /**
  * Service class for handling car search business logic
@@ -67,7 +88,8 @@ export class CarSearchService {
         }
       );
 
-      const data = await api.post<SearchResponse>('/api/find-cars', { requirements });
+      const body: FindCarsRequest = { requirements };
+      const data = parseSearchResponse(await api.post<unknown>('/api/find-cars', body));
       
       // Log assistant response to conversation
       if (data) {
@@ -132,10 +154,8 @@ export class CarSearchService {
         );
       }
 
-      const data = await api.post<SearchResponse>('/api/refine-search', { 
-        feedback, 
-        pinnedCars 
-      });
+      const body: RefineSearchRequest = { feedback, pinnedCars };
+      const data = parseSearchResponse(await api.post<unknown>('/api/refine-search', body));
       
       if (sessionId && data) {
         // Log assistant response to conversation

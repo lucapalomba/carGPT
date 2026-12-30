@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CarSchema } from '@cargpt/shared';
 
 /**
  * Ollama structured output schemas based on https://ollama.com/blog/structured-outputs
@@ -6,9 +7,10 @@ import { z } from 'zod';
 
 
 
-// Car suggestions schema (based on cars_suggestions.md)
 // The model may emit the matching score as a number or a numeric string; the
 // value is normalized to a 0-100 number with toPercentageNumber() (#231).
+// (The suggestion-step schema that uses it, CarSuggestionsSchema, now lives in
+// @cargpt/shared; this union is still used by ElaborationSchema below.)
 const percentageSchema = z.union([z.string(), z.number()]);
 
 /**
@@ -21,29 +23,6 @@ export const toPercentageNumber = (value: unknown): number => {
   if (!Number.isFinite(raw)) return 0;
   return Math.min(100, Math.max(0, Math.round(raw)));
 };
-
-/**
- * One suggested/pinned car. Fields the model may omit are defaulted so a
- * response with incomplete items (e.g. missing constraints_satisfaction or
- * percentage, seen with tool-calling cloud models) still parses instead of
- * voiding the whole suggestion step.
- */
-const carChoiceSchema = z.object({
-  make: z.string(),
-  model: z.string(),
-  year: z.coerce.number().default(0),
-  configuration: z.string().default(''),
-  precise_model: z.string().default(''),
-  pinned: z.boolean().default(false),
-  constraints_satisfaction: z.record(z.string(), z.string()).default({}),
-  percentage: percentageSchema.default(0)
-});
-
-export const CarSuggestionsSchema = z.object({
-  analysis: z.string(),
-  choices: z.array(carChoiceSchema),
-  pinned_cars: z.array(carChoiceSchema).default([])
-});
 
 // Elaboration schema (based on elaborate_suggestion.md)
 // Fields that downstream steps do not require are optional: with runtime
@@ -75,19 +54,6 @@ export const ElaborationSchema = z.object({
 // Price-only follow-up for elaboration cars without a parseable price (#212)
 export const ElaborationPriceSchema = z.object({
   price: z.string()
-});
-
-// Search intent schema (based on search_intent.md)
-export const SearchIntentSchema = z.object({
-  user_country: z.string(),
-  user_country_reasoning: z.string().optional(),
-  primary_focus: z.string(),
-  constraints: z.object({
-    budget: z.string().optional(),
-    must_have: z.array(z.string()).optional(),
-    preferred: z.array(z.string()).optional()
-  }),
-  interesting_properties: z.array(z.record(z.string(), z.any())).optional()
 });
 
 // Verify car schema (based on verify-car.md)
@@ -171,19 +137,33 @@ export type SystemOneResponse = z.infer<typeof SystemOneResponseSchema>;
 
 
 // Type exports
-export type CarSuggestions = z.infer<typeof CarSuggestionsSchema>;
 export type Elaboration = z.infer<typeof ElaborationSchema>;
 export type JudgeVerdict = z.infer<typeof JudgeVerdictSchema>;
-export type SearchIntent = z.infer<typeof SearchIntentSchema>;
 export type VerifyCar = z.infer<typeof VerifyCarSchema>;
 export type AnalysisTranslation = z.infer<typeof AnalysisTranslationSchema>;
-// export type CarTranslation = z.infer<typeof CarTranslationSchema>; // Removed
 
-// Car schema based on apps/server/src/services/ai/types.ts Car interface
-export const CarSchema = z.object({
-  make: z.string(),
-  model: z.string(),
-  year: z.union([z.number(), z.string()]),
+// API contract schemas and types: single source of truth in @cargpt/shared
+// (issue #326). Re-exported here so existing server imports keep working.
+export {
+  CarSchema,
+  CarSuggestionsSchema,
+  JudgeResultSchema,
+  SearchIntentSchema,
+} from '@cargpt/shared';
+export type {
+  Car,
+  CarSuggestions,
+  JudgeResult,
+  SearchIntent,
+  SearchResponse,
+} from '@cargpt/shared';
+
+/**
+ * Stricter car schema for LLM translation output: the model receives a full
+ * elaborated car and must return the same fields translated. Unknown keys are
+ * tolerated, like the previous validation schema.
+ */
+export const CarOutputSchema = CarSchema.extend({
   type: z.string(),
   price: z.string(),
   strengths: z.array(z.string()),
@@ -191,26 +171,7 @@ export const CarSchema = z.object({
   reason: z.string(),
   pinned: z.boolean(),
   precise_model: z.string(),
-  vehicle_properties: z.record(z.string(), z.object({
-    translatedLabel: z.string(),
-    value: z.string(),
-  }).strict()).optional(), 
-  images: z.array(z.object({
-    url: z.string(),
-    thumbnailUrl: z.string().optional(),
-    source: z.string().optional(),
-    sourceUrl: z.string().optional(),
-  })).optional(),
-}).passthrough(); // Allow unknown keys, as the interface has `[key: string]: unknown;`
-
-// SearchResponse schema based on apps/server/src/services/ai/types.ts SearchResponse interface
-export const SearchResponseSchema = z.object({
-  cars: z.array(CarSchema),
-  analysis: z.string().optional(),
-  ui_suggestions: z.any().optional(), 
-  userLanguage: z.string().optional(),
-  user_market: z.string().optional(),
-}).passthrough(); // Allow unknown keys, as the interface has `[key: string]: unknown;`
+}).passthrough();
 
 // Schema for the input to ITranslationService.translateResults
 // This corresponds to { analysis: suggestions.analysis, cars: elaboratedCars } from AIService.findCarsWithImages
@@ -219,5 +180,4 @@ export const TranslationServiceInputSchema = z.object({
   cars: z.array(CarSchema),
 });
 
-// Shared Car/SearchResponse interfaces live in @cargpt/shared (issue #234).
 export type TranslationServiceInput = z.infer<typeof TranslationServiceInputSchema>;
