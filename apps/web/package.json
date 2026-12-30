@@ -36,7 +36,7 @@
     "@cargpt/shared": "*",
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "next-themes": "^0.4.6",
     "react": "^19.2.3",
     "react-dom": "^19.3.1",
