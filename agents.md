@@ -10,7 +10,7 @@ These rules are strictly enforced for the AI Assistant (me) and have been previo
     - `@code-reviewer`: Review changes for quality and standards
     - `@docs-auditor`: Ensure documentation, swagger.json, and changelog.md are synchronized
 2.  **Windows Command Format**: All local commands (e.g., `dir`, `copy`, `del`) MUST strictly use Windows format (PowerShell/CMD).
-3.  **Language Consistency**: Regardless of the user's input language, all assistant responses, comments, and project documentation must be written in **Plain English**.
+3.  **Language Consistency**: Project documentation, code comments, and commit messages must be written in **Plain English**. The human/agent conversation (assistant responses, questions, and status updates) must be written in **Italian**, regardless of the language of the user's input.
 4.  **Agentic Best Practices**:
     - Use **Structured Outputs** (Zod) for all internal agent interactions.
     - Maintain **Langfuse Tracing** for all AI operations.
