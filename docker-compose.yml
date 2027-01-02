@@ -1,16 +1,14 @@
-# docker-compose.yml
-version: "3.9"
-
 services:
   langfuse:
     image: langfuse/langfuse:2.95
+    restart: unless-stopped
     ports:
       # Host port 3002: 3000 is the app server's default port (issue #246).
-      - "3002:3000"
+      - "${LANGFUSE_PORT:-3002}:3000"
     environment:
       DATABASE_URL: postgres://langfuse:langfuse@db:5432/langfuse
       NEXTAUTH_SECRET: secret
-      NEXTAUTH_URL: http://localhost:3002
+      NEXTAUTH_URL: http://localhost:${LANGFUSE_PORT:-3002}
       SALT: salt
     depends_on:
       db:
@@ -18,12 +16,15 @@ services:
 
   db:
     image: postgres:15
+    restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     environment:
       POSTGRES_USER: langfuse
       POSTGRES_PASSWORD: langfuse
       POSTGRES_DB: langfuse
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U langfuse"]
       interval: 5s
@@ -33,8 +34,61 @@ services:
   seq:
     image: datalust/seq:latest
     ports:
-      - "5341:80"
+      - "${SEQ_PORT:-5341}:80"
     environment:
       ACCEPT_EULA: "Y"
       SEQ_FIRSTRUN_NOAUTHENTICATION: "True"
     restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+
+  server:
+    build:
+      context: .
+      target: server
+    restart: unless-stopped
+    env_file:
+      - path: apps/server/.env
+        required: false
+    environment:
+      APP_ENV: production
+      NODE_ENV: production
+      PORT: 3001
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gpt-oss:120b-cloud}
+      OLLAMA_MODEL_DECISION_JUDGE: ${OLLAMA_MODEL_DECISION_JUDGE:-clef:cloud}
+      OLLAMA_MODEL_DECISION_VISION: ${OLLAMA_MODEL_DECISION_VISION:-clef:cloud}
+      CAROUSEL_IMAGES_LENGTH: ${CAROUSEL_IMAGES_LENGTH:-0}
+      CATALOG_MODE: ${CATALOG_MODE:-off}
+      JUDGE_MAX_REEVALUATIONS: ${JUDGE_MAX_REEVALUATIONS:-0}
+      LANGFUSE_BASE_URL: http://langfuse:3000
+      SEQ_URL: http://seq:80
+    ports:
+      - "${SERVER_PORT:-3001}:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+      langfuse:
+        condition: service_started
+      ollama:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      server:
+        condition: service_started
+
+volumes:
+  pgdata:
+  ollama_data:
