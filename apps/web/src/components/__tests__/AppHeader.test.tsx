@@ -18,7 +18,7 @@ describe('AppHeader', () => {
     expect(screen.getByText('CarGPT')).toBeInTheDocument();
     expect(screen.getByText('Your ideal cars')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New search' })).toBeInTheDocument();
-    expect(container.querySelector('img')).toHaveAttribute('src', '/cargpt_logo.png');
+    expect(container.querySelector('img')).toHaveAttribute('src', '/cargpt_icon.png');
   });
 
   it('renders without subtitle and without children', () => {

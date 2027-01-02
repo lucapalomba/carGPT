@@ -39,7 +39,7 @@ function AppHeader({ subtitle, children }: AppHeaderProps) {
             overflow="hidden"
             aria-hidden="true"
           >
-            <Image src="/cargpt_logo.png" alt="" w="full" h="full" objectFit="contain" />
+            <Image src="/cargpt_icon.png" alt="" w="full" h="full" objectFit="contain" />
           </Flex>
           <Flex align="center" gap="10px" wrap="wrap" minW={0}>
             <Text
