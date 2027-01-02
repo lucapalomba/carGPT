@@ -93,9 +93,9 @@ CarGPT/
 ├── packages/
 │   └── shared/        # API contract: Zod schemas + inferred TS types (@cargpt/shared)
 ├── docs/              # Project documentation
-├── scripts/           # Utility scripts (e.g., commit validation)
+├── scripts/           # Utility scripts (e.g., commit validation, catalog pipeline)
 ├── package.json       # Root configuration and workspace definitions
-└── .env               # Environment config (managed per app)
+└── apps/server/.env   # Local server environment config (git-ignored, copy from .env.example)
 ```
 
 ### API contract (`packages/shared`)
@@ -112,20 +112,20 @@ schemas.
 ## Areas for Contribution
 
 ### High Priority
-- [ ] Improve JSON parsing reliability from Ollama responses
-- [ ] Add loading states and better error messages
-- [ ] Support for more Ollama models (configuration)
+- [x] Improve JSON parsing reliability from Ollama responses (Zod validation + retries)
+- [x] Add loading states and better error messages
+- [x] Support for more Ollama models (configuration)
 - [x] Unit tests for API endpoints
 - [x] Integration tests
 - [ ] Visual regression testing for UI components
 
 ### Medium Priority
-- [ ] Price filters (budget ranges)
+- [x] Price filters (budget ranges)
 - [ ] Save/export comparison results (PDF, JSON)
 - [ ] Fuel type filters (electric, hybrid, diesel, petrol)
 - [ ] Year range filters
-- [ ] Car images integration
-- [ ] Internationalization (Spanish, German, French)
+- [x] Car images integration
+- [x] Internationalization (browser language detection + AI translation)
 
 ### Low Priority / Nice to Have
 - [ ] Dark mode

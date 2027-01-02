@@ -105,5 +105,4 @@ SEQ_API_KEY=your_api_key_here
 | **Log Level** | `debug` (default) | `info` (recommended) |
 | **Log Storage** | Seq + Console | Seq only |
 | **Swagger UI** | Enabled (`/api-docs`) | Disabled |
-| **Debug APIs** | Enabled (`/api/get-conversations`) | Disabled |
 | **Error Detail** | Includes stack traces | Error message only |

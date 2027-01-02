@@ -2,6 +2,8 @@
 
 ## Setup in 5 minutes
 
+**Prerequisites:** Node.js 24.15+ and Ollama 0.40.9+.
+
 ### 1️⃣ Install Ollama
 
 **Windows:**
@@ -29,6 +31,11 @@ ollama signin
 Prefer a fully local setup instead? Set `OLLAMA_MODEL=ministral-3:3b` in `apps/server/.env` and download it:
 ```bash
 ollama pull ministral-3:3b
+```
+
+The judge and image verification use the local multimodal decision model `d3:2b` (~3 GB, shared by both), so pull it once:
+```bash
+ollama pull d3:2b
 ```
 
 ### 3️⃣ Start Ollama
@@ -62,6 +69,7 @@ npm install
 
 # Copy configuration for the server
 cp apps/server/.env.example apps/server/.env
+# Optional: add GOOGLE_API_KEY and GOOGLE_CX to enable car images
 
 # Start both Frontend and Backend in parallel
 npm run dev
@@ -73,6 +81,8 @@ Go to: **http://localhost:5173**
 
 For logs and monitoring, visit: **http://localhost:5341** (Seq)
 
+API docs (development only): **http://localhost:3001/api-docs**
+
 ---
 
 ## ✅ Verify it works
@@ -81,7 +91,7 @@ For logs and monitoring, visit: **http://localhost:5341** (Seq)
    - Requirements: `Family car with 2 kids, large trunk, safe and spacious`
    - Click "Find my perfect cars"
 
-2. You should get a response in ~10-30 seconds (depends on your CPU)
+2. You should get a response in ~18 seconds with the default cloud base model, or ~1 minute fully local on a 12 GB GPU (depends on your hardware)
 
 ---
 
@@ -116,15 +126,17 @@ npm install
 ```
 
 ### Responses are too slow
-- **Ministral** is already optimized for speed
-- If you have an NVIDIA GPU, it will be used automatically
-- Try a lighter model: `ollama pull phi3` and change `.env`
+- A warm search takes ~18 s with the default cloud base model and ~1 minute fully local on a 12 GB GPU; a cold model load adds ~40–75 s.
+- Keep models loaded with `OLLAMA_KEEP_ALIVE=30m`; the server also preloads the chat and judge models at startup.
+- On 12 GB VRAM use the shared `d3:2b` judge/vision model instead of large 9–10 GB decision models.
+- Check `OLLAMA_MODEL`, `OLLAMA_MODEL_DECISION_JUDGE` and `OLLAMA_MODEL_DECISION_VISION` in `apps/server/.env`.
+- If you have an NVIDIA GPU, it will be used automatically.
 
 ---
 
 ## 🎯 Next Steps
 
-- Try different models: `ollama pull llama3.2`
+- Try different models by changing `OLLAMA_MODEL` in `apps/server/.env` (for example `ministral-3:3b` for a local run, or another Ollama Cloud model after `ollama signin`)
 - Customize the system prompts in `apps/server/prompt-templates/` (Markdown files, loaded by `PromptService`)
 - Explore other models at https://ollama.ai/library
 
@@ -132,10 +144,11 @@ npm install
 
 ## 💡 Tips
 
-- **Ministral is fast and accurate** - great for this project
+- **Local-first**: local models such as `ministral-3:3b` keep the search on your machine; `d3:2b` handles judge and image verification locally
+- **Cloud is optional**: `gpt-oss:120b-cloud` is faster and stronger but requires `ollama signin` and is billed per token beyond the free allowance
 - **Ollama uses GPU** if available (automatic acceleration)
-- **Works offline** after downloading the model
-- **Zero cost** - use as much as you want without limits
+- **Works offline** with a fully local setup after downloading the models
+- **Local inference is free** - Cloud usage may be paid per token
 
 ---
 

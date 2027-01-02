@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 📚 Documentation
+- **Documentation and badge refresh**: updated the README tech badges to the actual stack (React 19.3, Vite 8.4, Chakra UI v3, Express 5.3, TypeScript 7.1, Ollama 0.40.9+) and added badges for Express and TypeScript; rewrote the AI-Driven Development section around experimenting with several AI tools and models side by side with a local-first preference for small models (also aligned in `agents.md`). Fixed config/docs drift: added `GOOGLE_CX` and aligned `CAROUSEL_IMAGES_LENGTH=1` and the Ollama version in `.env.example`, refreshed `QUICKSTART.md` for the default cloud model, local `d3:2b` decision model and local-first workflow, removed stale statements from `SECURITY.md` (supported versions, session secret, rate limiting/body limits/CSP, no-database claim) and `docs/API.md` (Ollama Cloud support, removed non-existent conversation message cap), updated `swagger.json` descriptions from cookies to the `X-Session-Id` header, refreshed `docs/MODEL_REVIEWS.md` (default judge `d3:2b` and current local recipe), `docs/DEPLOYMENT.md` (decision model pull/env), `apps/server/LOGGING.md` (removed non-existent debug API), `CONTRIBUTING.md` (progress checklist and env path) and the catalog README path resolution note.
+
 ## [v2.6.2] - 2026-12-30
 
 ### 🔧 Technical

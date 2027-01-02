@@ -2,7 +2,7 @@
 
 ## Overview
 
-CarGPT provides a RESTful API for interacting with the AI-powered car recommendation system. All endpoints communicate with a local Ollama instance.
+CarGPT provides a RESTful API for interacting with the AI-powered car recommendation system. All endpoints communicate with Ollama through the local Ollama daemon by default (local models or Ollama Cloud models); direct Ollama Cloud API access can be enabled with `OLLAMA_CLOUD_ENABLED=true`.
 
 ## Interactive API Documentation
 
@@ -322,9 +322,8 @@ See [RATE_LIMITING.md](RATE_LIMITING.md) for all limits, env vars and the error 
 - Send the same `X-Session-Id` on `find-cars`, `refine-search` and `reset-conversation` so refinements match the original conversation
 - When the header is missing or invalid the server generates a UUID and echoes it in the `X-Session-Id` response header
 - Sessions are stored in memory
-- Sessions expire after 1 hour of inactivity
-- Conversations are limited to 20 messages (10 exchanges)
-- Older messages are automatically pruned
+- Sessions expire after 1 hour of inactivity (based on the last update)
+- Conversations are kept until reset or expiry
 
 ## Best Practices
 
