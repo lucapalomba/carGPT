@@ -63,6 +63,24 @@
         }
       }
     },
+    "/api/search-progress": {
+      "get": {
+        "tags": ["Cars"],
+        "summary": "Get live search progress",
+        "description": "Returns the in-memory progress snapshot for the current session's active or last search/refinement: stage, attempt, and live details (market, budget, candidates, car count) polled by the loading screen.",
+        "operationId": "getSearchProgress",
+        "responses": {
+          "200": {
+            "description": "Current search progress snapshot",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SearchProgress" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/find-cars": {
       "post": {
         "tags": ["Cars"],
@@ -356,6 +374,31 @@
               "improvementNotes": { "type": "array", "items": { "type": "string" } },
               "reevaluateRequested": { "type": "boolean" },
               "attempts": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      },
+      "SearchProgress": {
+        "type": "object",
+        "required": ["active", "mode", "stage", "startedAt", "updatedAt", "attempt", "maxAttempts", "details"],
+        "properties": {
+          "active": { "type": "boolean" },
+          "mode": { "type": "string", "nullable": true, "enum": ["search", "refine"] },
+          "stage": {
+            "type": "string",
+            "enum": ["idle", "intent", "suggestion", "elaboration", "translation", "images", "judge", "done", "error"]
+          },
+          "startedAt": { "type": "number" },
+          "updatedAt": { "type": "number" },
+          "attempt": { "type": "integer", "minimum": 0 },
+          "maxAttempts": { "type": "integer", "minimum": 0 },
+          "details": {
+            "type": "object",
+            "properties": {
+              "country": { "type": "string" },
+              "budget": { "type": "string" },
+              "candidates": { "type": "integer" },
+              "carCount": { "type": "integer" }
             }
           }
         }

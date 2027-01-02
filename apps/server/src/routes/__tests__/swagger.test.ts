@@ -37,6 +37,7 @@ describe('API documentation sync (issue #243)', () => {
 
   it('detects the routed endpoints', () => {
     expect(endpoints.map((e) => `${e.method} ${e.path}`)).toEqual([
+      'get /api/search-progress',
       'post /api/find-cars',
       'post /api/refine-search',
       'post /api/reset-conversation',

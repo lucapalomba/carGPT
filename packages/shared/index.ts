@@ -180,6 +180,38 @@ export const RefineSearchRequestSchema = z.object({
   )
 }).strip();
 
+/** Stage emitted by the server while a search or refinement is running. */
+export const SearchProgressStageSchema = z.enum([
+  'idle',
+  'intent',
+  'suggestion',
+  'elaboration',
+  'translation',
+  'images',
+  'judge',
+  'done',
+  'error',
+]);
+
+export const SearchProgressDetailsSchema = z.object({
+  country: z.string().optional(),
+  budget: z.string().optional(),
+  candidates: z.number().optional(),
+  carCount: z.number().optional(),
+});
+
+/** Live progress snapshot polled by the web loading screen. */
+export const SearchProgressSchema = z.object({
+  active: z.boolean(),
+  mode: z.enum(['search', 'refine']).nullable(),
+  stage: SearchProgressStageSchema,
+  startedAt: z.number(),
+  updatedAt: z.number(),
+  attempt: z.number(),
+  maxAttempts: z.number(),
+  details: SearchProgressDetailsSchema,
+});
+
 export type CarSearchLink = z.infer<typeof CarSearchLinkSchema>;
 export type CarImage = z.infer<typeof CarImageSchema>;
 export type CarProperty = z.infer<typeof CarPropertySchema>;
@@ -188,6 +220,9 @@ export type CarSuggestions = z.infer<typeof CarSuggestionsSchema>;
 export type SearchIntent = z.infer<typeof SearchIntentSchema>;
 export type JudgeResult = z.infer<typeof JudgeResultSchema>;
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
+export type SearchProgressStage = z.infer<typeof SearchProgressStageSchema>;
+export type SearchProgressDetails = z.infer<typeof SearchProgressDetailsSchema>;
+export type SearchProgress = z.infer<typeof SearchProgressSchema>;
 export type FindCarsRequest = z.infer<typeof FindCarsRequestSchema>;
 export type PinnedCarRequest = z.infer<typeof PinnedCarSchema>;
 export type RefineSearchRequest = z.infer<typeof RefineSearchRequestSchema>;

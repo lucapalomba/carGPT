@@ -112,6 +112,29 @@ it('should handle network errors', async () => {
         method: 'GET',
       }));
     });
+
+    it('getSilent returns null without toasting on HTTP errors', async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 500,
+        statusText: 'Server Error',
+        json: async () => ({ error: 'backend down' }),
+      });
+
+      const result = await api.getSilent('/api/search-progress');
+
+      expect(result).toBeNull();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('getSilent returns parsed data on success', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ active: true }),
+      });
+
+      await expect(api.getSilent('/api/search-progress')).resolves.toEqual({ active: true });
+    });
   });
 
   describe('put', () => {

@@ -9,6 +9,7 @@ vi.mock('../../controllers/carsController.js', () => ({
     findCars: (req: any, res: any) => res.json({ success: true, sessionId: 'test-session', cars: [] }),
     refineSearch: (req: any, res: any) => res.json({ success: true, sessionId: 'test-session', cars: [] }),
     resetConversation: (req: any, res: any) => res.json({ success: true }),
+    getSearchProgress: (req: any, res: any) => res.json({ active: false, mode: null, stage: 'idle', startedAt: 0, updatedAt: 0, attempt: 0, maxAttempts: 0, details: {} }),
   },
 }));
 
@@ -33,6 +34,13 @@ describe('API Integration Tests', () => {
     const response = await request(app).get('/api/health');
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ success: true, status: 'UP' });
+  });
+
+  it('GET /api/search-progress should return the progress snapshot', async () => {
+    const response = await request(app).get('/api/search-progress');
+    expect(response.status).toBe(200);
+    expect(response.body.stage).toBe('idle');
+    expect(response.body.active).toBe(false);
   });
 
   it('POST /api/find-cars should return success', async () => {

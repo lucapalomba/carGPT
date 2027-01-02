@@ -229,7 +229,7 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 
 **Endpoint**: `POST /api/reset-conversation`
 
-**Description**: Clears the current session's conversation history.
+**Description**: Clears the current session's conversation history and its search-progress snapshot.
 
 **Request Body**: None
 
@@ -243,7 +243,38 @@ CarGPT uses the `Accept-Language` HTTP header to determine the user's preferred 
 
 ---
 
-### 4. Health Check
+### 4. Search Progress
+
+**Endpoint**: `GET /api/search-progress`
+
+**Description**: Poll the live progress of the current session's search or refinement. The response is an in-memory snapshot keyed by the `X-Session-Id` header and drives the dynamic loading screen. The endpoint is intentionally exempt from `apiSlowDown` because the client polls it every ~700 ms; it has a dedicated 180 requests/minute limiter.
+
+**Request**: None
+
+**Response** (Success - 200):
+```json
+{
+  "active": true,
+  "mode": "search",
+  "stage": "elaboration",
+  "startedAt": 1764500000000,
+  "updatedAt": 1764500001200,
+  "attempt": 1,
+  "maxAttempts": 2,
+  "details": {
+    "country": "ITA",
+    "budget": "25000 - 35000 EUR",
+    "candidates": 3,
+    "carCount": 3
+  }
+}
+```
+
+`stage` is one of `idle`, `intent`, `suggestion`, `elaboration`, `translation`, `images`, `judge`, `done`, `error`. When no request has run for the session, `active` is `false`, `mode` is `null` and `stage` is `idle`.
+
+---
+
+### 5. Health Check
 
 **Endpoint**: `GET /api/health`
 
@@ -319,7 +350,7 @@ See [RATE_LIMITING.md](RATE_LIMITING.md) for all limits, env vars and the error 
 ## Session Management
 
 - Sessions are identified by the `X-Session-Id` request header (UUID, persisted by the web client in `localStorage`)
-- Send the same `X-Session-Id` on `find-cars`, `refine-search` and `reset-conversation` so refinements match the original conversation
+- Send the same `X-Session-Id` on `find-cars`, `refine-search`, `reset-conversation` and `search-progress` so refinements and progress polling match the original conversation
 - When the header is missing or invalid the server generates a UUID and echoes it in the `X-Session-Id` response header
 - Sessions are stored in memory
 - Sessions expire after 1 hour of inactivity (based on the last update)

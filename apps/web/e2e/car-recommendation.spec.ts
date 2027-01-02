@@ -47,14 +47,15 @@ test.describe('CarGPT Recommendation Flow', () => {
     await page.click('button:has-text("Find my perfect cars")');
 
     // Wait for results
-    await expect(page.getByText(/Initial Analysis/i).first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Initial analysis/i }).first()).toBeVisible();
     await expect(page.getByText(/Mocked analysis/i)).toBeVisible();
-    
+
     // Check if cars are shown
     const carNames = page.locator('[data-testid="car-name"]');
     await expect(carNames).toHaveCount(2);
     await expect(carNames.first()).toContainText('Tesla Model 3');
   });
-
-
 });

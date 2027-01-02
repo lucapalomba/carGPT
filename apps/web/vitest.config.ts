@@ -7,6 +7,9 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    // Generous timeout: component tests with userEvent can take several seconds
+    // when the machine is busy (CI runners, parallel dev servers).
+    testTimeout: 20000,
     // Use worker threads instead of child-process forks: on Windows the forks
     // pool occasionally fails to spawn ("Timeout waiting for worker to respond")
     // under load, causing the commit hook to fail spuriously.

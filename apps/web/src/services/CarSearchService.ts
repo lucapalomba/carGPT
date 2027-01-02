@@ -1,7 +1,7 @@
 import { api } from '../utils/api';
 import { conversationRepository } from '../repositories/ConversationRepository';
-import { SearchResponseSchema } from '@cargpt/shared';
-import type { Car, FindCarsRequest, RefineSearchRequest, SearchResponse } from '@cargpt/shared';
+import { SearchProgressSchema, SearchResponseSchema } from '@cargpt/shared';
+import type { Car, FindCarsRequest, RefineSearchRequest, SearchProgress, SearchResponse } from '@cargpt/shared';
 import type { ConversationMessage } from '../repositories/ConversationRepository';
 
 /**
@@ -20,6 +20,20 @@ export const parseSearchResponse = (data: unknown): SearchResponse | null => {
       .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
       .join('; ');
     throw new Error(`Invalid search response: ${issues}`);
+  }
+  return parsed.data;
+};
+
+export const parseSearchProgress = (data: unknown): SearchProgress | null => {
+  if (data === null || data === undefined) {
+    return null;
+  }
+  const parsed = SearchProgressSchema.safeParse(data);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid search progress: ${issues}`);
   }
   return parsed.data;
 };
@@ -191,6 +205,19 @@ export class CarSearchService {
       
       console.error('CarSearchService: Error in refineSearch', error);
       throw new Error('Failed to refine search results. Please try again.', { cause: error });
+    }
+  }
+
+  /**
+   * Get the live progress snapshot for the active search/refinement
+   * @returns Promise<SearchProgress | null> - Progress snapshot or null when unavailable
+   */
+  async getSearchProgress(): Promise<SearchProgress | null> {
+    try {
+      return parseSearchProgress(await api.getSilent<unknown>('/api/search-progress'));
+    } catch (error) {
+      console.error('CarSearchService: Error in getSearchProgress', error);
+      return null;
     }
   }
 

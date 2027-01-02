@@ -47,28 +47,25 @@ test.describe('CarGPT Advanced Flows', () => {
     await page.goto('http://localhost:5173');
   });
 
-  test('shows a toast error for a short description and stays on the form', async ({ page }) => {
-    // The form enforces a minimum of 10 characters via react-hot-toast (not a native alert).
+  test('shows an inline error for a short description and stays on the form', async ({ page }) => {
+    // The form enforces a minimum of 10 characters with an inline alert.
     await page.fill('textarea', 'too short');
     await page.click('button:has-text("Find my perfect cars")');
 
-    // Toast validation message is rendered in the live region.
-    await expect(page.getByText(/Please describe your requirements/i)).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText(/Please describe your requirements/i);
 
     // We must still be on the form view.
-    await expect(page.locator('h1')).toContainText(/CarGPT/);
-    await expect(
-      page.locator('textarea[placeholder*="Example: Looking for a family car"]')
-    ).toBeVisible();
+    await expect(page.locator('h1')).toContainText(/Describe the car you're looking for/i);
+    await expect(page.locator('textarea')).toBeVisible();
   });
 
   test('clicking an example prompt fills the requirements textarea', async ({ page }) => {
-    const exampleButton = page.locator('button:has-text("Looking for a reliable family car")');
+    const exampleButton = page.getByRole('button', { name: /Reliable family car/i });
     await expect(exampleButton).toBeVisible();
     await exampleButton.first().click();
 
     const textarea = page.locator('textarea#requirements');
-    await expect(textarea).toHaveValue(/Looking for a reliable family car/);
+    await expect(textarea).toHaveValue(/Looking for a reliable family car with/);
   });
 
   test('shows the loading state while searching, then renders results', async ({ page }) => {
@@ -85,11 +82,16 @@ test.describe('CarGPT Advanced Flows', () => {
     await page.fill('textarea', VALID_REQUIREMENTS);
     await page.click('button:has-text("Find my perfect cars")');
 
-    // Submit button switches to its loading label while the request is in flight.
-    await expect(page.getByRole('button', { name: /Analyzing your requirements/i })).toBeVisible();
+    // Loading view appears while the request is in flight.
+    await expect(
+      page.getByRole('heading', { name: /The agent is finding the best cars for you|Search in progress|The agent is updating your results|Updating results/i })
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /Cancel/i })).toBeVisible();
 
     // Results view appears.
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
     await expect(page.getByText(/Mocked analysis for the user requirements/i)).toBeVisible();
   });
 
@@ -114,8 +116,8 @@ test.describe('CarGPT Advanced Flows', () => {
     await expect(page.getByText('Long range')).toBeVisible();
     await expect(page.getByText('Build quality')).toBeVisible();
     // Price and type rows.
-    await expect(page.getByText('€45,000')).toBeVisible();
-    await expect(page.getByText('Sedan')).toBeVisible();
+    await expect(page.getByText('€45,000').first()).toBeVisible();
+    await expect(page.getByText('Sedan').first()).toBeVisible();
   });
 
   test('shows an error toast when the find-cars API fails and stays on the form', async ({ page }) => {
@@ -134,9 +136,7 @@ test.describe('CarGPT Advanced Flows', () => {
     await expect(page.getByText('Server exploded')).toBeVisible();
 
     // Still on the form view.
-    await expect(
-      page.locator('textarea[placeholder*="Example: Looking for a family car"]')
-    ).toBeVisible();
+    await expect(page.locator('textarea')).toBeVisible();
   });
 
   test('rate-limits (HTTP 429) surface a friendly retry toast', async ({ page }) => {
@@ -167,19 +167,19 @@ test.describe('CarGPT Advanced Flows', () => {
 
     await page.fill('textarea', VALID_REQUIREMENTS);
     await page.click('button:has-text("Find my perfect cars")');
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
 
     // Trigger the confirm dialog.
-    await page.click('button:has-text("New Search")');
-    await expect(page.getByText(/Do you want to start a new search/i)).toBeVisible();
+    await page.click('button:has-text("New search")');
+    await expect(page.getByText('Start a new search?')).toBeVisible();
 
     // Confirm reset.
-    await page.click('button:has-text("Yes, Start Over")');
+    await page.click('button:has-text("Yes, start over")');
 
     // Back on the form view.
-    await expect(
-      page.locator('textarea[placeholder*="Example: Looking for a family car"]')
-    ).toBeVisible();
+    await expect(page.locator('textarea')).toBeVisible();
     await expect(page.getByText(/Search reset successfully/i)).toBeVisible();
   });
 
@@ -190,10 +190,12 @@ test.describe('CarGPT Advanced Flows', () => {
 
     await page.fill('textarea', VALID_REQUIREMENTS);
     await page.click('button:has-text("Find my perfect cars")');
-    await expect(page.getByRole('heading', { name: /Your ideal cars/i })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Quick comparison|Recommended models/i })
+    ).toBeVisible();
 
     // Click Update with an empty refine input.
-    await page.getByRole('button', { name: /Submit feedback to refine search results/i }).click();
+    await page.getByRole('button', { name: /Update results/i }).click();
 
     await expect(page.getByText(/Please enter some feedback to refine the search/i)).toBeVisible();
   });

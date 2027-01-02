@@ -8,6 +8,20 @@ import { ValidationError } from '../utils/AppError.js';
 import { FindCarsRequestSchema, RefineSearchRequestSchema } from '../utils/requestSchemas.js';
 import type { Car } from '../services/ai/types.js';
 import logger from '../utils/logger.js';
+import {
+  clearSearchProgress,
+  completeSearchProgress,
+  failSearchProgress,
+  getSearchProgress,
+  startSearchProgress
+} from '../utils/searchProgress.js';
+
+function maxJudgeAttempts(): number {
+  const reevaluations = Number.isFinite(config.judge.maxReevaluations)
+    ? config.judge.maxReevaluations
+    : 0;
+  return 1 + Math.max(0, reevaluations);
+}
 
 
 /**
@@ -37,15 +51,23 @@ export const carsController = {
 
     // Get AI service from DI container
     const aiService = container.get<IAIService>(SERVICE_IDENTIFIERS.AI_SERVICE);
-    const result = await aiService.findCarsWithImages(
-      requirements,
-      language,
-      sessionId
-    );
+    startSearchProgress(sessionId, 'search', maxJudgeAttempts());
+    let result;
+    try {
+      result = await aiService.findCarsWithImages(
+        requirements,
+        language,
+        sessionId
+      );
 
-    // Validate response
-    if (!result.cars || !Array.isArray(result.cars)) {
-      throw new Error('Invalid response structure from AI provider');
+      // Validate response
+      if (!result.cars || !Array.isArray(result.cars)) {
+        throw new Error('Invalid response structure from AI provider');
+      }
+      completeSearchProgress(sessionId, result.cars.length);
+    } catch (error) {
+      failSearchProgress(sessionId);
+      throw error;
     }
 
     // Update conversation
@@ -106,13 +128,21 @@ export const carsController = {
     // Legacy pinned cars sent by older clients may omit `year`; the prompt
     // builder tolerates it, so bridge the schema type to Car here.
     const pinnedCars = validatedPinnedCars as unknown as Car[];
-    const result = await refineAIService.refineCarsWithImages(
-      feedback,
-      language,
-      sessionId,
-      fullContext,
-      pinnedCars
-    );
+    startSearchProgress(sessionId, 'refine', maxJudgeAttempts());
+    let result;
+    try {
+      result = await refineAIService.refineCarsWithImages(
+        feedback,
+        language,
+        sessionId,
+        fullContext,
+        pinnedCars
+      );
+      completeSearchProgress(sessionId, result.cars?.length ?? 0);
+    } catch (error) {
+      failSearchProgress(sessionId);
+      throw error;
+    }
 
     conversation.updatedAt = new Date();
     conversation.history.push({
@@ -134,6 +164,7 @@ export const carsController = {
     const sessionId = req.sessionID;
     const conversationService = container.get<IConversationService>(SERVICE_IDENTIFIERS.CONVERSATION_SERVICE);
     conversationService.delete(sessionId);
+    clearSearchProgress(sessionId);
     
     logger.info('Conversation reset', { sessionId });
     
@@ -141,7 +172,14 @@ export const carsController = {
       success: true,
       message: 'Conversation reset'
     });
-  })
+  }),
+
+  /**
+   * Returns the live progress snapshot for the current session's search/refinement
+   */
+  getSearchProgress: (req: Request, res: Response) => {
+    res.json(getSearchProgress(req.sessionID));
+  }
 };
 
 /**

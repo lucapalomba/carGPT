@@ -7,11 +7,15 @@ import {
   refineSearchLimiter,
   conversationLimiter,
   healthLimiter,
+  searchProgressLimiter,
   apiSlowDown
 } from '../middleware/rateLimiter.js';
 import { queueOllamaRequest } from '../middleware/requestQueue.js';
 
 const router = express.Router();
+
+// Progress polling must not go through apiSlowDown (polled every ~700 ms).
+router.get('/search-progress', searchProgressLimiter, carsController.getSearchProgress);
 
 router.use(apiSlowDown);
 
