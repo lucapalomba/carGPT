@@ -6,7 +6,8 @@ Currently supported versions with security updates:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
+| 2.6.x   | :white_check_mark: |
+| < 2.6   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -44,21 +45,21 @@ When reporting, please include:
 
 ### Known Security Aspects
 
-#### 1. Local AI Model (Ollama)
-- **✅ Secure**: All data processed locally
-- **✅ Private**: No data sent to external services
-- **⚠️ Note**: Ensure Ollama is configured to only accept local connections
+#### 1. AI Models (Ollama, local or Cloud)
+- **✅ Local models**: when `OLLAMA_MODEL` and the decision models run locally, prompts and images stay on your machine
+- **⚠️ Cloud models**: the default base model `gpt-oss:120b-cloud` sends prompts to Ollama Cloud (`ollama signin` required); use local models for fully offline/private operation
+- **⚠️ Note**: Ensure Ollama is configured to only accept local connections unless you intend to expose it
 
 #### 2. Session Management
-- Sessions stored in memory (not persistent)
-- Sessions expire after 1 hour
+- Sessions are identified by the client-supplied `X-Session-Id` header (UUID persisted by the web client) and stored in memory (not persistent)
+- Sessions expire after 1 hour of inactivity
 - No sensitive user data stored
-- Session secret should be changed in production
+- No server-side session secret is required
 
 #### 3. Input Validation
-- User input is sanitized before processing
-- No SQL injection risk (no database)
-- XSS protection through proper escaping
+- User input is validated with Zod schemas and sanitized before processing
+- Catalog queries use read-only SQLite with parameterized filters; user conversations are not persisted in a database
+- XSS protection through proper escaping; JSON bodies are capped at 100kb
 
 #### 4. Dependencies
 - Regular `npm audit` checks recommended
@@ -122,26 +123,27 @@ server {
 
 #### Low Risk
 - **Session hijacking**: Sessions are short-lived (1 hour) and memory-only
-- **DoS via large inputs**: Input length should be limited (consider adding max length)
-- **Memory exhaustion**: Implement conversation limits per session
+- **DoS via large inputs**: Request body size is capped at 100kb and input length is validated
+- **Memory exhaustion**: Conversations and progress snapshots are capped by session cleanup
 
 #### Mitigations Implemented
-- ✅ Input validation
+- ✅ Input validation with Zod
 - ✅ Session expiration
-- ✅ No persistent storage of user data
-- ✅ Local AI processing (no external APIs)
-- ✅ CORS configured
+- ✅ No persistent storage of user conversation data
+- ✅ Local AI processing when using local models (Cloud models are optional)
+- ✅ CORS configured with an explicit origin allowlist
+- ✅ Rate limiting per IP and an Ollama request queue
+- ✅ Request size limits (100kb JSON body)
+- ✅ Security headers and Content Security Policy via `helmet`
 - ✅ No authentication required (public tool)
 
 #### Not Yet Implemented
-- ⚠️ Rate limiting per IP
-- ⚠️ Request size limits
-- ⚠️ HTTPS enforcement
-- ⚠️ Content Security Policy headers
+- ⚠️ HTTPS enforcement (terminate TLS at a reverse proxy)
+- ⚠️ Authentication/authorization for private deployments
 
 ## Security Updates
 
-Security updates will be released as patch versions (e.g., 1.0.1, 1.0.2).
+Security updates will be released as patch versions (e.g., 2.6.3).
 
 Subscribe to releases to be notified of security updates.
 

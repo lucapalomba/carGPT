@@ -8,11 +8,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D24.15.0-brightgreen)](https://nodejs.org)
-[![Ollama](https://img.shields.io/badge/Ollama-Required-blue)](https://ollama.ai)
-[![Google Search API](https://img.shields.io/badge/Google%20Search-API-red)](https://programmablesearchengine.google.com/)
-[![React](https://img.shields.io/badge/React-19.0-blue)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF)](https://vitejs.dev)
+[![Ollama](https://img.shields.io/badge/Ollama-0.40.9%2B-blue)](https://ollama.ai)
+[![Google Custom Search](https://img.shields.io/badge/Google%20Custom%20Search-Optional-red)](https://programmablesearchengine.google.com/)
+[![React](https://img.shields.io/badge/React-19.3-blue)](https://react.dev)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF)](https://vitejs.dev)
 [![Chakra UI](https://img.shields.io/badge/Chakra%20UI-v3-319795)](https://www.chakra-ui.com)
+[![Express](https://img.shields.io/badge/Express-5.3-000000)](https://expressjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6)](https://www.typescriptlang.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Server Coverage](https://codecov.io/gh/lucapalomba/carGPT/branch/main/graph/badge.svg?flag=server)](https://codecov.io/gh/lucapalomba/carGPT)
 [![Web Coverage](https://codecov.io/gh/lucapalomba/carGPT/branch/main/graph/badge.svg?flag=web)](https://codecov.io/gh/lucapalomba/carGPT)
@@ -52,9 +54,7 @@ This project was born as an exercise to explore how modern AI tools can create d
 
 ### 🤖 AI-Driven Development
 
-As the project and the global AI landscape have evolved, so has the developer's awareness of available tooling. This repository is currently developed using a dual-AI asset strategy:
-- **Gemini via Antigravity**: Primary agent for architectural planning, orchestration logic, and complex reasoning.
-- **OpenCode (BigPickle)**: Used for various specialized development tasks, leveraging the BigPickle model for high-efficiency coding and refinement.
+As the project and the global AI landscape have evolved, so has the developer's tooling. This repository is currently developed by experimenting with several AI tools and models simultaneously, each on the tasks it handles best, with a strong preference for running small models locally. Cloud models remain optional for tasks that benefit from extra reasoning or quality.
 
 ---
 
@@ -74,9 +74,10 @@ As the project and the global AI landscape have evolved, so has the developer's 
 - `d3:2b` (~3 GB) fits a 12 GB GPU; `clef-flash` (~10 GB) needs a larger card (see [Local performance](#️-local-performance-under-2-minutes))
 
 ### ⚛️ Modern Tech Stack
--   **Frontend**: React 19 + TypeScript + Vite
+-   **Frontend**: React 19 + TypeScript 7 + Vite 8
 -   **Styling**: Chakra UI v3 for a premium, accessible, and composable UI
--   **Backend**: Node.js + Express
+-   **Backend**: Node.js 24 + Express 5 + TypeScript 7
+-   **API contract**: Shared Zod 4 schemas in `@cargpt/shared`
 -   **Monorepo**: Clean workspace management with NPM Workspaces
 
 ### 🏠 Local-First Car Search (small models, no frontier model required)
@@ -111,7 +112,7 @@ The AI analyzes your needs and suggests 3 ideal cars:
 
 ### Prerequisites
 
-- **Node.js 24.15+** ([Download](https://nodejs.org)) — see `.nvmrc`; `engines.node` is `>=24.15.0` and `.npmrc` enables `engine-strict`
+- **Node.js 24.15+** ([Download](https://nodejs.org)) — `engines.node` is `>=24.15.0`, `.nvmrc` / `.node-version` pin 24.21.0 and `.npmrc` enables `engine-strict`
 - **Ollama** 0.40.9+ ([Download](https://ollama.ai)) — required for the local decision models (System One API, `d3:2b`)
 
 ### Installation
@@ -327,8 +328,8 @@ flowchart TD
     Judge --> FinalResponse([Final JSON Response])
 ```
 
-- **Frontend (`apps/web`)**: React 19, TypeScript, Chakra UI v3
-- **Backend (`apps/server`)**: Node.js, Express, TypeScript, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
+- **Frontend (`apps/web`)**: React 19, TypeScript 7, Vite 8, Chakra UI v3
+- **Backend (`apps/server`)**: Node.js 24, Express 5, TypeScript 7, MVC + Service Layer. AI logic is split into specialized micro-services (`intent`, `suggestion`, `elaboration`, `translation`, `enrichment`, `judge`).
 - **Decision models**: the vision filter and the judge call local Ollama decision models through the System One API (`POST /v1/systemone`), returning typed probabilities instead of generated JSON. By default both use the same multimodal `d3:2b` (~3 GB) via `OLLAMA_MODEL_DECISION_VISION` and `OLLAMA_MODEL_DECISION_JUDGE`; on larger GPUs they can be split (e.g. `clef-flash` for vision, `nimble` for the judge). See [Local performance](#️-local-performance-under-2-minutes).
 - **Logging**: Centralized structured logging with Winston + Seq for real-time log analysis.
 - **Observability**: **Langfuse** integration for tracing LLM chains, latency, and costs (token usage).
@@ -341,8 +342,12 @@ For a deep dive into the system design, see [**ARCHITECTURE.md**](ARCHITECTURE.m
 ## 📚 Documentation
 
 - [**API Documentation**](docs/API.md) - Complete API reference
+- [**Architecture**](ARCHITECTURE.md) - System design and data flow
+- [**Quick Start**](QUICKSTART.md) - 5-minute setup guide
 - [**Swagger UI**](http://localhost:3001/api-docs) - Interactive UI (Development mode only, `PORT` from `apps/server/.env`; the code default is 3000)
 - [**Logging Guide**](apps/server/LOGGING.md) - Structured logging & LLM prompt tracking
+- [**Rate Limiting**](docs/RATE_LIMITING.md) - API limits, queue settings and error payloads
+- [**Model Reviews**](docs/MODEL_REVIEWS.md) - Model benchmarks and A/B testing
 - [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment instructions
 - [Contributing Guide](CONTRIBUTING.md) - How to contribute
 - [Changelog](CHANGELOG.md) - Version history
