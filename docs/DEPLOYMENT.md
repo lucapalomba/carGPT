@@ -5,9 +5,10 @@ This guide covers deploying CarGPT to various environments.
 ## Table of Contents
 
 1. [Local Development](#local-development)
-2. [Production Server (Linux)](#production-server-linux)
-3. [Reverse Proxy Setup](#reverse-proxy-setup)
-4. [Security Considerations](#security-considerations)
+2. [Enabling the Car Catalog (optional)](#enabling-the-car-catalog-optional)
+3. [Production Server (Linux)](#production-server-linux)
+4. [Reverse Proxy Setup](#reverse-proxy-setup)
+5. [Security Considerations](#security-considerations)
 
 ---
 
@@ -29,10 +30,40 @@ ollama pull d3:2b
 # Start Ollama
 ollama serve
 
-# Start development
+# Install dependencies
 npm install
+
+# Optional but recommended: build the local car catalog
+npm run catalog:all
+
+# Start development
 npm run dev
 ```
+
+---
+
+## Enabling the Car Catalog (optional)
+
+The catalog is a local SQLite database built from pinned open datasets (8,747 models, 450 makes, used/new median prices). It is **generated, not committed**, so every environment builds it once:
+
+```bash
+# From the repository root — downloads ~200 MB of sources on the first run
+npm run catalog:all
+# Output: apps/server/data/catalog/catalog.sqlite (~4.6 MB)
+```
+
+Configure `apps/server/.env` and restart the server:
+
+```bash
+CATALOG_MODE=tool          # default when unset; off disables, prompt pre-injects candidates
+# CATALOG_DB_PATH=         # optional override; defaults to apps/server/data/catalog/catalog.sqlite
+```
+
+- **Production**: run `npm run catalog:all` on the host after `npm ci` (or copy only `apps/server/data/catalog/catalog.sqlite` from a build machine — `raw/` and `models.json` are not needed at runtime). The build needs devDependencies (e.g. `hyparquet`), so `npm ci --omit=dev` is not enough, and `catalog:build` runs with `--max-old-space-size=6144`; on small hosts build elsewhere and copy the SQLite file. Make sure the service user can read it, e.g. `sudo chown www-data:www-data apps/server/data/catalog/catalog.sqlite`. The default path is resolved from the server module, so the systemd `WorkingDirectory` does not change where it looks.
+- **Missing database**: the server starts normally, logs a message on first use (an info from `CatalogService` and a warning from the suggestion step when the mode is `tool` or `prompt`) and the pipeline falls back to the model's own knowledge (same behaviour as `CATALOG_MODE=off`).
+- **Rebuilding and mode changes**: `npm run catalog:all` replaces the database atomically, so rebuilding while the server runs is safe; however the server opens the file lazily once and caches the handle (including a failed open) for the process lifetime, so restart `cargpt` to pick up a new or newly built database. Changing `CATALOG_MODE` (unknown values fall back to `tool`) or `CATALOG_DB_PATH` also requires a restart. The SQLite file is opened read-only.
+
+See [`apps/server/data/catalog/README.md`](../apps/server/data/catalog/README.md) for schema, sources, licences and the `ab:catalog` comparison harness (`cd apps/server && npm run ab:catalog -- --arms off,prompt,tool --queries family-budget-it`; requires the judge model, e.g. `d3:2b`).
 
 ---
 
@@ -99,7 +130,15 @@ CAROUSEL_IMAGES_LENGTH=1
 NODE_ENV=production
 ALLOWED_ORIGINS=https://cargpt.yourdomain.com
 SEQUENTIAL_PROMISE_EXECUTION=false
+CATALOG_MODE=tool
+# CATALOG_DB_PATH=/var/www/cargpt/apps/server/data/catalog/catalog.sqlite
 EOF
+```
+
+Build or copy the catalog database into `apps/server/data/catalog/catalog.sqlite` (see [Enabling the Car Catalog](#enabling-the-car-catalog-optional)); on the host, from the repository root:
+
+```bash
+npm run catalog:all
 ```
 
 `ALLOWED_ORIGINS` is mandatory in production (when `APP_ENV` or `NODE_ENV` is `production`): the server fails at startup when it is unset, instead of silently falling back to `http://localhost:3000`. Replace it with the public origin of your SPA. For a fully local server, set `OLLAMA_MODEL=ministral-3:3b` and pull the model with `ollama pull ministral-3:3b`.
@@ -380,6 +419,25 @@ ollama --version
 # Test manually
 ollama serve
 ```
+
+### Catalog Not Being Used
+
+```bash
+# Build the database if it is missing (from the repository root)
+cd /var/www/cargpt
+npm run catalog:all
+ls -lh apps/server/data/catalog/catalog.sqlite
+sudo chown www-data:www-data apps/server/data/catalog/catalog.sqlite
+
+# Check CATALOG_MODE (tool or prompt enables it, off disables it)
+grep CATALOG_MODE /var/www/cargpt/apps/server/.env
+
+# After building the database or editing .env, restart the service
+# (the database handle, including a failed open, is cached for the process lifetime)
+sudo systemctl restart cargpt
+```
+
+In production winston logs go to Seq (`SEQ_URL`, by default `http://localhost:5341`), not to the console/journal; check Seq for `Catalog database not found — catalog features disabled` (emitted at info level only when `CATALOG_MODE` is `tool` or `prompt`). If present, the path configured in `CATALOG_DB_PATH` (or the default `apps/server/data/catalog/catalog.sqlite`) does not exist or is not readable by the service user.
 
 ### Application Not Accessible
 
