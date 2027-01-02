@@ -37,7 +37,9 @@ Committed: `README.md`, `LICENSES.md`, `ATTRIBUTION-VehiclesDB.md`.
 ## SQLite database (`catalog.sqlite`)
 
 Built by `npm run catalog:db` with Node's built-in `node:sqlite` (no native dependency). Open it
-read-only from the server: `new DatabaseSync(path.join(process.cwd(), 'data', 'catalog', 'catalog.sqlite'), { readOnly: true })`.
+read-only from the server through `CatalogService` (`config.catalog.dbPath`, resolved from the server
+module via `resolveServerPath('data', 'catalog', 'catalog.sqlite')`), so the process working directory
+does not matter.
 
 | Table | Rows | Key columns |
 |---|---|---|
@@ -158,10 +160,32 @@ When using this catalog, keep the upstream notices:
 
 ## Using the catalog from the server
 
+### Enable it
+
+1. From the repository root, build the database once (git-ignored, ~200 MB download on the first run):
+
+   ```bash
+   npm run catalog:all
+   # → apps/server/data/catalog/catalog.sqlite (~4.6 MB)
+   ```
+
+2. Check `apps/server/.env` (`apps/server/.env.example` ships `CATALOG_MODE=tool`, but an older
+   local `.env` may still have `CATALOG_MODE=off`):
+
+   ```bash
+   CATALOG_MODE=tool          # off disables the catalog, prompt pre-injects candidates
+   # CATALOG_DB_PATH=         # optional override for the SQLite path
+   ```
+
+3. Restart the server after building the database or changing `.env`: the DB handle (including a
+   failed open) is opened lazily once and cached for the process lifetime. When `catalog.sqlite` is
+   missing, `CatalogService` logs an info message and the suggestion step logs a warning
+   (`tool`/`prompt` modes) before falling back to the model's own knowledge (behaves like `off`).
+
 | Env var | Default | Meaning |
 |---|---|---|
-| `CATALOG_MODE` | `tool` | `off` = ignore the catalog (baseline), `prompt` = retrieve candidates and inject them in the suggestion prompt, `tool` = expose the `search_catalog` tool to the suggestion model |
-| `CATALOG_DB_PATH` | `data/catalog/catalog.sqlite` (relative to `apps/server`) | SQLite database opened read-only by `CatalogService` |
+| `CATALOG_MODE` | `tool` | `off` = ignore the catalog (baseline), `prompt` = retrieve candidates and inject them in the suggestion prompt, `tool` = expose the `search_catalog` tool to the suggestion model (unknown values fall back to `tool`) |
+| `CATALOG_DB_PATH` | `data/catalog/catalog.sqlite` (resolved from the server module) | SQLite database opened read-only by `CatalogService` |
 
 `CatalogService` (DI singleton) opens the DB lazily, degrades gracefully when the file is missing,
 and offers `searchModels(filters)` (fallback ladder + country→market mapping), `getModel(id)` and

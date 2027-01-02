@@ -71,9 +71,23 @@ npm install
 cp apps/server/.env.example apps/server/.env
 # Optional: add GOOGLE_API_KEY and GOOGLE_CX to enable car images
 
+# Optional but recommended: build the local car catalog (~200 MB download once)
+# Grounds suggestions in real models and used/new median prices.
+# apps/server/.env.example already sets CATALOG_MODE=tool (default).
+npm run catalog:all
+
 # Start both Frontend and Backend in parallel
 npm run dev
 ```
+
+> **Catalog mode:** `CATALOG_MODE=tool` (default) lets the suggestion model call `search_catalog`;
+> `prompt` pre-injects candidates instead, and `off` disables the catalog (LLM knowledge only).
+> If your `.env` was copied from an older setup, make sure it does not contain `CATALOG_MODE=off`.
+> When `apps/server/data/catalog/catalog.sqlite` is missing the server logs a message (info from
+> `CatalogService`, a warning from the suggestion step in `tool`/`prompt` mode) and falls back to
+> the model's own knowledge. Restart the server after building the catalog or changing
+> `CATALOG_MODE`: the database is opened lazily once and cached for the process lifetime. See
+> [`apps/server/data/catalog/README.md`](apps/server/data/catalog/README.md) for details.
 
 ### 6️⃣ Open browser
 
@@ -115,6 +129,19 @@ ollama pull ministral-3:3b
 ollama list
 ```
 
+### Suggestions ignore the catalog
+```bash
+# Build the catalog database from the repository root
+npm run catalog:all
+
+# Check apps/server/.env: tool (default) or prompt enable it, off disables it
+grep CATALOG_MODE apps/server/.env
+
+# Verify the database exists (~4.6 MB)
+ls -lh apps/server/data/catalog/catalog.sqlite
+```
+Restart the server after building the database or changing `.env` (the database handle, including a failed open, is cached for the process lifetime).
+
 ### Node.js server won't start
 ```bash
 # Check you're in the right folder
@@ -139,6 +166,7 @@ npm install
 - Try different models by changing `OLLAMA_MODEL` in `apps/server/.env` (for example `ministral-3:3b` for a local run, or another Ollama Cloud model after `ollama signin`)
 - Customize the system prompts in `apps/server/prompt-templates/` (Markdown files, loaded by `PromptService`)
 - Explore other models at https://ollama.ai/library
+- Tune the car catalog: rebuild it with `npm run catalog:all`, compare modes with `npm run ab:catalog -w server -- --arms off,prompt,tool --queries family-budget-it`, or read its [README](apps/server/data/catalog/README.md)
 
 ---
 

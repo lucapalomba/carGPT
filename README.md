@@ -164,6 +164,27 @@ npm run dev
 # Visit: http://localhost:3001/api-docs
 ```
 
+### 🗂️ Enable the Car Catalog (grounded models and prices)
+
+CarGPT can ground suggestions in a local SQLite catalog of **8,747 models · 450 makes** with used/new price bands from open datasets. The database is generated locally and not committed:
+
+```bash
+# From the repository root: downloads ~200 MB of pinned sources, builds the JSON catalog
+# and loads apps/server/data/catalog/catalog.sqlite (~10-15 s after the download)
+npm run catalog:all
+```
+
+Then check `apps/server/.env`:
+
+```bash
+CATALOG_MODE=tool          # default: the suggestion model calls the search_catalog tool
+# CATALOG_MODE=prompt      # alternative: inject catalog candidates into the suggestion prompt
+# CATALOG_MODE=off         # disable the catalog and use LLM knowledge only (baseline)
+# CATALOG_DB_PATH=         # optional override; defaults to apps/server/data/catalog/catalog.sqlite
+```
+
+`apps/server/.env.example` already ships `CATALOG_MODE=tool` (unknown values also fall back to `tool`), but an existing local `.env` may still set `CATALOG_MODE=off`: change it and restart the server. Restart after running `catalog:all` too if the server was already running: the database is opened lazily once and the handle (including a failed open) is cached for the process lifetime. If `catalog.sqlite` is missing, the server logs a message and degrades gracefully to the model's own knowledge (behaves like `off`). See [`apps/server/data/catalog/README.md`](apps/server/data/catalog/README.md) for schema, sources, licences and the catalog A/B harness.
+
 ### 🛠️ Advanced Configuration
 
 You can fine-tune the AI's behavior by modifying the `.env` file:
@@ -182,6 +203,8 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 | `OLLAMA_KEEP_ALIVE` | How long Ollama keeps a model loaded between requests (`30m`, `-1` = forever) | `30m` |
 | `OLLAMA_MODEL_DECISION_JUDGE` | Local decision model for the judge rubric | `d3:2b` |
 | `OLLAMA_MODEL_DECISION_VISION` | Local multimodal decision model for image verification | `d3:2b` |
+| `CATALOG_MODE` | Car catalog usage: `off` disables it, `prompt` injects candidates into the suggestion prompt, `tool` exposes the `search_catalog` tool to the model | `tool` |
+| `CATALOG_DB_PATH` | Optional override for the SQLite catalog path | `apps/server/data/catalog/catalog.sqlite` |
 
 ### ⏱️ Local performance (under 2 minutes)
 
@@ -348,6 +371,7 @@ For a deep dive into the system design, see [**ARCHITECTURE.md**](ARCHITECTURE.m
 - [**Logging Guide**](apps/server/LOGGING.md) - Structured logging & LLM prompt tracking
 - [**Rate Limiting**](docs/RATE_LIMITING.md) - API limits, queue settings and error payloads
 - [**Model Reviews**](docs/MODEL_REVIEWS.md) - Model benchmarks and A/B testing
+- [**Car Catalog**](apps/server/data/catalog/README.md) - Local SQLite catalog: build, schema, sources, licences and A/B harness
 - [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment instructions
 - [Contributing Guide](CONTRIBUTING.md) - How to contribute
 - [Changelog](CHANGELOG.md) - Version history
@@ -470,6 +494,16 @@ Limits: `d3:2b` has a 4,096-token context, so keep the judge state compact (3 ca
 # Make sure Ollama is running
 ollama serve
 ```
+
+### "Catalog database not found" / suggestions ignore the catalog
+```bash
+# Build the local catalog database from the repository root
+npm run catalog:all
+
+# Enable it in apps/server/.env (tool is the default; off disables it)
+# CATALOG_MODE=tool
+```
+Restart the server after building the database or changing `.env` (the database handle, including a failed open, is cached for the process lifetime). If `catalog.sqlite` is missing the app still works and falls back to the model's own knowledge (the `Catalog database not found` message only appears when `CATALOG_MODE` is `tool` or `prompt`).
 
 ### "Model ministral-3:3b not found"
 ```bash
