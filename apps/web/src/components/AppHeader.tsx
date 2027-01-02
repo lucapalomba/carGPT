@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Flex, Text } from '@chakra-ui/react';
-import { LuCar } from 'react-icons/lu';
+import { Box, Flex, Image, Text } from '@chakra-ui/react';
 
 interface AppHeaderProps {
   subtitle?: string;
@@ -33,14 +32,14 @@ function AppHeader({ subtitle, children }: AppHeaderProps) {
             w={{ base: 9, md: 10 }}
             h={{ base: 9, md: 10 }}
             rounded="full"
-            bg="primary"
-            color="onPrimary"
+            bg="white"
             align="center"
             justify="center"
             flexShrink={0}
+            overflow="hidden"
             aria-hidden="true"
           >
-            <LuCar size={22} />
+            <Image src="/cargpt_logo.png" alt="" w="full" h="full" objectFit="contain" />
           </Flex>
           <Flex align="center" gap="10px" wrap="wrap" minW={0}>
             <Text
