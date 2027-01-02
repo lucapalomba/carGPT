@@ -1,6 +1,6 @@
 # World car catalog
 
-Runtime data for the server: read it with `path.join(process.cwd(), 'data', 'catalog', ...)` from `apps/server` (same convention as `prompt-templates/`).
+Runtime data for the server: resolved from the module location by `utils/assetPaths.ts` (`resolveServerPath('data', 'catalog', ...)`) so the server works from any working directory (same convention as `prompt-templates/`).
 
 Derived, normalized dataset behind a worldwide car recommendation: **8,747 models · 450 makes** with
 official country availability, technical specs and **2.95M marketplace listings** aggregated into

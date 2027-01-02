@@ -85,7 +85,7 @@
       "post": {
         "tags": ["Cars"],
         "summary": "Find cars based on requirements",
-        "description": "Analyzes the user requirements and returns up to three personalized car recommendations with images. The conversation is stored under the session id (cookie) returned in conversationId.",
+        "description": "Analyzes the user requirements and returns up to three personalized car recommendations with images. The conversation is stored under the session id (sent via the X-Session-Id header, generated when missing) returned in conversationId.",
         "operationId": "findCars",
         "parameters": [
           {
@@ -152,7 +152,7 @@
       "post": {
         "tags": ["Cars"],
         "summary": "Refine an existing search with feedback",
-        "description": "Updates the car suggestions for the current session using the user's feedback. Pinned cars are kept and re-elaborated together with the new suggestions. Requires an active conversation for the session (cookie) created by /api/find-cars.",
+        "description": "Updates the car suggestions for the current session using the user's feedback. Pinned cars are kept and re-elaborated together with the new suggestions. Requires an active conversation for the session (X-Session-Id header) created by /api/find-cars.",
         "operationId": "refineSearch",
         "parameters": [
           {
@@ -209,7 +209,7 @@
       "post": {
         "tags": ["System"],
         "summary": "Reset the current conversation",
-        "description": "Deletes the conversation stored for the current session id (cookie).",
+        "description": "Deletes the conversation and search progress stored for the current session (X-Session-Id header).",
         "operationId": "resetConversation",
         "responses": {
           "200": {

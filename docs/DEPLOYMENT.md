@@ -23,6 +23,9 @@ ollama signin
 # Set OLLAMA_MODEL=ministral-3:3b in apps/server/.env and pull the model:
 # ollama pull ministral-3:3b
 
+# Local decision models (judge + image verification)
+ollama pull d3:2b
+
 # Start Ollama
 ollama serve
 
@@ -39,7 +42,7 @@ npm run dev
 
 - Ubuntu 20.04+ or similar Linux distribution
 - Node.js 24.15+
-- Ollama installed
+- Ollama 0.40.9+
 - Root or sudo access
 
 ### Step 1: Install Dependencies
@@ -64,6 +67,9 @@ ollama signin
 
 # Optional: fully local fallback instead of the cloud default
 # ollama pull ministral-3:3b
+
+# Local decision models (judge + image verification)
+ollama pull d3:2b
 ```
 
 ### Step 2: Setup Application
@@ -86,6 +92,10 @@ cat > apps/server/.env << 'EOF'
 PORT=3000
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=gpt-oss:120b-cloud
+OLLAMA_KEEP_ALIVE=30m
+OLLAMA_MODEL_DECISION_JUDGE=d3:2b
+OLLAMA_MODEL_DECISION_VISION=d3:2b
+CAROUSEL_IMAGES_LENGTH=1
 NODE_ENV=production
 ALLOWED_ORIGINS=https://cargpt.yourdomain.com
 SEQUENTIAL_PROMISE_EXECUTION=false
