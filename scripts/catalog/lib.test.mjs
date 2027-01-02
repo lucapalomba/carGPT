@@ -1,6 +1,6 @@
 /**
  * Unit tests for the world car catalog pipeline (scripts/catalog).
- * Run with: node --test scripts/catalog/
+ * Run with: npm run catalog:test
  */
 
 import assert from 'node:assert/strict';

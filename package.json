@@ -46,7 +46,7 @@
     "catalog:build": "node --max-old-space-size=6144 scripts/catalog/build.mjs",
     "catalog:db": "node scripts/catalog/db.mjs",
     "catalog:all": "npm run catalog:fetch && npm run catalog:build && npm run catalog:db",
-    "catalog:test": "node --test scripts/catalog/",
+    "catalog:test": "node --test \"scripts/catalog/*.test.mjs\"",
     "prepare": "husky install && npm run build:shared"
   },
   "devDependencies": {
