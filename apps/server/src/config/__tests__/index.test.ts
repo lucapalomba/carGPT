@@ -65,6 +65,13 @@ describe('Configuration Module - Basic Structure', () => {
 
 
 
+  it('should expose the catalog config with tool mode as default', () => {
+    expect(config.catalog).toBeDefined();
+    expect(typeof config.catalog.dbPath).toBe('string');
+    expect(config.catalog.dbPath).toMatch(/catalog\.sqlite$/);
+    expect(config.catalog.mode).toBe('tool');
+  });
+
   it('should have correct vision config structure', () => {
     expect(config.vision).toBeDefined();
     expect(typeof config.vision).toBe('object');

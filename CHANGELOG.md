@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🧪 Testing & CI
+- **Catalog tool-usage integration test**: new `catalogToolUsage.test.ts` wires the real `SuggestionService` + `OllamaService` + `CatalogService` against a temporary SQLite catalog and a stubbed Ollama transport, proving that a `search_catalog` tool call really queries the dataset and feeds the returned rows back to the suggestion model, and that `CATALOG_MODE=off` never exposes the tool or touches the database; a config test also pins `tool` as the default `CATALOG_MODE`. Fixed `npm run catalog:test` on Node 24 by passing a glob pattern to `node --test`.
+
 ### 🎨 UI/UX Redesign
 - **Stitch redesign implemented in `apps/web`**: responsive English-language interface matching the five Stitch flows (desktop + mobile) — editorial two-column search form with scenario cards and inline validation, agent loading screen with pipeline steps, skeleton preview and cancel action, results view with analysis/refine card, compatibility cards (desktop quick comparison + mobile stat grid), collapsible refinement history, removable active-constraint chips, pinned-card states, provider links and a filterable technical-specs table, plus an accessible in-app confirmation dialog for starting a new search that names the pinned cars at risk.
 - **Design system refresh**: new Chakra theme tokens for the Stitch palette (primary `#0037B0`, surfaces, success/tertiary/error containers), typography (Outfit, Source Sans 3, JetBrains Mono), pill buttons, responsive breakpoint-aware copy, and English UI copy/aria labels.

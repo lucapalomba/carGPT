@@ -1,6 +1,6 @@
 /**
  * Unit tests for the SQLite loader (scripts/catalog/db.mjs).
- * Run with: node --test scripts/catalog/
+ * Run with: npm run catalog:test
  */
 
 import assert from 'node:assert/strict';
