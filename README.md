@@ -71,7 +71,7 @@ As the project and the global AI landscape have evolved, so has the developer's 
 - Uses the local Ollama **decision model** configured in `OLLAMA_MODEL_DECISION_VISION` (default `d3:2b`, multimodal, shared with the judge) through the System One API (`/v1/systemone`): two yes/no questions (does the image show this car? is there overlaid text?) return probabilities compared with the vision thresholds, with no JSON to parse
 - **Automatic Filtering**: Removes incorrect car models or low-quality results
 - Ensures you only see the cars you are actually looking for
-- `d3:2b` (~3 GB) fits a 12 GB GPU; `clef-flash` (~10 GB) needs a larger card (see [Local performance](#️-local-performance-under-2-minutes))
+- `d3:2b` (~3 GB) fits a 12 GB GPU; `clef-flash` (~10.6 GB) needs a larger card (see [Local performance](#️-local-performance-under-2-minutes))
 
 ### ⚛️ Modern Tech Stack
 -   **Frontend**: React 19 + TypeScript 7 + Vite 8
@@ -133,7 +133,7 @@ ollama signin
 # by the judge and image verification so a single model fits a 12 GB GPU
 ollama pull d3:2b
 # On larger GPUs you can split them with dedicated models:
-# ollama pull clef-flash  # vision verification (~10 GB)
+# ollama pull clef-flash  # vision verification (~10.6 GB)
 # ollama pull nimble      # judge rubric (~9.5 GB)
 
 # 3. Start Ollama (keep this running!)
@@ -144,15 +144,15 @@ git clone https://github.com/lucapalomba/CarGPT.git
 cd CarGPT
 npm install
 
-# 5. Create config file and add API keys
+# 5. Create config file (optional: add GOOGLE_API_KEY and GOOGLE_CX to enable car images)
 cp apps/server/.env.example apps/server/.env
-# Edit apps/server/.env and add GOOGLE_API_KEY and GOOGLE_CX
+# Edit apps/server/.env and add GOOGLE_API_KEY and GOOGLE_CX if you want car images
 
 # 6. Start the applications
 # Development: starts both web and server with Swagger UI enabled
 npm run dev
 
-# Production: build and start (Swagger/Debug APIs are disabled)
+# Production: build and start (Swagger UI is disabled)
 # Build the server, then set APP_ENV=production (or NODE_ENV=production) and ALLOWED_ORIGINS in apps/server/.env
 # npm run build -w server && npm run start -w server
 
@@ -193,12 +193,16 @@ You can fine-tune the AI's behavior by modifying the `.env` file:
 |----------|-------------|---------|
 | `VISION_MODEL_CONFIDENCE_THRESHOLD` | Min confidence (0-1) to accept a car match | `0.8` |
 | `VISION_TEXT_CONFIDENCE_THRESHOLD` | Max confidence (0-1) allowed for text/overlays | `0.2` |
+| `JUDGE_MIN_SCORE` | Minimum quality score (0-100) for the judge to pass a result | `70` |
+| `JUDGE_MAX_REEVALUATIONS` | How many times the pipeline may be re-run when the judge requests improvements (`0` disables) | `1` |
 | `CAROUSEL_IMAGES_LENGTH` | Number of images to verify/show per car (max 10) | `1` |
-| `LANGFUSE_PUBLIC_KEY` | Public key for Langfuse tracing | `pk-lf-...` |
-| `LANGFUSE_SECRET_KEY` | Secret key for Langfuse tracing | `sk-lf-...` |
-| `LANGFUSE_BASE_URL` | Langfuse Host (Cloud or Local) | `https://cloud.langfuse.com` |
+| `LANGFUSE_PUBLIC_KEY` | Public key for Langfuse tracing | `your-pk` |
+| `LANGFUSE_SECRET_KEY` | Secret key for Langfuse tracing | `your-sk` |
+| `LANGFUSE_BASE_URL` | Langfuse host (code default is Cloud; `.env.example` sets the local docker-compose instance on port 3002) | `https://cloud.langfuse.com` |
 | `AI_RETRY_COUNT` | Number of retries for AI processing steps | `2` |
 | `OLLAMA_MODEL` | Base model for the generative steps (intent, suggestions, elaboration, translation) | `gpt-oss:120b-cloud` |
+| `OLLAMA_MODEL_TRANSLATION` / `_SUGGESTION` / `_INTENT` / `_ELABORATION` / `_VISION` | Optional per-step model overrides | `OLLAMA_MODEL` |
+| `OLLAMA_OPTIONS` | JSON options sent to Ollama for generative calls | `{"temperature": 0, "num_predict": 100000, "top_p": 1, "top_k": 5}` |
 | `MAX_INTERESTING_PROPERTIES_COUNT` | Max "interesting properties" requested by the intent step (1-10) | `10` |
 | `OLLAMA_KEEP_ALIVE` | How long Ollama keeps a model loaded between requests (`30m`, `-1` = forever) | `30m` |
 | `OLLAMA_MODEL_DECISION_JUDGE` | Local decision model for the judge rubric | `d3:2b` |
@@ -216,7 +220,7 @@ Measured on a 12 GB GPU (RTX 3060):
 - **Fully local base (`ministral-3:3b`) + `d3:2b`, images disabled: ~1 minute warm** — intent 2.8 s, suggestion 7.7 s, elaboration 18.9 s, translation 21.7 s, judge ~3 s.
 - **Cold request**: ~43 s to load `d3:2b` (3.2 GB) and ~74 s to load `ministral-3:3b` from a slow disk; warm-up and `keep_alive` avoid this after startup.
 
-On 12 GB of VRAM the base model, the judge and the vision decision model cannot all be large: `clef-flash` (10 GB, 16 GB loaded) or `nimble` (9.5 GB) beside a local chat model force minute-long swaps. The shared `d3:2b` (~3 GB, 100% GPU) fits together with the base model and does both jobs. Recommended setup:
+On 12 GB of VRAM the base model, the judge and the vision decision model cannot all be large: `clef-flash` (~10.6 GB, 16 GB loaded) or `nimble` (9.5 GB) beside a local chat model force minute-long swaps. The shared `d3:2b` (~3 GB, 100% GPU) fits together with the base model and does both jobs. Recommended setup:
 
 ```bash
 OLLAMA_KEEP_ALIVE=30m
@@ -440,7 +444,7 @@ We compared candidates end-to-end on the real pipeline with the fixed query set 
 | `qwen3.5:4b` | local (3.3 GB) | ~112 s | Worse A/B choices: Polo / Yaris / Panda for a family car with a big boot |
 | `glm-5.3-flash:cloud`, `gemma4:cloud` | Ollama Cloud | 8–15 s | Good alternatives; `gpt-oss:120b-cloud` gave the most consistent car choices and Italian across the query set |
 
-Also considered and rejected: a community "Claude-OSS" model (20.9B, 14 GB, a `gpt-oss` derivative — not Anthropic's Claude and not available on Ollama Cloud), and running the vision decision model (`clef-flash`, 10.6 GB) locally next to a chat model on a 12 GB GPU.
+Also considered and rejected: a community "Claude-OSS" model (20.9B, 14 GB, a `gpt-oss` derivative — not Anthropic's Claude and not available on Ollama Cloud), and running the vision decision model (`clef-flash`, ~10.6 GB) locally next to a chat model on a 12 GB GPU.
 
 ### Why it wins for CarGPT
 
@@ -467,7 +471,7 @@ The judge and image verification use one local multimodal decision model, `d3:2b
 | `d1-omni:600m` | 850 MB | 2/5 — accepts wrong cars with 0.93–0.96 | FAIL (false negative) | PASS 75 |
 | `tev1:0.8b` | 833 MB | — (text only) | PASS 78 | FAIL only on budget (requirements 0.98) |
 | `clef:cloud` | Cloud, paid | 5/5 | FAIL (analysis 0.38) | FAIL 8 |
-| `clef-flash` | 10 GB (16 GB loaded) | 4/5 | — | — — ~75 s per photo on 12 GB (spills to CPU) |
+| `clef-flash` | ~10.6 GB (16 GB loaded) | 4/5 | — | — (~75 s per photo on 12 GB, spills to CPU) |
 
 `d3:2b` was the only local model that verified all five photos correctly and clearly separated a good answer from a wrong one while fitting a 12 GB GPU next to the base model. Larger or newer candidates (`d3.1-nano` 2.6 GB, `pplx-decider-flash` 5.6 GB, `kev` 4B/9B) were not part of this run.
 

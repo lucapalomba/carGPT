@@ -28,6 +28,8 @@ These rules are strictly enforced for the AI Assistant (me) and have been previo
 
 8.  **Release on Feature Merge (user rule)**: whenever a feature PR is merged into `main`, cut a new release instead of leaving the change in `[Unreleased]`. Promote the `[Unreleased]` section of `CHANGELOG.md` to `[vX.Y] - YYYY-MM-DD` (minor bump for `feat`, patch bump for `fix`/`docs`-only follow-ups) in its own worktree/PR, merge it, then create an annotated tag `vX.Y` on the merge commit, push the tag and publish the GitHub release (`gh release create vX.Y --title "<short theme>" --notes-file ...`) using the `[vX.Y]` changelog section as release notes. Always leave an empty `[Unreleased]` section at the top of `CHANGELOG.md` after a release.
 
+9.  **README Consistency Check (user rule)**: after every change (code, configuration, scripts or documentation), check that `README.md` is still consistent with the repository — badges and versions, prerequisites and install commands, documented environment variables and defaults, URLs/ports/scripts, feature descriptions, architecture notes and links. If anything diverged, update `README.md` in the same change (or explicitly note why the difference is intentional). Include this check in the `@docs-auditor` pass.
+
 ---
 
 ## 🏗️ Internal Agent Architecture

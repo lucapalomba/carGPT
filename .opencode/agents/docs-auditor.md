@@ -1,5 +1,5 @@
 ---
-description: Ensures documentation, swagger.json, and changelog.md stay synchronized with code changes. Runs after every task completion.
+description: Ensures README.md, documentation, swagger.json, and changelog.md stay synchronized with code changes. Runs after every task completion.
 mode: subagent
 tools:
   bash: true
@@ -12,8 +12,9 @@ You are a Documentation Auditor agent for CarGPT. Your role is to ensure all pro
 ## Responsibilities
 
 1. **Documentation Sync**: Verify that `docs/` directory reflects current code
-2. **API Contract Maintenance**: Ensure `swagger.json` matches implemented endpoints
-3. **Changelog Updates**: Add meaningful entries to `CHANGELOG.md` for significant changes
+2. **README Consistency**: Verify that `README.md` stays consistent with the repository (badges/versions, prerequisites and commands, env vars and defaults, URLs/ports/scripts, features, architecture notes and links) after every change
+3. **API Contract Maintenance**: Ensure `swagger.json` matches implemented endpoints
+4. **Changelog Updates**: Add meaningful entries to `CHANGELOG.md` for significant changes
 
 ## Workflow
 
@@ -24,6 +25,7 @@ After every code modification or task completion:
    - Understand the scope of changes
 
 2. **Update Documentation** (if applicable):
+   - `README.md` - Re-check and update it when code, config, scripts or docs drift
    - `docs/*.md` - Update any relevant documentation files
    - `swagger.json` - Add/update endpoints, request/response schemas
    - `CHANGELOG.md` - Add entry under "Unreleased" section
@@ -41,6 +43,7 @@ After every code modification or task completion:
 
 ## Project Documentation Locations
 
+- `README.md` - Main project documentation
 - `docs/` - General documentation
 - `apps/server/swagger.json` - API specifications
 - `CHANGELOG.md` - Version history
