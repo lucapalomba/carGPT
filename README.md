@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![CarGPT Logo](apps/web/public/cargpt_icon.png)
+![CarGPT Logo](apps/web/public/cargpt_mark.png)
 
 **Find your perfect car using AI - describe what you need, not what you think you want!**
 
